@@ -6,7 +6,7 @@ from typing import Literal
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from skarb.default_categories import DEFAULT_CATEGORIES
+from skarb.default_categories import DEFAULT_CATEGORIES, TAX_CATEGORIES
 from skarb.errors import DomainError, NotFoundError
 from skarb.models import Account, AccountType, BalanceCheck, Posting
 
@@ -35,9 +35,11 @@ def create_default_categories(session: Session, user_id: int, language: Language
     for group in DEFAULT_CATEGORIES:
         parent = create_category(session, user_id, group.type, getattr(group.name, language))
         for child in group.children:
-            create_category(
+            category = create_category(
                 session, user_id, group.type, getattr(child, language), parent_id=parent.id
             )
+            category.tax_kind = TAX_CATEGORIES.get(child.en)
+    session.flush()
 
 
 def create_category(
@@ -89,6 +91,11 @@ def merge_category(session: Session, user_id: int, source_id: int, target_id: in
         .where(BalanceCheck.category_id == source.id)
         .values(category_id=target.id)
     )
+    # Payments moved, so the target has to be recognised as this tax from now on.
+    if source.tax_kind is not None:
+        if target.tax_kind not in (None, source.tax_kind):
+            raise CategoryError("Different taxes cannot share a category")
+        target.tax_kind = source.tax_kind
     session.delete(source)
     session.flush()
     return target

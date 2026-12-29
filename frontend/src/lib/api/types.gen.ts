@@ -528,6 +528,169 @@ export type ReportSummary = {
 };
 
 /**
+ * TaxDue
+ */
+export type TaxDue = {
+    kind: TaxKind;
+    /**
+     * Rate
+     *
+     * Share of income. None for a fixed amount
+     */
+    rate: string | null;
+    /**
+     * Accrued Uah
+     */
+    accrued_uah: string;
+    /**
+     * Accrued Year Uah
+     *
+     * From the start of the year
+     */
+    accrued_year_uah: string;
+    /**
+     * Paid Uah
+     */
+    paid_uah: string;
+    /**
+     * Remaining Uah
+     */
+    remaining_uah: string;
+    /**
+     * Deadline
+     */
+    deadline: string;
+};
+
+/**
+ * TaxIncome
+ */
+export type TaxIncome = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Amount Uah
+     */
+    amount_uah: string;
+    /**
+     * Note
+     */
+    note: string;
+};
+
+/**
+ * TaxKind
+ */
+export type TaxKind = 'single' | 'levy' | 'social';
+
+/**
+ * TaxPrepaid
+ */
+export type TaxPrepaid = {
+    kind: TaxKind;
+    /**
+     * Amount Uah
+     */
+    amount_uah: string;
+};
+
+/**
+ * TaxQuarter
+ */
+export type TaxQuarter = {
+    /**
+     * Number
+     */
+    number: number;
+    /**
+     * Income Uah
+     */
+    income_uah: string;
+    /**
+     * Income Year Uah
+     *
+     * From the start of the year
+     */
+    income_year_uah: string;
+    /**
+     * Incomes
+     */
+    incomes: Array<TaxIncome>;
+    /**
+     * Dues
+     */
+    dues: Array<TaxDue>;
+    /**
+     * Declaration Deadline
+     */
+    declaration_deadline: string;
+    /**
+     * End
+     */
+    end: string;
+    /**
+     * Settled
+     *
+     * Marked as paid by the user
+     */
+    settled: boolean;
+};
+
+/**
+ * TaxSettlement
+ */
+export type TaxSettlement = {
+    /**
+     * Until
+     *
+     * The last day of a quarter
+     */
+    until: string | null;
+};
+
+/**
+ * TaxYear
+ */
+export type TaxYear = {
+    /**
+     * Year
+     */
+    year: number;
+    /**
+     * Quarters
+     */
+    quarters: Array<TaxQuarter>;
+    /**
+     * Prepaid
+     */
+    prepaid: Array<TaxPrepaid>;
+    /**
+     * Settled Until
+     */
+    settled_until: string | null;
+    /**
+     * Income Limit Uah
+     */
+    income_limit_uah: string;
+    /**
+     * Rates Verified
+     *
+     * False if taken from an unofficial source
+     */
+    rates_verified: boolean;
+};
+
+/**
  * TransactionPage
  */
 export type TransactionPage = {
@@ -2285,3 +2448,82 @@ export type GetMonthsResponses = {
 };
 
 export type GetMonthsResponse = GetMonthsResponses[keyof GetMonthsResponses];
+
+export type GetTaxesData = {
+    body?: never;
+    path: {
+        /**
+         * Year
+         */
+        year: number;
+    };
+    query?: never;
+    url: '/api/taxes/{year}';
+};
+
+export type GetTaxesErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetTaxesError = GetTaxesErrors[keyof GetTaxesErrors];
+
+export type GetTaxesResponses = {
+    /**
+     * Successful Response
+     */
+    200: TaxYear;
+};
+
+export type GetTaxesResponse = GetTaxesResponses[keyof GetTaxesResponses];
+
+export type SettleTaxesData = {
+    body: TaxSettlement;
+    path?: never;
+    query?: never;
+    url: '/api/taxes/settled';
+};
+
+export type SettleTaxesErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SettleTaxesError = SettleTaxesErrors[keyof SettleTaxesErrors];
+
+export type SettleTaxesResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SettleTaxesResponse = SettleTaxesResponses[keyof SettleTaxesResponses];

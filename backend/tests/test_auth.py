@@ -47,6 +47,7 @@ def test_every_route_requires_a_session(anonymous: TestClient) -> None:
             if operation["operationId"] in PUBLIC:
                 continue
             url = path.replace("{date}", DATE)
+            url = url.replace("{year}", "2026")
             for name in ("account_id", "category_id", "entry_id", "transaction_id"):
                 url = url.replace(f"{{{name}}}", "1")
             response = anonymous.request(method, url)

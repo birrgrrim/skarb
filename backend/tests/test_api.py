@@ -623,3 +623,22 @@ def test_report_months(setup: Setup) -> None:
     assert months(months=1, category_id=setup.food) == [("2026-01-01", "30.00")]
     assert len(months()) == 12
     assert months(last="2026-03-05", months=2) == [("2026-02-01", "0.00"), ("2026-03-01", "0.00")]
+
+
+def test_taxes(setup: Setup) -> None:
+    client = setup.client
+    assert client.get("/api/taxes/2026").json()["quarters"] == []
+    client.patch(f"/api/accounts/{setup.usd}", json={"is_business": True})
+    lines = [{"category_id": setup.work, "amount": "1000"}]
+    setup.post({"kind": "income", "account_id": setup.usd, "lines": lines})
+    first = client.get("/api/taxes/2026").json()["quarters"][0]
+    assert first["income_uah"] == "42500.00"
+    assert first["incomes"][0]["amount"] == "1000.00"
+    assert [d["accrued_uah"] for d in first["dues"]] == ["2125.00", "425.00", "5707.02"]
+
+    assert client.put("/api/taxes/settled", json={"until": "2026-03-31"}).status_code == 204
+    year = client.get("/api/taxes/2026").json()
+    assert year["settled_until"] == "2026-03-31"
+    assert {d["remaining_uah"] for d in year["quarters"][0]["dues"]} == {"0.00"}
+    assert client.put("/api/taxes/settled", json={"until": "2026-03-30"}).status_code == 400
+    assert client.get("/api/taxes/2020").status_code == 400
