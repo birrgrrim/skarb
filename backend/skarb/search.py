@@ -4,7 +4,7 @@ import datetime as dt
 from collections.abc import Collection
 from dataclasses import dataclass
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from skarb.models import (
@@ -12,6 +12,7 @@ from skarb.models import (
     AccountType,
     Counterparty,
     Posting,
+    Tag,
     Transaction,
     TransactionTag,
 )
@@ -27,6 +28,7 @@ class TransactionFilter:
     person_id: int | None = None
     counterparty_id: int | None = None
     tag_id: int | None = None
+    reimbursed: bool = True
     text: str = ""
 
 
@@ -37,6 +39,11 @@ class TransactionPage:
     # Over all matches, in UAH minor units. Limited to the chosen category and person.
     spent: int
     earned: int
+
+
+def not_reimbursed() -> ColumnElement[bool]:
+    """Leaves out transactions with a tag for expenses that someone else pays back."""
+    return ~Transaction.tags.any(Tag.is_reimbursed)
 
 
 def find_transactions(
@@ -64,6 +71,8 @@ def find_transactions(
             TransactionTag.tag_id == filters.tag_id
         )
         query = query.where(Transaction.id.in_(tagged))
+    if not filters.reimbursed:
+        query = query.where(not_reimbursed())
     if words := filters.text.casefold().split():
         query = query.outerjoin(Counterparty, Transaction.counterparty_id == Counterparty.id)
         for word in words:

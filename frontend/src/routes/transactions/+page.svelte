@@ -27,7 +27,8 @@
 	let categoryId = $derived(numberParam('category'));
 	let personId = $derived(numberParam('person'));
 	let text = $derived(page.url.searchParams.get('q') ?? '');
-	let filtered = $derived(!!(accountId || categoryId || personId || text));
+	let ownOnly = $derived(page.url.searchParams.has('own'));
+	let filtered = $derived(!!(ownOnly || accountId || categoryId || personId || text));
 
 	function setFilters(changes: Record<string, string | number | null>) {
 		const url = new URL(page.url.href);
@@ -51,6 +52,7 @@
 			account_id: accountId ? [accountId] : undefined,
 			category_id: categoryId,
 			person_id: personId,
+			reimbursed: !ownOnly,
 			text,
 			limit: PAGE_SIZE,
 			offset
@@ -107,6 +109,8 @@
 	</select>
 </div>
 
+{#if ownOnly}<p class="mb-4 text-sm text-muted">{t('withoutReimbursed')}</p>{/if}
+
 {#if problem}
 	<p role="alert" class="mb-4 text-danger">{problem}</p>
 	<button type="button" class="button" onclick={() => load()}>{t('retry')}</button>
@@ -127,7 +131,7 @@
 			<dd class="text-xl font-semibold">{result.total}</dd>
 		</div>
 		{#if filtered}
-			<button type="button" class="link ml-auto min-h-11" onclick={() => setFilters({ q: null, account: null, category: null, person: null })}>{t('clearFilters')}</button>
+			<button type="button" class="link ml-auto min-h-11" onclick={() => setFilters({ q: null, account: null, category: null, person: null, own: null })}>{t('clearFilters')}</button>
 		{/if}
 	</dl>
 

@@ -95,7 +95,7 @@
 		return created.id;
 	}
 
-	/** Fill in the category used last time for this shop or client. */
+	/** Fill in what was used last time for this shop or client. */
 	async function suggestCategory() {
 		if (!form || form.kind === 'transfer' || form.lines.length > 1) return;
 		const name = form.counterparty.trim().toLowerCase();
@@ -109,6 +109,8 @@
 		if (summary.kind !== form.kind || form.lines[0].categoryId !== null) return;
 		if (form.counterparty.trim().toLowerCase() !== name) return;
 		form.lines[0].categoryId = summary.lines[0].account_id;
+		const reimbursed = data.items[0].tag_ids.filter((id) => books.tagById.get(id)?.is_reimbursed);
+		form.tagIds = [...new Set([...form.tagIds, ...reimbursed])];
 	}
 
 	async function run(action: () => Promise<unknown>) {

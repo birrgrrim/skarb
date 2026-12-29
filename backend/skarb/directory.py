@@ -35,6 +35,12 @@ def save_entry[T: (Person, Counterparty, Tag)](
     return entry
 
 
+def set_reimbursed(session: Session, user_id: int, tag_id: int, reimbursed: bool) -> Tag:
+    tag = _get(session, Tag, user_id, tag_id)
+    tag.is_reimbursed = reimbursed
+    return tag
+
+
 def delete_entry[T: (Person, Counterparty, Tag)](
     session: Session, model: type[T], user_id: int, entry_id: int
 ) -> None:

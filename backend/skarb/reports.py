@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from skarb.categories import CATEGORY_TYPES
 from skarb.models import Account, AccountType, Posting, Transaction
+from skarb.search import not_reimbursed
 
 
 @dataclass(frozen=True)
@@ -36,7 +37,17 @@ class MonthTotal:
     earned: int = 0
 
 
-def summarize(session: Session, user_id: int, date_from: dt.date, date_to: dt.date) -> Summary:
+def summarize(
+    session: Session,
+    user_id: int,
+    date_from: dt.date,
+    date_to: dt.date,
+    *,
+    reimbursed: bool = True,
+) -> Summary:
+    period = [Transaction.user_id == user_id, Transaction.date.between(date_from, date_to)]
+    if not reimbursed:
+        period.append(not_reimbursed())
     rows = session.execute(
         select(
             Account.id,
@@ -46,11 +57,7 @@ def summarize(session: Session, user_id: int, date_from: dt.date, date_to: dt.da
         )
         .join(Account, Posting.account_id == Account.id)
         .join(Transaction, Posting.transaction_id == Transaction.id)
-        .where(
-            Transaction.user_id == user_id,
-            Transaction.date.between(date_from, date_to),
-            Account.type.in_(CATEGORY_TYPES),
-        )
+        .where(*period, Account.type.in_(CATEGORY_TYPES))
         .group_by(Account.id, Account.type, Posting.person_id)
     )
     counts = {
@@ -58,7 +65,7 @@ def summarize(session: Session, user_id: int, date_from: dt.date, date_to: dt.da
         for category_id, count in session.execute(
             select(Posting.account_id, func.count(Posting.transaction_id.distinct()))
             .join(Transaction, Posting.transaction_id == Transaction.id)
-            .where(Transaction.user_id == user_id, Transaction.date.between(date_from, date_to))
+            .where(*period)
             .group_by(Posting.account_id)
         )
     }
@@ -83,7 +90,13 @@ def summarize(session: Session, user_id: int, date_from: dt.date, date_to: dt.da
 
 
 def by_month(
-    session: Session, user_id: int, last: dt.date, months: int, category_id: int | None = None
+    session: Session,
+    user_id: int,
+    last: dt.date,
+    months: int,
+    category_id: int | None = None,
+    *,
+    reimbursed: bool = True,
 ) -> list[MonthTotal]:
     """Every month up to the one with `last`, including empty ones."""
     index = last.year * 12 + last.month - 1
@@ -103,6 +116,8 @@ def by_month(
         )
         .group_by(month, Account.type)
     )
+    if not reimbursed:
+        query = query.where(not_reimbursed())
     if category_id is not None:
         query = query.where(or_(Account.id == category_id, Account.parent_id == category_id))
     for key, kind, total in session.execute(query):

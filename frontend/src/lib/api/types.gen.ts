@@ -264,6 +264,12 @@ export type EntryRead = {
      * Name
      */
     name: string;
+    /**
+     * Is Reimbursed
+     *
+     * Only for tags: someone else pays these expenses back
+     */
+    is_reimbursed?: boolean;
 };
 
 /**
@@ -502,6 +508,16 @@ export type PostingRead = {
 };
 
 export type Rate = number | string;
+
+/**
+ * Reimbursed
+ */
+export type Reimbursed = {
+    /**
+     * Is Reimbursed
+     */
+    is_reimbursed: boolean;
+};
 
 /**
  * ReportSummary
@@ -2084,6 +2100,48 @@ export type RenameTagResponses = {
 
 export type RenameTagResponse = RenameTagResponses[keyof RenameTagResponses];
 
+export type SetTagReimbursedData = {
+    body: Reimbursed;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: number;
+    };
+    query?: never;
+    url: '/api/tags/{entry_id}/reimbursed';
+};
+
+export type SetTagReimbursedErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetTagReimbursedError = SetTagReimbursedErrors[keyof SetTagReimbursedErrors];
+
+export type SetTagReimbursedResponses = {
+    /**
+     * Successful Response
+     */
+    200: EntryRead;
+};
+
+export type SetTagReimbursedResponse = SetTagReimbursedResponses[keyof SetTagReimbursedResponses];
+
 export type ListTransactionsData = {
     body?: never;
     path?: never;
@@ -2118,6 +2176,12 @@ export type ListTransactionsData = {
          * Tag Id
          */
         tag_id?: number | null;
+        /**
+         * Reimbursed
+         *
+         * Include expenses that someone else pays back
+         */
+        reimbursed?: boolean;
         /**
          * Text
          *
@@ -2359,6 +2423,12 @@ export type GetSummaryData = {
          * Date To
          */
         date_to: string;
+        /**
+         * Reimbursed
+         *
+         * Include expenses that someone else pays back
+         */
+        reimbursed?: boolean;
     };
     url: '/api/reports/summary';
 };
@@ -2413,6 +2483,12 @@ export type GetMonthsData = {
          * Includes its subcategories
          */
         category_id?: number | null;
+        /**
+         * Reimbursed
+         *
+         * Include expenses that someone else pays back
+         */
+        reimbursed?: boolean;
     };
     url: '/api/reports/months';
 };
