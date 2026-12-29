@@ -405,6 +405,16 @@ export type TransactionPage = {
      * Total
      */
     total: number;
+    /**
+     * Spent Uah
+     *
+     * Over all matches, not only this page
+     */
+    spent_uah: string;
+    /**
+     * Earned Uah
+     */
+    earned_uah: string;
 };
 
 /**
@@ -1465,10 +1475,14 @@ export type ListTransactionsData = {
         date_to?: string | null;
         /**
          * Account Id
-         *
-         * Accounts or categories; a category includes its children
          */
         account_id?: Array<number>;
+        /**
+         * Category Id
+         *
+         * Includes its subcategories
+         */
+        category_id?: number | null;
         /**
          * Person Id
          */

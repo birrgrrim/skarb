@@ -284,8 +284,9 @@ def test_search(setup: Setup) -> None:
     assert find(limit=1, offset=1) == ([second], 3)
     assert find(date_from="2026-01-02") == ([third, second], 2)
     assert find(date_to="2026-01-01") == ([first], 1)
-    assert find(account_id=setup.food) == ([second, first], 2)
-    assert find(account_id=[setup.fruit, setup.fees]) == ([third, first], 2)
+    assert find(category_id=setup.food) == ([second, first], 2)
+    assert find(account_id=[setup.uah, setup.usd]) == ([third, second, first], 3)
+    assert find(account_id=setup.usd, category_id=setup.food) == ([], 0)
     assert find(person_id=setup.child) == ([second], 1)
     assert find(tag_id=tag) == ([second], 1)
     assert find(counterparty_id=shop) == ([first], 1)
@@ -362,6 +363,40 @@ def test_other_users_data_is_not_used(setup: Setup) -> None:
 
     for path in ("accounts", "categories", "people"):
         assert setup.client.get(f"/api/{path}").json() == []
-    assert setup.client.get("/api/transactions").json() == {"items": [], "total": 0}
+    assert setup.client.get("/api/transactions").json()["total"] == 0
     lines = [{"category_id": setup.food, "amount": "10"}]
     setup.post({"kind": "expense", "account_id": setup.uah, "lines": lines}, 400)
+
+
+def test_totals_cover_all_matches(setup: Setup) -> None:
+    client = setup.client
+    setup.post(
+        {
+            "kind": "expense",
+            "account_id": setup.uah,
+            "lines": [
+                {"category_id": setup.fruit, "amount": "30", "person_id": setup.child},
+                {"category_id": setup.fees, "amount": "5"},
+            ],
+        }
+    )
+    lines = [{"category_id": setup.work, "amount": "2"}]
+    setup.post({"kind": "income", "account_id": setup.usd, "lines": lines})
+    setup.post(
+        {
+            "kind": "transfer",
+            "from_account_id": setup.uah,
+            "to_account_id": setup.credit,
+            "amount": "500",
+        }
+    )
+
+    def totals(**params: Any) -> tuple[str, str]:
+        page = client.get("/api/transactions", params={"limit": 1, **params}).json()
+        return page["spent_uah"], page["earned_uah"]
+
+    assert totals() == ("35.00", "85.00")
+    assert totals(category_id=setup.food) == ("30.00", "0.00")
+    assert totals(account_id=setup.uah) == ("35.00", "0.00")
+    assert totals(person_id=setup.child) == ("30.00", "0.00")
+    assert totals(text="nothing") == ("0.00", "0.00")

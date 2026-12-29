@@ -1609,11 +1609,27 @@
               "items": {
                 "type": "integer"
               },
-              "description": "Accounts or categories; a category includes its children",
               "default": [],
               "title": "Account Id"
+            }
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Includes its subcategories",
+              "title": "Category Id"
             },
-            "description": "Accounts or categories; a category includes its children"
+            "description": "Includes its subcategories"
           },
           {
             "name": "person_id",
@@ -2729,12 +2745,23 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "spent_uah": {
+            "type": "string",
+            "title": "Spent Uah",
+            "description": "Over all matches, not only this page"
+          },
+          "earned_uah": {
+            "type": "string",
+            "title": "Earned Uah"
           }
         },
         "type": "object",
         "required": [
           "items",
-          "total"
+          "total",
+          "spent_uah",
+          "earned_uah"
         ],
         "title": "TransactionPage"
       },
