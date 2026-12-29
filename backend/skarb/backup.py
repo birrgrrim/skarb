@@ -131,3 +131,17 @@ def _made_at(name: str) -> dt.datetime | None:
     if match is None:
         return None
     return dt.datetime.strptime(match[1], "%Y%m%dT%H%M%S%f").replace(tzinfo=dt.UTC)
+
+
+def main() -> None:
+    """Make a backup now: `python -m skarb.backup`."""
+    # Imported here, because migrations make backups too.
+    from skarb.migrate import current_revision
+
+    settings = Settings()
+    path = settings.database_path
+    print(backup_database(path, settings.backup_dir, revision=current_revision(path)))
+
+
+if __name__ == "__main__":
+    main()
