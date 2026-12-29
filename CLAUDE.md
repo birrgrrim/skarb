@@ -31,7 +31,7 @@ Code, comments, documentation, commits, issues and pull requests are in English.
 
 - Create a migration from `backend/`: `uv run alembic revision --autogenerate --rev-id 0002 -m "add accounts"`. Use the next sequential ID and review the result.
 - Migrations run with foreign keys off, because batch mode recreates tables. `migrations/env.py` checks integrity before committing.
-- Never copy a live database with `cp`. Use `skarb.backup`.
+- Never copy a live database with `cp`. Use `skarb.backup`. Its file names carry the schema revision and the time, and the scripts in `deploy/` depend on that.
 
 ## Frontend
 

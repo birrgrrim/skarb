@@ -31,10 +31,10 @@ if [[ -n "$old" ]]; then
 fi
 as_service "$CADDY" validate --config "$dir/Caddyfile" --adapter caddyfile
 
-# The answer of each old site: status and size.
+# How each old site answers.
 probe() {
 	for host in ${hosts[@]+"${hosts[@]}"}; do
-		curl -s --max-time 5 -o /dev/null -w "$host %{http_code} %{size_download}\n" \
+		curl -s --max-time 5 -o /dev/null -w "$host %{http_code}\n" \
 			-H "Host: $host" http://127.0.0.1/ || true
 	done
 }

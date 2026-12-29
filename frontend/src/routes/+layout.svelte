@@ -78,8 +78,7 @@
 		{#await loading}
 			<p class="text-muted">{t('loading')}</p>
 		{:then}
-			{@render children()}
-			<BackupStatus />
+			<BackupStatus>{@render children()}</BackupStatus>
 		{:catch error}
 			<p role="alert" class="mb-4 text-danger">{error.message}</p>
 			<button type="button" class="button" onclick={() => (loading = books.load())}>{t('retry')}</button>
