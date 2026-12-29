@@ -36,6 +36,8 @@ API documentation is at http://localhost:42011/api/docs.
 | `SKARB_DATA_DIR` | `data/` | Database and backups |
 | `SKARB_FRONTEND_DIR` | `frontend/build/` | Built frontend to serve |
 | `SKARB_LOG_LEVEL` | `INFO` | Log level |
+| `SKARB_SYNC_RATES` | `true` | Download official NBU exchange rates in the background |
+| `SKARB_RATES_START` | `2020-01-01` | First day of exchange rate history |
 
 Migrations run at startup. If the database already holds data, it is backed up to `backups/` in the data directory first.
 

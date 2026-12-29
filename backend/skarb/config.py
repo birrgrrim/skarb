@@ -1,5 +1,6 @@
 """Application settings, read from SKARB_* environment variables."""
 
+import datetime as dt
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -13,6 +14,8 @@ class Settings(BaseSettings):
     data_dir: Path = REPO_ROOT / "data"
     frontend_dir: Path = REPO_ROOT / "frontend" / "build"
     log_level: str = "INFO"
+    sync_rates: bool = True
+    rates_start: dt.date = dt.date(2020, 1, 1)
 
     @property
     def database_path(self) -> Path:

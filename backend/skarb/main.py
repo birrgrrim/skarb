@@ -1,8 +1,9 @@
 """Application factory. Run with `uvicorn --factory skarb.main:create_app`."""
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import APIRouter, FastAPI
 from fastapi.routing import APIRoute
@@ -11,6 +12,7 @@ from skarb import __version__, health
 from skarb.config import Settings
 from skarb.database import create_db_engine
 from skarb.migrate import upgrade_database
+from skarb.rates import keep_rates_updated
 from skarb.spa import SpaStaticFiles
 
 logger = logging.getLogger(__name__)
@@ -32,9 +34,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.info("Starting Skarb %s with data in %s", __version__, settings.data_dir)
         upgrade_database(settings)
-        app.state.engine = create_db_engine(settings.database_path)
+        engine = app.state.engine = create_db_engine(settings.database_path)
+        rates_task = None
+        if settings.sync_rates:
+            # In the background, so that starting does not depend on the network.
+            rates_task = asyncio.create_task(keep_rates_updated(engine, settings.rates_start))
         yield
-        app.state.engine.dispose()
+        if rates_task is not None:
+            rates_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await rates_task
+        engine.dispose()
 
     app = FastAPI(
         title="Skarb",
