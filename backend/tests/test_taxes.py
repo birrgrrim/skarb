@@ -1,0 +1,159 @@
+import datetime as dt
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from skarb import taxes
+from skarb.categories import create_default_categories, merge_category
+from skarb.errors import DomainError
+from skarb.ledger import PostingData, TransactionData, create_transaction
+from skarb.models import Account, AccountType, TaxKind, TaxRule
+from skarb.money import Money
+from skarb.taxes import Quarter
+from skarb.users import ensure_owner
+
+TODAY = dt.date(2026, 12, 29)
+SOCIAL = 570702
+
+
+@pytest.fixture
+def books(session: Session) -> "Books":
+    return Books(session)
+
+
+class Books:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+        self.user = ensure_owner(session)
+        create_default_categories(session, self.user, "uk")
+        self.business = self.account("Business", True)
+        self.card = self.account("Card", False)
+        self.work = self.category("Дохід ФОП")
+
+    def account(self, name: str, business: bool) -> int:
+        account = Account(
+            user_id=self.user,
+            type=AccountType.ASSET,
+            currency="UAH",
+            name=name,
+            is_business=business,
+        )
+        self.session.add(account)
+        self.session.flush()
+        return account.id
+
+    def category(self, name: str) -> int:
+        return self.session.scalars(select(Account.id).where(Account.name == name)).one()
+
+    def move(self, date: str, source: int, target: int, minor: int) -> None:
+        postings = [
+            PostingData(target, Money(minor, "UAH"), minor),
+            PostingData(source, Money(-minor, "UAH"), -minor),
+        ]
+        create_transaction(
+            self.session, self.user, TransactionData(dt.date.fromisoformat(date), postings)
+        )
+
+    def earn(self, date: str, minor: int) -> None:
+        self.move(date, self.work, self.business, minor)
+
+    def pay(self, date: str, category: str, minor: int) -> None:
+        self.move(date, self.card, self.category(category), minor)
+
+    def dues(
+        self, kind: TaxKind, year: int = 2026, today: dt.date = TODAY
+    ) -> list[tuple[int, int]]:
+        report = taxes.year_report(self.session, self.user, year, today)
+        return [(d.accrued, d.paid) for q in report.quarters for d in q.dues if d.kind == kind]
+
+
+def test_quarters() -> None:
+    last = Quarter.of(dt.date(2026, 12, 31))
+    assert (last, last.start, last.end) == (
+        Quarter(2026, 4),
+        dt.date(2026, 10, 1),
+        dt.date(2026, 12, 31),
+    )
+    assert last.next == Quarter(2027, 1)
+
+
+def test_accrual_and_deadlines(books: Books) -> None:
+    books.earn("2026-01-10", 10_001)
+    books.earn("2026-03-31", 10_000)
+    books.earn("2026-04-01", 10_001)
+    books.earn("2025-12-31", 99_999)
+    books.move("2026-02-01", books.work, books.card, 50_000)  # Not business income.
+    books.move("2026-02-02", books.business, books.card, 5_000)
+
+    report = taxes.year_report(books.session, books.user, 2026, dt.date(2026, 4, 5))
+    assert [(q.income, q.income_year) for q in report.quarters] == [
+        (20_001, 20_001),
+        (10_001, 30_002),
+    ]
+    # Rounded up on the year to date: 1000.05 -> 1001, 1500.1 -> 1501.
+    assert books.dues(TaxKind.SINGLE, today=dt.date(2026, 4, 5)) == [(1001, 0), (500, 0)]
+    assert books.dues(TaxKind.SOCIAL, today=dt.date(2026, 4, 5)) == [(SOCIAL, 0)] * 2
+
+
+def test_deadlines(books: Books) -> None:
+    books.earn("2026-10-01", 100)
+    report = taxes.year_report(books.session, books.user, 2026, TODAY).quarters[-1]
+    assert report.declaration_deadline == dt.date(2027, 2, 9)
+    assert {d.kind: d.deadline for d in report.dues} == {
+        TaxKind.SINGLE: dt.date(2027, 2, 19),
+        TaxKind.LEVY: dt.date(2027, 2, 19),
+        TaxKind.SOCIAL: dt.date(2027, 1, 19),
+    }
+
+
+def test_payments_cover_the_oldest_quarter_first(books: Books) -> None:
+    for month in ("01", "04", "07", "10"):
+        books.earn(f"2026-{month}-01", 100_000)
+    books.pay("2026-08-01", "Єдиний податок", 7_000)
+    assert books.dues(TaxKind.SINGLE) == [(5000, 5000), (5000, 2000), (5000, 0), (5000, 0)]
+    books.pay("2027-01-10", "Єдиний податок", 14_000)
+    january = dt.date(2027, 1, 15)
+    assert books.dues(TaxKind.SINGLE, today=january)[-1] == (5000, 5000)
+    # The extra 1000 waits for the first tax of the next year.
+    report = taxes.year_report(books.session, books.user, 2027, january)
+    assert report.prepaid[TaxKind.SINGLE] == 1000
+
+
+def test_settled_quarters(books: Books) -> None:
+    books.earn("2026-01-01", 100_000)
+    books.earn("2026-07-01", 100_000)
+    books.pay("2026-05-01", "Єдиний податок", 5_000)
+    books.pay("2026-11-05", "Єдиний податок", 4_000)
+    taxes.settle_until(books.session, books.user, dt.date(2026, 6, 30))
+    assert books.dues(TaxKind.SINGLE) == [(5000, 5000), (0, 0), (5000, 4000), (0, 0)]
+    assert books.dues(TaxKind.SOCIAL)[1:3] == [(SOCIAL, SOCIAL), (SOCIAL, 0)]
+    with pytest.raises(DomainError):
+        taxes.settle_until(books.session, books.user, dt.date(2026, 6, 29))
+    taxes.settle_until(books.session, books.user, None)
+    assert books.dues(TaxKind.SINGLE)[2] == (5000, 4000)
+
+
+def test_merged_tax_category_is_still_recognised(books: Books) -> None:
+    books.earn("2026-01-01", 100_000)
+    books.pay("2026-05-01", "Єдиний податок", 5_000)
+    fees = books.category("Одяг і взуття")
+    merge_category(books.session, books.user, books.category("Єдиний податок"), fees)
+    assert books.dues(TaxKind.SINGLE)[0] == (5000, 5000)
+    with pytest.raises(DomainError):
+        merge_category(books.session, books.user, books.category("ЄСВ"), fees)
+
+
+def test_rules(session: Session) -> None:
+    rule = taxes.rule_on(session, dt.date(2026, 6, 1))
+    assert taxes.income_limit(rule) == 10_091_049_00
+    assert rule.verified
+    assert not taxes.rule_on(session, dt.date(2030, 1, 1)).verified
+    with pytest.raises(DomainError):
+        taxes.rule_on(session, dt.date(2025, 12, 31))
+    assert all(isinstance(r.single_rate, Decimal) for r in session.scalars(select(TaxRule)))
+
+
+def test_no_income_means_no_quarters(books: Books) -> None:
+    assert taxes.year_report(books.session, books.user, 2026, TODAY).quarters == []

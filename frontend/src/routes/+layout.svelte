@@ -39,14 +39,14 @@
 </svelte:head>
 
 <header class="border-b border-line bg-card">
-	<div class="mx-auto flex max-w-4xl items-center gap-1 px-4 max-sm:px-2">
-		<img src={favicon} alt="Skarb" class="mr-2 size-7 max-sm:hidden" />
-		<nav class="flex">
-			{#each auth.loggedIn ? ([['/', 'overview'], ['/transactions', 'transactions'], ['/accounts', 'accounts']] as const) : [] as [href, key] (href)}
+	<div class="mx-auto flex max-w-4xl flex-wrap items-center gap-1 px-4">
+		<img src={favicon} alt="Skarb" class="mr-2 size-7" />
+		<nav class="flex max-sm:order-last max-sm:w-full max-sm:justify-between">
+			{#each auth.loggedIn ? ([['/', 'overview'], ['/transactions', 'transactions'], ['/accounts', 'accounts'], ['/taxes', 'taxes']] as const) : [] as [href, key] (href)}
 				<a
 					{href}
 					aria-current={page.url.pathname === href ? 'page' : undefined}
-					class="border-b-2 border-transparent px-1.5 py-4 sm:px-3 font-medium text-muted aria-[current=page]:border-accent aria-[current=page]:text-ink"
+					class="border-b-2 border-transparent px-1 py-4 max-sm:py-2 sm:px-3 font-medium text-muted aria-[current=page]:border-accent aria-[current=page]:text-ink"
 				>
 					{t(key)}
 				</a>

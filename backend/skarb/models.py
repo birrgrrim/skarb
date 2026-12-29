@@ -37,6 +37,12 @@ class DecimalText(TypeDecorator[Decimal]):
         return None if value is None else Decimal(value)
 
 
+class TaxKind(StrEnum):
+    SINGLE = "single"
+    LEVY = "levy"
+    SOCIAL = "social"
+
+
 class AccountType(StrEnum):
     ASSET = "asset"
     LIABILITY = "liability"
@@ -54,6 +60,8 @@ class User(Base):
     name: Mapped[str] = mapped_column(unique=True)
     # Until it is set, nobody can log in. See skarb.auth.
     password_hash: Mapped[str | None]
+    # Taxes up to this day were paid outside Skarb. See skarb.taxes.
+    taxes_settled_until: Mapped[dt.date | None]
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.current_timestamp())
 
 
@@ -107,6 +115,10 @@ class Account(Base):
     institution: Mapped[str | None]
     holder_id: Mapped[int | None] = mapped_column(ForeignKey("people.id"))
     is_business: Mapped[bool] = mapped_column(default=False)
+    # Marks the expense category that holds payments of this tax.
+    tax_kind: Mapped[TaxKind | None] = mapped_column(
+        Enum(TaxKind, native_enum=False, values_callable=lambda kinds: [k.value for k in kinds])
+    )
     archived_at: Mapped[dt.datetime | None]
 
 
@@ -209,6 +221,23 @@ class BalanceCheck(Base):
 
     account: Mapped[Account] = relationship(foreign_keys=account_id)
     correction: Mapped[Transaction | None] = relationship()
+
+
+class TaxRule(Base):
+    """Rates for group 3 without VAT, from a date until the next row."""
+
+    __tablename__ = "tax_rules"
+
+    valid_from: Mapped[dt.date] = mapped_column(primary_key=True)
+    minimum_wage: Mapped[Decimal] = mapped_column(DecimalText)
+    single_rate: Mapped[Decimal] = mapped_column(DecimalText)
+    levy_rate: Mapped[Decimal] = mapped_column(DecimalText)
+    # Share of the minimum wage per month.
+    social_rate: Mapped[Decimal] = mapped_column(DecimalText)
+    # Yearly, in minimum wages.
+    income_limit_wages: Mapped[int]
+    # Checked against the State Tax Service.
+    verified: Mapped[bool]
 
 
 class FxRate(Base):

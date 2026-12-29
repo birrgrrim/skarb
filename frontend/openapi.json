@@ -2931,6 +2931,144 @@
           }
         }
       }
+    },
+    "/api/taxes/{year}": {
+      "get": {
+        "tags": [
+          "taxes"
+        ],
+        "summary": "Get Taxes",
+        "operationId": "get_taxes",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 2000,
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxYear"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/taxes/settled": {
+      "put": {
+        "tags": [
+          "taxes"
+        ],
+        "summary": "Settle Taxes",
+        "operationId": "settle_taxes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxSettlement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3831,6 +3969,252 @@
           "people"
         ],
         "title": "ReportSummary"
+      },
+      "TaxDue": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/TaxKind"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate",
+            "description": "Share of income. None for a fixed amount"
+          },
+          "accrued_uah": {
+            "type": "string",
+            "title": "Accrued Uah"
+          },
+          "accrued_year_uah": {
+            "type": "string",
+            "title": "Accrued Year Uah",
+            "description": "From the start of the year"
+          },
+          "paid_uah": {
+            "type": "string",
+            "title": "Paid Uah"
+          },
+          "remaining_uah": {
+            "type": "string",
+            "title": "Remaining Uah"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date",
+            "title": "Deadline"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "rate",
+          "accrued_uah",
+          "accrued_year_uah",
+          "paid_uah",
+          "remaining_uah",
+          "deadline"
+        ],
+        "title": "TaxDue"
+      },
+      "TaxIncome": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount_uah": {
+            "type": "string",
+            "title": "Amount Uah"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "amount",
+          "currency",
+          "amount_uah",
+          "note"
+        ],
+        "title": "TaxIncome"
+      },
+      "TaxKind": {
+        "type": "string",
+        "enum": [
+          "single",
+          "levy",
+          "social"
+        ],
+        "title": "TaxKind"
+      },
+      "TaxPrepaid": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/TaxKind"
+          },
+          "amount_uah": {
+            "type": "string",
+            "title": "Amount Uah"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "amount_uah"
+        ],
+        "title": "TaxPrepaid"
+      },
+      "TaxQuarter": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "income_uah": {
+            "type": "string",
+            "title": "Income Uah"
+          },
+          "income_year_uah": {
+            "type": "string",
+            "title": "Income Year Uah",
+            "description": "From the start of the year"
+          },
+          "incomes": {
+            "items": {
+              "$ref": "#/components/schemas/TaxIncome"
+            },
+            "type": "array",
+            "title": "Incomes"
+          },
+          "dues": {
+            "items": {
+              "$ref": "#/components/schemas/TaxDue"
+            },
+            "type": "array",
+            "title": "Dues"
+          },
+          "declaration_deadline": {
+            "type": "string",
+            "format": "date",
+            "title": "Declaration Deadline"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "settled": {
+            "type": "boolean",
+            "title": "Settled",
+            "description": "Marked as paid by the user"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "income_uah",
+          "income_year_uah",
+          "incomes",
+          "dues",
+          "declaration_deadline",
+          "end",
+          "settled"
+        ],
+        "title": "TaxQuarter"
+      },
+      "TaxSettlement": {
+        "properties": {
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "The last day of a quarter"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "until"
+        ],
+        "title": "TaxSettlement"
+      },
+      "TaxYear": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "quarters": {
+            "items": {
+              "$ref": "#/components/schemas/TaxQuarter"
+            },
+            "type": "array",
+            "title": "Quarters"
+          },
+          "prepaid": {
+            "items": {
+              "$ref": "#/components/schemas/TaxPrepaid"
+            },
+            "type": "array",
+            "title": "Prepaid"
+          },
+          "settled_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settled Until"
+          },
+          "income_limit_uah": {
+            "type": "string",
+            "title": "Income Limit Uah"
+          },
+          "rates_verified": {
+            "type": "boolean",
+            "title": "Rates Verified",
+            "description": "False if taken from an unofficial source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "quarters",
+          "prepaid",
+          "settled_until",
+          "income_limit_uah",
+          "rates_verified"
+        ],
+        "title": "TaxYear"
       },
       "TransactionPage": {
         "properties": {

@@ -6,7 +6,7 @@ are no per-person categories. Transfers, savings and loan principal are not cate
 
 from typing import NamedTuple
 
-from skarb.models import AccountType
+from skarb.models import AccountType, TaxKind
 
 
 class Name(NamedTuple):
@@ -160,3 +160,10 @@ DEFAULT_CATEGORIES = (
         ),
     ),
 )
+
+# By English name. Payments in these categories are matched with taxes due.
+TAX_CATEGORIES = {
+    "Single tax": TaxKind.SINGLE,
+    "Military levy": TaxKind.LEVY,
+    "Social contribution": TaxKind.SOCIAL,
+}
