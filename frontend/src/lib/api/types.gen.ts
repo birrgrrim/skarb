@@ -117,6 +117,32 @@ export type AccountUpdate = {
 export type Amount = number | string;
 
 /**
+ * Backups
+ */
+export type Backups = {
+    /**
+     * Last
+     */
+    last: string | null;
+    /**
+     * Last Offsite
+     *
+     * The newest copy that left the machine
+     */
+    last_offsite: string | null;
+    /**
+     * Offsite Expected
+     */
+    offsite_expected: boolean;
+    /**
+     * Stale
+     *
+     * Something is older than 48 hours, or missing
+     */
+    stale: boolean;
+};
+
+/**
  * BalanceCheckRead
  */
 export type BalanceCheckRead = {
@@ -2603,3 +2629,40 @@ export type SettleTaxesResponses = {
 };
 
 export type SettleTaxesResponse = SettleTaxesResponses[keyof SettleTaxesResponses];
+
+export type GetBackupsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/backups';
+};
+
+export type GetBackupsErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetBackupsError = GetBackupsErrors[keyof GetBackupsErrors];
+
+export type GetBackupsResponses = {
+    /**
+     * Successful Response
+     */
+    200: Backups;
+};
+
+export type GetBackupsResponse = GetBackupsResponses[keyof GetBackupsResponses];

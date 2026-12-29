@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.skarb.server</string>
+	<key>UserName</key>
+	<string>services</string>
+	<key>WorkingDirectory</key>
+	<string>/Users/services/skarb/current/backend</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/services/skarb/current/backend/.venv/bin/uvicorn</string>
+		<string>--factory</string>
+		<string>skarb.main:create_app</string>
+		<string>--host</string>
+		<string>127.0.0.1</string>
+		<string>--port</string>
+		<string>8010</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>/Users/services/skarb</string>
+		<key>SKARB_DATA_DIR</key>
+		<string>/Users/services/skarb/data</string>
+		<key>SKARB_OFFSITE_DIR</key>
+		<string>/Users/services/skarb/offsite</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<!-- 077: new files are private. -->
+	<key>Umask</key>
+	<integer>63</integer>
+	<key>StandardOutPath</key>
+	<string>/Users/services/skarb/logs/server.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/services/skarb/logs/server.log</string>
+</dict>
+</plist>

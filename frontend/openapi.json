@@ -3187,6 +3187,67 @@
           }
         }
       }
+    },
+    "/api/backups": {
+      "get": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Get Backups",
+        "operationId": "get_backups",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backups"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3404,6 +3465,52 @@
             "type": "string"
           }
         ]
+      },
+      "Backups": {
+        "properties": {
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "last_offsite": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Offsite",
+            "description": "The newest copy that left the machine"
+          },
+          "offsite_expected": {
+            "type": "boolean",
+            "title": "Offsite Expected"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "Something is older than 48 hours, or missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last",
+          "last_offsite",
+          "offsite_expected",
+          "stale"
+        ],
+        "title": "Backups"
       },
       "BalanceCheckRead": {
         "properties": {
