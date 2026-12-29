@@ -27,6 +27,10 @@ fi
 
 list_backups() { ls -1 "$ROOT/data/backups" 2>/dev/null | grep '\.db$' | sort || true; }
 
+# Every update starts with a fresh backup.
+if [[ -s data/skarb.db ]]; then
+	(cd "$release/backend" && as_service .venv/bin/python -m skarb.backup)
+fi
 stop_server
 before="$(list_backups)"
 use_release "$name"

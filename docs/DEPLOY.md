@@ -59,7 +59,7 @@ Skarb runs on a Mac as a launchd daemon under a service user without a login, be
    /Users/services/skarb/current/deploy/install-offsite.sh
    ```
 
-   macOS may ask to let `bash` use iCloud Drive. This works only while that user is logged in.
+   macOS may ask to let `bash` use iCloud Drive. This works only while that user is logged in on the screen of the server; locking the screen is fine.
 
 5. **Set up Caddy.** The second argument is the launchd label of a Caddy that already runs. Its sites move to the new shared one. The old daemon comes back if any of them starts to answer differently.
 
@@ -77,7 +77,7 @@ To add another site later, put a file into `/Users/services/caddy/sites/` and re
 make deploy HOST=server
 ```
 
-If the new release does not become healthy within a minute, the script goes back to the previous one. If the release had already changed the schema, it also restores the backup made just before that.
+The script makes a backup first. If the new release does not become healthy within a minute, the script goes back to the previous one. If the release had already changed the schema, it also restores the backup made just before that.
 
 ## Going back by hand
 

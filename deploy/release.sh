@@ -10,6 +10,8 @@ fi
 name="$(TZ=UTC git log -1 --date=format-local:%Y%m%d%H%M --format=%cd-%h)"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
+# The archive keeps this mode, and mktemp makes the folder private.
+chmod 755 "$stage"
 
 (cd frontend && npm ci --silent && npm run build) >&2
 git archive HEAD backend deploy | tar -x -C "$stage"

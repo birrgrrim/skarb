@@ -27,6 +27,10 @@ plutil -insert RunAtLoad -bool true "$plist"
 plutil -insert StartInterval -integer 1800 "$plist"
 plutil -insert StandardErrorPath -string "$HOME/Library/Logs/skarb-offsite.log" "$plist"
 if [[ -n "${SKARB_DRY_RUN:-}" ]]; then exit 0; fi
+if ! launchctl print "gui/$(id -u)" >/dev/null 2>&1; then
+	echo "Installed, but nobody is logged in here. Log in on the screen, and copying starts"
+	exit 0
+fi
 launchctl bootout "gui/$(id -u)/$label" 2>/dev/null && sleep 2 || true
 launchctl bootstrap "gui/$(id -u)" "$plist"
 echo "Copying $source to $target every 30 minutes"

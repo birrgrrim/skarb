@@ -117,6 +117,11 @@ def test_restore(settings: Settings, tmp_path: Path) -> None:
     replaced = restore_database(settings, backup)
     assert names() == ["before"]
     assert replaced is not None
+    # The newest backup holds the current data, not the replaced.
+    newest = max(settings.backup_dir.iterdir(), key=lambda path: path.name)
+    assert newest != replaced
+    with closing(sqlite3.connect(newest)) as connection:
+        assert connection.execute("SELECT name FROM users").fetchall() == [("before",)]
     restore_database(settings, replaced)
     assert names() == ["after"]
 

@@ -31,6 +31,8 @@ def restore_database(settings: Settings, backup: Path) -> Path | None:
     ensure_private_file(target)
     with closing(sqlite3.connect(backup)) as source, closing(sqlite3.connect(target)) as current:
         source.backup(current)
+    # Otherwise the newest backup would hold the data that was just replaced.
+    backup_database(target, settings.backup_dir, revision=current_revision(target))
     return replaced
 
 
