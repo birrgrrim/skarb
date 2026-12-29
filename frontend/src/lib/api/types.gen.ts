@@ -5,6 +5,280 @@ export type ClientOptions = {
 };
 
 /**
+ * AccountCreate
+ */
+export type AccountCreate = {
+    /**
+     * Type
+     *
+     * Credit cards and loans: liability
+     */
+    type: 'asset' | 'liability';
+    /**
+     * Currency
+     */
+    currency: string;
+    name: AccountName;
+    /**
+     * Institution
+     */
+    institution?: string | null;
+    /**
+     * Holder Id
+     */
+    holder_id?: number | null;
+    /**
+     * Is Business
+     */
+    is_business?: boolean;
+};
+
+export type AccountName = string;
+
+/**
+ * AccountRead
+ */
+export type AccountRead = {
+    /**
+     * Id
+     */
+    id: number;
+    type: AccountType;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Institution
+     */
+    institution: string | null;
+    /**
+     * Holder Id
+     */
+    holder_id: number | null;
+    /**
+     * Is Business
+     */
+    is_business: boolean;
+    /**
+     * Archived
+     */
+    archived: boolean;
+    /**
+     * Balance
+     *
+     * Negative for a debt
+     */
+    balance: string;
+    /**
+     * Balance Uah
+     *
+     * At today's rate, if it is known
+     */
+    balance_uah: string | null;
+};
+
+/**
+ * AccountType
+ */
+export type AccountType = 'asset' | 'liability' | 'income' | 'expense' | 'equity';
+
+/**
+ * AccountUpdate
+ *
+ * Only the fields that are present are changed.
+ */
+export type AccountUpdate = {
+    name?: AccountName;
+    /**
+     * Institution
+     */
+    institution?: string | null;
+    /**
+     * Holder Id
+     */
+    holder_id?: number | null;
+    /**
+     * Is Business
+     */
+    is_business?: boolean;
+};
+
+export type Amount = number | string;
+
+/**
+ * CategoryCreate
+ */
+export type CategoryCreate = {
+    type: CategoryType;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Parent Id
+     */
+    parent_id?: number | null;
+};
+
+/**
+ * CategoryDefaults
+ */
+export type CategoryDefaults = {
+    /**
+     * Language
+     */
+    language: 'en' | 'uk';
+};
+
+/**
+ * CategoryMerge
+ */
+export type CategoryMerge = {
+    /**
+     * Target Id
+     */
+    target_id: number;
+};
+
+/**
+ * CategoryRead
+ */
+export type CategoryRead = {
+    /**
+     * Id
+     */
+    id: number;
+    type: AccountType;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Parent Id
+     */
+    parent_id: number | null;
+    /**
+     * Archived
+     */
+    archived: boolean;
+};
+
+export type CategoryType = 'income' | 'expense';
+
+/**
+ * CategoryUpdate
+ *
+ * Only the fields that are present are changed. A null parent means the top level.
+ */
+export type CategoryUpdate = {
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Parent Id
+     */
+    parent_id?: number | null;
+};
+
+/**
+ * EntryRead
+ */
+export type EntryRead = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * EntryWrite
+ */
+export type EntryWrite = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * ErrorMessage
+ */
+export type ErrorMessage = {
+    /**
+     * Detail
+     */
+    detail: string;
+};
+
+/**
+ * Expense
+ */
+export type Expense = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Counterparty Id
+     */
+    counterparty_id?: number | null;
+    /**
+     * Note
+     */
+    note?: string;
+    /**
+     * Tag Ids
+     */
+    tag_ids?: Array<number>;
+    /**
+     * UAH per unit of the foreign currency, if not the NBU rate
+     */
+    rate?: Rate | null;
+    /**
+     * Account Id
+     */
+    account_id: number;
+    /**
+     * Lines
+     */
+    lines: Array<Line>;
+    /**
+     * Currency
+     *
+     * Currency of the lines, if not that of the account
+     */
+    currency?: string | null;
+    /**
+     * What the account was charged or credited, if in another currency
+     */
+    account_amount?: Amount | null;
+    /**
+     * Kind
+     */
+    kind: 'expense';
+};
+
+/**
+ * HTTPValidationError
+ */
+export type HttpValidationError = {
+    /**
+     * Detail
+     */
+    detail?: Array<ValidationError>;
+};
+
+/**
  * Health
  */
 export type Health = {
@@ -20,6 +294,231 @@ export type Health = {
      * Database
      */
     database: 'ok' | 'error';
+};
+
+/**
+ * Income
+ */
+export type Income = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Counterparty Id
+     */
+    counterparty_id?: number | null;
+    /**
+     * Note
+     */
+    note?: string;
+    /**
+     * Tag Ids
+     */
+    tag_ids?: Array<number>;
+    /**
+     * UAH per unit of the foreign currency, if not the NBU rate
+     */
+    rate?: Rate | null;
+    /**
+     * Account Id
+     */
+    account_id: number;
+    /**
+     * Lines
+     */
+    lines: Array<Line>;
+    /**
+     * Currency
+     *
+     * Currency of the lines, if not that of the account
+     */
+    currency?: string | null;
+    /**
+     * What the account was charged or credited, if in another currency
+     */
+    account_amount?: Amount | null;
+    /**
+     * Kind
+     */
+    kind: 'income';
+};
+
+/**
+ * Line
+ */
+export type Line = {
+    /**
+     * Category Id
+     */
+    category_id: number;
+    amount: Amount;
+    /**
+     * Person Id
+     *
+     * Who it was for
+     */
+    person_id?: number | null;
+};
+
+/**
+ * PostingRead
+ */
+export type PostingRead = {
+    /**
+     * Account Id
+     *
+     * An account or a category
+     */
+    account_id: number;
+    /**
+     * Amount
+     *
+     * Positive: money arrived, or was spent on a category
+     */
+    amount: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Amount Uah
+     */
+    amount_uah: string;
+    /**
+     * Person Id
+     */
+    person_id: number | null;
+};
+
+export type Rate = number | string;
+
+/**
+ * TransactionPage
+ */
+export type TransactionPage = {
+    /**
+     * Items
+     */
+    items: Array<TransactionRead>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * TransactionRead
+ */
+export type TransactionRead = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Counterparty Id
+     */
+    counterparty_id: number | null;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Tag Ids
+     */
+    tag_ids: Array<number>;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Postings
+     */
+    postings: Array<PostingRead>;
+};
+
+/**
+ * Transfer
+ *
+ * Between own accounts, including currency exchange and paying off a credit card.
+ */
+export type Transfer = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Counterparty Id
+     */
+    counterparty_id?: number | null;
+    /**
+     * Note
+     */
+    note?: string;
+    /**
+     * Tag Ids
+     */
+    tag_ids?: Array<number>;
+    /**
+     * UAH per unit of the foreign currency, if not the NBU rate
+     */
+    rate?: Rate | null;
+    /**
+     * Kind
+     */
+    kind: 'transfer';
+    /**
+     * From Account Id
+     */
+    from_account_id: number;
+    /**
+     * To Account Id
+     */
+    to_account_id: number;
+    /**
+     * In the source currency, without the fee
+     */
+    amount: Amount;
+    /**
+     * What arrives, in the target currency, if it is different
+     */
+    received_amount?: Amount | null;
+    /**
+     * Charged on top, in the source currency
+     */
+    fee?: Line | null;
+};
+
+/**
+ * ValidationError
+ */
+export type ValidationError = {
+    /**
+     * Location
+     */
+    loc: Array<string | number>;
+    /**
+     * Message
+     */
+    msg: string;
+    /**
+     * Error Type
+     */
+    type: string;
+    /**
+     * Input
+     */
+    input?: unknown;
+    /**
+     * Context
+     */
+    ctx?: {
+        [key: string]: unknown;
+    };
 };
 
 export type GetHealthData = {
@@ -46,3 +545,1147 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type ListAccountsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Include Archived
+         */
+        include_archived?: boolean;
+    };
+    url: '/api/accounts';
+};
+
+export type ListAccountsErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListAccountsError = ListAccountsErrors[keyof ListAccountsErrors];
+
+export type ListAccountsResponses = {
+    /**
+     * Response List Accounts
+     *
+     * Successful Response
+     */
+    200: Array<AccountRead>;
+};
+
+export type ListAccountsResponse = ListAccountsResponses[keyof ListAccountsResponses];
+
+export type CreateAccountData = {
+    body: AccountCreate;
+    path?: never;
+    query?: never;
+    url: '/api/accounts';
+};
+
+export type CreateAccountErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateAccountError = CreateAccountErrors[keyof CreateAccountErrors];
+
+export type CreateAccountResponses = {
+    /**
+     * Successful Response
+     */
+    201: AccountRead;
+};
+
+export type CreateAccountResponse = CreateAccountResponses[keyof CreateAccountResponses];
+
+export type DeleteAccountData = {
+    body?: never;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/accounts/{account_id}';
+};
+
+export type DeleteAccountErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteAccountError = DeleteAccountErrors[keyof DeleteAccountErrors];
+
+export type DeleteAccountResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
+
+export type UpdateAccountData = {
+    body: AccountUpdate;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/accounts/{account_id}';
+};
+
+export type UpdateAccountErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateAccountError = UpdateAccountErrors[keyof UpdateAccountErrors];
+
+export type UpdateAccountResponses = {
+    /**
+     * Successful Response
+     */
+    200: AccountRead;
+};
+
+export type UpdateAccountResponse = UpdateAccountResponses[keyof UpdateAccountResponses];
+
+export type ArchiveAccountData = {
+    body?: never;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/accounts/{account_id}/archive';
+};
+
+export type ArchiveAccountErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ArchiveAccountError = ArchiveAccountErrors[keyof ArchiveAccountErrors];
+
+export type ArchiveAccountResponses = {
+    /**
+     * Successful Response
+     */
+    200: AccountRead;
+};
+
+export type ArchiveAccountResponse = ArchiveAccountResponses[keyof ArchiveAccountResponses];
+
+export type RestoreAccountData = {
+    body?: never;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/accounts/{account_id}/restore';
+};
+
+export type RestoreAccountErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RestoreAccountError = RestoreAccountErrors[keyof RestoreAccountErrors];
+
+export type RestoreAccountResponses = {
+    /**
+     * Successful Response
+     */
+    200: AccountRead;
+};
+
+export type RestoreAccountResponse = RestoreAccountResponses[keyof RestoreAccountResponses];
+
+export type ListCategoriesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Include Archived
+         */
+        include_archived?: boolean;
+    };
+    url: '/api/categories';
+};
+
+export type ListCategoriesErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListCategoriesError = ListCategoriesErrors[keyof ListCategoriesErrors];
+
+export type ListCategoriesResponses = {
+    /**
+     * Response List Categories
+     *
+     * Successful Response
+     */
+    200: Array<CategoryRead>;
+};
+
+export type ListCategoriesResponse = ListCategoriesResponses[keyof ListCategoriesResponses];
+
+export type CreateCategoryData = {
+    body: CategoryCreate;
+    path?: never;
+    query?: never;
+    url: '/api/categories';
+};
+
+export type CreateCategoryErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateCategoryError = CreateCategoryErrors[keyof CreateCategoryErrors];
+
+export type CreateCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    201: CategoryRead;
+};
+
+export type CreateCategoryResponse = CreateCategoryResponses[keyof CreateCategoryResponses];
+
+export type CreateDefaultCategoriesData = {
+    body: CategoryDefaults;
+    path?: never;
+    query?: never;
+    url: '/api/categories/defaults';
+};
+
+export type CreateDefaultCategoriesErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateDefaultCategoriesError = CreateDefaultCategoriesErrors[keyof CreateDefaultCategoriesErrors];
+
+export type CreateDefaultCategoriesResponses = {
+    /**
+     * Response Create Default Categories
+     *
+     * Successful Response
+     */
+    201: Array<CategoryRead>;
+};
+
+export type CreateDefaultCategoriesResponse = CreateDefaultCategoriesResponses[keyof CreateDefaultCategoriesResponses];
+
+export type UpdateCategoryData = {
+    body: CategoryUpdate;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: number;
+    };
+    query?: never;
+    url: '/api/categories/{category_id}';
+};
+
+export type UpdateCategoryErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateCategoryError = UpdateCategoryErrors[keyof UpdateCategoryErrors];
+
+export type UpdateCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: CategoryRead;
+};
+
+export type UpdateCategoryResponse = UpdateCategoryResponses[keyof UpdateCategoryResponses];
+
+export type MergeCategoryData = {
+    body: CategoryMerge;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: number;
+    };
+    query?: never;
+    url: '/api/categories/{category_id}/merge';
+};
+
+export type MergeCategoryErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type MergeCategoryError = MergeCategoryErrors[keyof MergeCategoryErrors];
+
+export type MergeCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: CategoryRead;
+};
+
+export type MergeCategoryResponse = MergeCategoryResponses[keyof MergeCategoryResponses];
+
+export type ArchiveCategoryData = {
+    body?: never;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: number;
+    };
+    query?: never;
+    url: '/api/categories/{category_id}/archive';
+};
+
+export type ArchiveCategoryErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ArchiveCategoryError = ArchiveCategoryErrors[keyof ArchiveCategoryErrors];
+
+export type ArchiveCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: CategoryRead;
+};
+
+export type ArchiveCategoryResponse = ArchiveCategoryResponses[keyof ArchiveCategoryResponses];
+
+export type RestoreCategoryData = {
+    body?: never;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: number;
+    };
+    query?: never;
+    url: '/api/categories/{category_id}/restore';
+};
+
+export type RestoreCategoryErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RestoreCategoryError = RestoreCategoryErrors[keyof RestoreCategoryErrors];
+
+export type RestoreCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: CategoryRead;
+};
+
+export type RestoreCategoryResponse = RestoreCategoryResponses[keyof RestoreCategoryResponses];
+
+export type ListPeopleData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/people';
+};
+
+export type ListPeopleErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+};
+
+export type ListPeopleError = ListPeopleErrors[keyof ListPeopleErrors];
+
+export type ListPeopleResponses = {
+    /**
+     * Response List People
+     *
+     * Successful Response
+     */
+    200: Array<EntryRead>;
+};
+
+export type ListPeopleResponse = ListPeopleResponses[keyof ListPeopleResponses];
+
+export type CreatePersonData = {
+    body: EntryWrite;
+    path?: never;
+    query?: never;
+    url: '/api/people';
+};
+
+export type CreatePersonErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreatePersonError = CreatePersonErrors[keyof CreatePersonErrors];
+
+export type CreatePersonResponses = {
+    /**
+     * Successful Response
+     */
+    201: EntryRead;
+};
+
+export type CreatePersonResponse = CreatePersonResponses[keyof CreatePersonResponses];
+
+export type DeletePersonData = {
+    body?: never;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: number;
+    };
+    query?: never;
+    url: '/api/people/{entry_id}';
+};
+
+export type DeletePersonErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeletePersonError = DeletePersonErrors[keyof DeletePersonErrors];
+
+export type DeletePersonResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeletePersonResponse = DeletePersonResponses[keyof DeletePersonResponses];
+
+export type RenamePersonData = {
+    body: EntryWrite;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: number;
+    };
+    query?: never;
+    url: '/api/people/{entry_id}';
+};
+
+export type RenamePersonErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RenamePersonError = RenamePersonErrors[keyof RenamePersonErrors];
+
+export type RenamePersonResponses = {
+    /**
+     * Successful Response
+     */
+    200: EntryRead;
+};
+
+export type RenamePersonResponse = RenamePersonResponses[keyof RenamePersonResponses];
+
+export type ListCounterpartiesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/counterparties';
+};
+
+export type ListCounterpartiesErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+};
+
+export type ListCounterpartiesError = ListCounterpartiesErrors[keyof ListCounterpartiesErrors];
+
+export type ListCounterpartiesResponses = {
+    /**
+     * Response List Counterparties
+     *
+     * Successful Response
+     */
+    200: Array<EntryRead>;
+};
+
+export type ListCounterpartiesResponse = ListCounterpartiesResponses[keyof ListCounterpartiesResponses];
+
+export type CreateCounterpartyData = {
+    body: EntryWrite;
+    path?: never;
+    query?: never;
+    url: '/api/counterparties';
+};
+
+export type CreateCounterpartyErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateCounterpartyError = CreateCounterpartyErrors[keyof CreateCounterpartyErrors];
+
+export type CreateCounterpartyResponses = {
+    /**
+     * Successful Response
+     */
+    201: EntryRead;
+};
+
+export type CreateCounterpartyResponse = CreateCounterpartyResponses[keyof CreateCounterpartyResponses];
+
+export type DeleteCounterpartyData = {
+    body?: never;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: number;
+    };
+    query?: never;
+    url: '/api/counterparties/{entry_id}';
+};
+
+export type DeleteCounterpartyErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteCounterpartyError = DeleteCounterpartyErrors[keyof DeleteCounterpartyErrors];
+
+export type DeleteCounterpartyResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteCounterpartyResponse = DeleteCounterpartyResponses[keyof DeleteCounterpartyResponses];
+
+export type RenameCounterpartyData = {
+    body: EntryWrite;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: number;
+    };
+    query?: never;
+    url: '/api/counterparties/{entry_id}';
+};
+
+export type RenameCounterpartyErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RenameCounterpartyError = RenameCounterpartyErrors[keyof RenameCounterpartyErrors];
+
+export type RenameCounterpartyResponses = {
+    /**
+     * Successful Response
+     */
+    200: EntryRead;
+};
+
+export type RenameCounterpartyResponse = RenameCounterpartyResponses[keyof RenameCounterpartyResponses];
+
+export type ListTagsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/tags';
+};
+
+export type ListTagsErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+};
+
+export type ListTagsError = ListTagsErrors[keyof ListTagsErrors];
+
+export type ListTagsResponses = {
+    /**
+     * Response List Tags
+     *
+     * Successful Response
+     */
+    200: Array<EntryRead>;
+};
+
+export type ListTagsResponse = ListTagsResponses[keyof ListTagsResponses];
+
+export type CreateTagData = {
+    body: EntryWrite;
+    path?: never;
+    query?: never;
+    url: '/api/tags';
+};
+
+export type CreateTagErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateTagError = CreateTagErrors[keyof CreateTagErrors];
+
+export type CreateTagResponses = {
+    /**
+     * Successful Response
+     */
+    201: EntryRead;
+};
+
+export type CreateTagResponse = CreateTagResponses[keyof CreateTagResponses];
+
+export type DeleteTagData = {
+    body?: never;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: number;
+    };
+    query?: never;
+    url: '/api/tags/{entry_id}';
+};
+
+export type DeleteTagErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteTagError = DeleteTagErrors[keyof DeleteTagErrors];
+
+export type DeleteTagResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteTagResponse = DeleteTagResponses[keyof DeleteTagResponses];
+
+export type RenameTagData = {
+    body: EntryWrite;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: number;
+    };
+    query?: never;
+    url: '/api/tags/{entry_id}';
+};
+
+export type RenameTagErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RenameTagError = RenameTagErrors[keyof RenameTagErrors];
+
+export type RenameTagResponses = {
+    /**
+     * Successful Response
+     */
+    200: EntryRead;
+};
+
+export type RenameTagResponse = RenameTagResponses[keyof RenameTagResponses];
+
+export type ListTransactionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Date From
+         */
+        date_from?: string | null;
+        /**
+         * Date To
+         */
+        date_to?: string | null;
+        /**
+         * Account Id
+         *
+         * Accounts or categories; a category includes its children
+         */
+        account_id?: Array<number>;
+        /**
+         * Person Id
+         */
+        person_id?: number | null;
+        /**
+         * Counterparty Id
+         */
+        counterparty_id?: number | null;
+        /**
+         * Tag Id
+         */
+        tag_id?: number | null;
+        /**
+         * Text
+         *
+         * Words from the note or counterparty
+         */
+        text?: string;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/api/transactions';
+};
+
+export type ListTransactionsErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListTransactionsError = ListTransactionsErrors[keyof ListTransactionsErrors];
+
+export type ListTransactionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: TransactionPage;
+};
+
+export type ListTransactionsResponse = ListTransactionsResponses[keyof ListTransactionsResponses];
+
+export type CreateTransactionData = {
+    /**
+     * Body
+     */
+    body: ({
+        kind: 'expense';
+    } & Expense) | ({
+        kind: 'income';
+    } & Income) | ({
+        kind: 'transfer';
+    } & Transfer);
+    path?: never;
+    query?: never;
+    url: '/api/transactions';
+};
+
+export type CreateTransactionErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateTransactionError = CreateTransactionErrors[keyof CreateTransactionErrors];
+
+export type CreateTransactionResponses = {
+    /**
+     * Successful Response
+     */
+    201: TransactionRead;
+};
+
+export type CreateTransactionResponse = CreateTransactionResponses[keyof CreateTransactionResponses];
+
+export type DeleteTransactionData = {
+    body?: never;
+    path: {
+        /**
+         * Transaction Id
+         */
+        transaction_id: number;
+    };
+    query?: never;
+    url: '/api/transactions/{transaction_id}';
+};
+
+export type DeleteTransactionErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteTransactionError = DeleteTransactionErrors[keyof DeleteTransactionErrors];
+
+export type DeleteTransactionResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteTransactionResponse = DeleteTransactionResponses[keyof DeleteTransactionResponses];
+
+export type GetTransactionData = {
+    body?: never;
+    path: {
+        /**
+         * Transaction Id
+         */
+        transaction_id: number;
+    };
+    query?: never;
+    url: '/api/transactions/{transaction_id}';
+};
+
+export type GetTransactionErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetTransactionError = GetTransactionErrors[keyof GetTransactionErrors];
+
+export type GetTransactionResponses = {
+    /**
+     * Successful Response
+     */
+    200: TransactionRead;
+};
+
+export type GetTransactionResponse = GetTransactionResponses[keyof GetTransactionResponses];
+
+export type UpdateTransactionData = {
+    /**
+     * Body
+     */
+    body: ({
+        kind: 'expense';
+    } & Expense) | ({
+        kind: 'income';
+    } & Income) | ({
+        kind: 'transfer';
+    } & Transfer);
+    path: {
+        /**
+         * Transaction Id
+         */
+        transaction_id: number;
+    };
+    query?: never;
+    url: '/api/transactions/{transaction_id}';
+};
+
+export type UpdateTransactionErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateTransactionError = UpdateTransactionErrors[keyof UpdateTransactionErrors];
+
+export type UpdateTransactionResponses = {
+    /**
+     * Successful Response
+     */
+    200: TransactionRead;
+};
+
+export type UpdateTransactionResponse = UpdateTransactionResponses[keyof UpdateTransactionResponses];

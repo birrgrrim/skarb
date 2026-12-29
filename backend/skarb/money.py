@@ -52,6 +52,17 @@ class Money:
         minor = (self.to_decimal() * rate).scaleb(CURRENCY_DECIMALS[currency])
         return Money(int(minor.quantize(Decimal(1), rounding=ROUND_HALF_UP)), currency)
 
+    def convert_from_base(self, rate: Decimal, currency: str) -> "Money":
+        """Convert UAH at `rate` UAH per one unit of `currency`, rounding half up."""
+        if self.currency != BASE_CURRENCY:
+            raise ValueError(f"Expected {BASE_CURRENCY}, got {self.currency}")
+        if not rate.is_finite() or rate <= 0:
+            raise ValueError(f"Exchange rate must be positive: {rate}")
+        if currency not in CURRENCY_DECIMALS:
+            raise ValueError(f"Unsupported currency: {currency}")
+        minor = (self.to_decimal() / rate).scaleb(CURRENCY_DECIMALS[currency])
+        return Money(int(minor.quantize(Decimal(1), rounding=ROUND_HALF_UP)), currency)
+
 
 def allocate(total: int, weights: Sequence[int]) -> list[int]:
     """Split `total` in proportion to `weights` so that the parts add up exactly.

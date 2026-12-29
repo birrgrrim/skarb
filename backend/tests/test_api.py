@@ -1,0 +1,367 @@
+import datetime as dt
+from collections.abc import Callable
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from skarb.models import FxRate, User
+from skarb.rates import KYIV
+
+DAY = "2026-01-15"
+
+
+@dataclass
+class Setup:
+    client: TestClient
+    uah: int
+    usd: int
+    eur: int
+    credit: int
+    food: int
+    fruit: int
+    fees: int
+    work: int
+    child: int
+
+    def post(self, body: dict[str, Any], expected: int = 201) -> dict[str, Any]:
+        response = self.client.post("/api/transactions", json={"date": DAY, **body})
+        assert response.status_code == expected, response.text
+        result: dict[str, Any] = response.json()
+        return result
+
+    def balances(self) -> dict[int, str]:
+        return {a["id"]: a["balance"] for a in self.client.get("/api/accounts").json()}
+
+
+def create(client: TestClient, path: str, **body: Any) -> int:
+    response = client.post(f"/api/{path}", json=body)
+    assert response.status_code == 201, response.text
+    entry_id: int = response.json()["id"]
+    return entry_id
+
+
+@pytest.fixture
+def setup(client: TestClient) -> Setup:
+
+    today = dt.datetime.now(KYIV).date()
+    with Session(client.app.state.engine) as session, session.begin():  # type: ignore[attr-defined]
+        for date in (dt.date(2026, 1, 15), today):
+            session.add(FxRate(currency="USD", date=date, rate=Decimal("42.5")))
+            session.add(FxRate(currency="EUR", date=date, rate=Decimal("50")))
+    food = create(client, "categories", type="expense", name="Food")
+    return Setup(
+        client=client,
+        uah=create(client, "accounts", type="asset", currency="UAH", name="Card"),
+        usd=create(client, "accounts", type="asset", currency="USD", name="Business"),
+        eur=create(client, "accounts", type="asset", currency="EUR", name="Cash"),
+        credit=create(client, "accounts", type="liability", currency="UAH", name="Credit"),
+        food=food,
+        fruit=create(client, "categories", type="expense", name="Fruit", parent_id=food),
+        fees=create(client, "categories", type="expense", name="Fees"),
+        work=create(client, "categories", type="income", name="Work"),
+        child=create(client, "people", name="Child"),
+    )
+
+
+def postings(transaction: dict[str, Any]) -> list[tuple[int, str, str, str]]:
+    return [
+        (p["account_id"], p["amount"], p["currency"], p["amount_uah"])
+        for p in transaction["postings"]
+    ]
+
+
+def test_split_expense_on_a_credit_card(setup: Setup) -> None:
+    created = setup.post(
+        {
+            "kind": "expense",
+            "account_id": setup.credit,
+            "lines": [
+                {"category_id": setup.food, "amount": "100.10"},
+                {"category_id": setup.fruit, "amount": "50", "person_id": setup.child},
+            ],
+        }
+    )
+
+    assert postings(created) == [
+        (setup.credit, "-150.10", "UAH", "-150.10"),
+        (setup.food, "100.10", "UAH", "100.10"),
+        (setup.fruit, "50.00", "UAH", "50.00"),
+    ]
+    assert created["postings"][2]["person_id"] == setup.child
+    assert setup.balances()[setup.credit] == "-150.10"
+
+
+@pytest.mark.parametrize(("rate", "value"), [(None, "42500.00"), ("43", "43000.00")])
+def test_foreign_income_uses_nbu_rate_unless_given(
+    setup: Setup, rate: str | None, value: str
+) -> None:
+    created = setup.post(
+        {
+            "kind": "income",
+            "account_id": setup.usd,
+            "rate": rate,
+            "lines": [{"category_id": setup.work, "amount": "1000"}],
+        }
+    )
+
+    assert postings(created) == [
+        (setup.usd, "1000.00", "USD", value),
+        (setup.work, "-1000.00", "USD", f"-{value}"),
+    ]
+
+
+@pytest.mark.parametrize("how", [{"account_amount": "881.32"}, {"rate": "45.5934"}])
+def test_foreign_purchase_from_uah_card(setup: Setup, how: dict[str, str]) -> None:
+    created = setup.post(
+        {
+            "kind": "expense",
+            "account_id": setup.uah,
+            "currency": "USD",
+            "lines": [{"category_id": setup.food, "amount": "19.33"}],
+            **how,
+        }
+    )
+
+    assert postings(created) == [
+        (setup.uah, "-881.32", "UAH", "-881.32"),
+        (setup.food, "19.33", "USD", "881.32"),
+    ]
+
+
+@pytest.mark.parametrize("how", [{"received_amount": "44500"}, {"rate": "44.5"}])
+def test_selling_currency_at_the_bank_rate(setup: Setup, how: dict[str, str]) -> None:
+    created = setup.post(
+        {
+            "kind": "transfer",
+            "from_account_id": setup.usd,
+            "to_account_id": setup.uah,
+            "amount": "1000",
+            "fee": {"category_id": setup.fees, "amount": "2"},
+            **how,
+        }
+    )
+
+    fee = "89.00" if "rate" in how else "85.00"
+    assert postings(created) == [
+        (setup.usd, "-1002.00", "USD", f"-{Decimal('44500') + Decimal(fee)}"),
+        (setup.uah, "44500.00", "UAH", "44500.00"),
+        (setup.fees, "2.00", "USD", fee),
+    ]
+
+
+def test_buying_currency_at_a_rate(setup: Setup) -> None:
+    created = setup.post(
+        {
+            "kind": "transfer",
+            "from_account_id": setup.uah,
+            "to_account_id": setup.usd,
+            "amount": "1000",
+            "rate": "45",
+        }
+    )
+
+    assert postings(created) == [
+        (setup.uah, "-1000.00", "UAH", "-1000.00"),
+        (setup.usd, "22.22", "USD", "1000.00"),
+    ]
+
+
+def test_exchange_between_foreign_currencies(setup: Setup) -> None:
+    transfer = {
+        "kind": "transfer",
+        "from_account_id": setup.usd,
+        "to_account_id": setup.eur,
+        "amount": "100",
+    }
+
+    assert "Enter both amounts" in setup.post({**transfer, "rate": "45"}, 400)["detail"]
+    created = setup.post({**transfer, "received_amount": "84"})
+    assert postings(created) == [
+        (setup.usd, "-100.00", "USD", "-4250.00"),
+        (setup.eur, "84.00", "EUR", "4250.00"),
+    ]
+
+
+def test_paying_off_a_credit_card_is_a_transfer(setup: Setup) -> None:
+    setup.post(
+        {
+            "kind": "transfer",
+            "from_account_id": setup.uah,
+            "to_account_id": setup.credit,
+            "amount": "500",
+        }
+    )
+
+    assert setup.balances() == {
+        setup.uah: "-500.00",
+        setup.usd: "0.00",
+        setup.eur: "0.00",
+        setup.credit: "500.00",
+    }
+
+
+@pytest.mark.parametrize(
+    ("make_body", "message"),
+    [
+        (
+            lambda s: {"kind": "expense", "account_id": s.uah, "currency": "USD"},
+            "either the amount in the other currency or a rate",
+        ),
+        (lambda s: {"kind": "expense", "account_id": s.uah, "rate": "40"}, "makes no sense"),
+        (lambda s: {"kind": "expense", "account_id": s.uah, "account_amount": "1"}, "only for"),
+        (lambda s: {"kind": "expense", "account_id": s.food}, "not an account that holds money"),
+        (lambda s: {"kind": "expense", "account_id": 9999}, "does not exist"),
+        (lambda s: {"kind": "income", "account_id": s.uah}, "not an income category"),
+        (
+            lambda s: {"kind": "expense", "account_id": s.uah, "currency": "XXX", "rate": "1"},
+            "Unsupported currency",
+        ),
+    ],
+)
+def test_invalid_operations_explain_the_problem(
+    setup: Setup, make_body: Callable[[Setup], dict[str, Any]], message: str
+) -> None:
+    lines = [{"category_id": setup.food, "amount": "10"}]
+
+    assert message in setup.post({"lines": lines, **make_body(setup)}, 400)["detail"]
+
+
+@pytest.mark.parametrize("amount", ["0", "-5", "abc"])
+def test_malformed_amounts_are_rejected(setup: Setup, amount: str) -> None:
+    lines = [{"category_id": setup.food, "amount": amount}]
+    setup.post({"kind": "expense", "account_id": setup.uah, "lines": lines}, 422)
+
+
+def test_missing_rate_is_explained(setup: Setup) -> None:
+    lines = [{"category_id": setup.work, "amount": "10"}]
+    body = {"kind": "income", "account_id": setup.usd, "lines": lines, "date": "2019-01-01"}
+
+    assert "No USD rate" in setup.post(body, 400)["detail"]
+
+
+def test_edit_and_delete(setup: Setup) -> None:
+    body = {
+        "kind": "expense",
+        "date": DAY,
+        "account_id": setup.uah,
+        "lines": [{"category_id": setup.food, "amount": "10"}],
+    }
+    url = f"/api/transactions/{setup.post(body)['id']}"
+
+    body["lines"] = [{"category_id": setup.fruit, "amount": "12"}]
+    assert setup.client.put(url, json=body).status_code == 200
+    assert setup.balances()[setup.uah] == "-12.00"
+    assert setup.client.get(url).json()["postings"][1]["account_id"] == setup.fruit
+
+    assert setup.client.delete(url).status_code == 204
+    assert setup.client.get(url).status_code == 404
+    assert setup.balances()[setup.uah] == "0.00"
+
+
+def test_search(setup: Setup) -> None:
+    shop = create(setup.client, "counterparties", name="Сільпо")
+    tag = create(setup.client, "tags", name="holiday")
+
+    def spend(category: int, date: str, **extra: Any) -> int:
+        lines = [{"category_id": category, "amount": "10", "person_id": extra.pop("person", None)}]
+        body = {"kind": "expense", "account_id": setup.uah, "date": date, "lines": lines, **extra}
+        transaction_id: int = setup.post(body)["id"]
+        return transaction_id
+
+    first = spend(setup.fruit, "2026-01-01", counterparty_id=shop, note="100% Яблука")
+    second = spend(setup.food, "2026-01-02", person=setup.child, tag_ids=[tag])
+    third = spend(setup.fees, "2026-01-02")
+
+    def find(**params: Any) -> tuple[list[int], int]:
+        page = setup.client.get("/api/transactions", params=params).json()
+        return [item["id"] for item in page["items"]], page["total"]
+
+    assert find() == ([third, second, first], 3)
+    assert find(limit=1, offset=1) == ([second], 3)
+    assert find(date_from="2026-01-02") == ([third, second], 2)
+    assert find(date_to="2026-01-01") == ([first], 1)
+    assert find(account_id=setup.food) == ([second, first], 2)
+    assert find(account_id=[setup.fruit, setup.fees]) == ([third, first], 2)
+    assert find(person_id=setup.child) == ([second], 1)
+    assert find(tag_id=tag) == ([second], 1)
+    assert find(counterparty_id=shop) == ([first], 1)
+    assert find(text="ЯБЛУКА сільпо") == ([first], 1)
+    assert find(text="100%") == ([first], 1)
+    assert find(text="1%0") == ([], 0)
+
+
+def test_account_lifecycle(setup: Setup) -> None:
+    client, url = setup.client, f"/api/accounts/{setup.usd}"
+
+    changed = client.patch(url, json={"holder_id": setup.child, "is_business": True}).json()
+    assert (changed["name"], changed["holder_id"], changed["is_business"]) == (
+        "Business",
+        setup.child,
+        True,
+    )
+    assert client.patch(url, json={"currency": "UAH"}).status_code == 422
+    assert client.patch(url, json={"name": " "}).status_code == 422
+    assert client.patch(url, json={"holder_id": 9999}).status_code == 400
+
+    assert client.post(f"{url}/archive").json()["archived"] is True
+    assert setup.usd not in setup.balances()
+    assert client.post(f"{url}/restore").json()["archived"] is False
+
+    lines = [{"category_id": setup.work, "amount": "10"}]
+    setup.post({"kind": "income", "account_id": setup.usd, "lines": lines})
+    assert client.get("/api/accounts").json()[1]["balance_uah"] == "425.00"
+    assert "Archive it instead" in client.delete(url).json()["detail"]
+    assert client.delete(f"/api/accounts/{setup.eur}").status_code == 204
+    assert client.delete(f"/api/accounts/{setup.food}").status_code == 404
+
+
+def test_directory(setup: Setup) -> None:
+    client = setup.client
+    assert client.post("/api/people", json={"name": "child"}).status_code == 400
+    renamed = client.put(f"/api/people/{setup.child}", json={"name": " Kid "})
+    assert renamed.json() == {"id": setup.child, "name": "Kid"}
+
+    client.patch(f"/api/accounts/{setup.uah}", json={"holder_id": setup.child})
+    assert "in use" in client.delete(f"/api/people/{setup.child}").json()["detail"]
+    client.patch(f"/api/accounts/{setup.uah}", json={"holder_id": None})
+    assert client.delete(f"/api/people/{setup.child}").status_code == 204
+    assert client.get("/api/people").json() == []
+
+
+def test_categories(client: TestClient) -> None:
+    created = client.post("/api/categories/defaults", json={"language": "uk"}).json()
+    by_name = {c["name"]: c for c in created}
+    coffee, shops = by_name["Кавʼярні"], by_name["Продукти"]
+    url = f"/api/categories/{coffee['id']}"
+
+    moved = client.patch(url, json={"parent_id": None, "name": "Кава"}).json()
+    assert (moved["name"], moved["parent_id"]) == ("Кава", None)
+    assert client.post(f"{url}/archive").json()["archived"] is True
+    assert client.post(f"{url}/restore").json()["archived"] is False
+    assert client.post(f"{url}/merge", json={"target_id": shops["id"]}).json() == shops
+    assert client.patch(url, json={"name": "x"}).status_code == 404
+
+
+def test_failed_request_changes_nothing(setup: Setup) -> None:
+    url = f"/api/categories/{setup.fruit}"
+    response = setup.client.patch(url, json={"parent_id": None, "name": "food"})
+
+    assert response.status_code == 400
+    categories = {c["id"]: c for c in setup.client.get("/api/categories").json()}
+    assert categories[setup.fruit]["parent_id"] == setup.food
+
+
+def test_other_users_data_is_not_used(setup: Setup) -> None:
+    with Session(setup.client.app.state.engine) as session, session.begin():  # type: ignore[attr-defined]
+        session.add(User(name="other"))
+    setup.client.app.state.owner_id = 2  # type: ignore[attr-defined]
+
+    for path in ("accounts", "categories", "people"):
+        assert setup.client.get(f"/api/{path}").json() == []
+    assert setup.client.get("/api/transactions").json() == {"items": [], "total": 0}
+    lines = [{"category_id": setup.food, "amount": "10"}]
+    setup.post({"kind": "expense", "account_id": setup.uah, "lines": lines}, 400)

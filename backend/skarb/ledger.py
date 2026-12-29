@@ -7,11 +7,12 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from skarb.errors import DomainError, NotFoundError
 from skarb.models import Account, Counterparty, Person, Posting, Tag, Transaction
 from skarb.money import BASE_CURRENCY, Money
 
 
-class LedgerError(ValueError):
+class LedgerError(DomainError):
     """The requested change would break the books."""
 
 
@@ -52,21 +53,21 @@ def update_transaction(
     session: Session, user_id: int, transaction_id: int, data: TransactionData
 ) -> Transaction:
     """Replace everything the user can edit. The source and external ID stay."""
-    transaction = _get_transaction(session, user_id, transaction_id)
+    transaction = get_transaction(session, user_id, transaction_id)
     _apply(session, transaction, data)
     session.flush()
     return transaction
 
 
 def delete_transaction(session: Session, user_id: int, transaction_id: int) -> None:
-    session.delete(_get_transaction(session, user_id, transaction_id))
+    session.delete(get_transaction(session, user_id, transaction_id))
     session.flush()
 
 
-def _get_transaction(session: Session, user_id: int, transaction_id: int) -> Transaction:
+def get_transaction(session: Session, user_id: int, transaction_id: int) -> Transaction:
     transaction = session.get(Transaction, transaction_id)
     if transaction is None or transaction.user_id != user_id:
-        raise LedgerError(f"Transaction {transaction_id} does not exist")
+        raise NotFoundError(f"Transaction {transaction_id} does not exist")
     return transaction
 
 

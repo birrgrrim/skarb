@@ -12,6 +12,7 @@ import httpx2
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
+from skarb.errors import DomainError
 from skarb.models import FxRate
 from skarb.money import BASE_CURRENCY, CURRENCY_DECIMALS, Money
 
@@ -26,7 +27,7 @@ MAX_RATE_AGE = dt.timedelta(days=7)
 type FetchRates = Callable[[str, dt.date, dt.date], dict[dt.date, Decimal]]
 
 
-class RateNotFoundError(LookupError):
+class RateNotFoundError(DomainError):
     pass
 
 

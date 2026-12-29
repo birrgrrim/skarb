@@ -21,6 +21,10 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
+def _casefold(value: str | None) -> str | None:
+    return None if value is None else value.casefold()
+
+
 def create_db_engine(database_path: Path, *, foreign_keys: bool = True) -> Engine:
     """Create an engine. Only migrations should turn foreign key enforcement off."""
     engine = create_engine(URL.create("sqlite", database=str(database_path)))
@@ -31,6 +35,8 @@ def create_db_engine(database_path: Path, *, foreign_keys: bool = True) -> Engin
         connection.autocommit = True
         connection.execute("PRAGMA journal_mode = WAL")
         connection.execute(f"PRAGMA foreign_keys = {'ON' if foreign_keys else 'OFF'}")
+        # SQLite's own lower() handles ASCII letters only.
+        connection.create_function("casefold", 1, _casefold, deterministic=True)
         # Explicit transactions, so that schema changes roll back too.
         connection.autocommit = False
 

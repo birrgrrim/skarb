@@ -7,6 +7,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from skarb.default_categories import DEFAULT_CATEGORIES
+from skarb.errors import DomainError, NotFoundError
 from skarb.models import Account, AccountType, Posting
 
 CATEGORY_TYPES = (AccountType.INCOME, AccountType.EXPENSE)
@@ -14,7 +15,7 @@ CATEGORY_TYPES = (AccountType.INCOME, AccountType.EXPENSE)
 type Language = Literal["en", "uk"]
 
 
-class CategoryError(ValueError):
+class CategoryError(DomainError):
     """The requested change is not possible."""
 
 
@@ -112,7 +113,7 @@ def restore_category(session: Session, user_id: int, category_id: int) -> Accoun
 def get_category(session: Session, user_id: int, category_id: int) -> Account:
     category = session.get(Account, category_id)
     if category is None or category.user_id != user_id or category.type not in CATEGORY_TYPES:
-        raise CategoryError(f"Category {category_id} does not exist")
+        raise NotFoundError(f"Category {category_id} does not exist")
     return category
 
 

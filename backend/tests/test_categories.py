@@ -14,6 +14,7 @@ from skarb.categories import (
     rename_category,
     restore_category,
 )
+from skarb.errors import NotFoundError
 from skarb.ledger import PostingData, TransactionData, create_transaction
 from skarb.models import Account, AccountType, User
 from skarb.money import Money
@@ -142,7 +143,7 @@ def test_only_own_categories_are_reachable(session: Session, user: int) -> None:
     foreign = create_category(session, other.id, EXPENSE, "Food")
 
     for category_id in (foreign.id, card.id, 9999):
-        with pytest.raises(CategoryError, match="does not exist"):
+        with pytest.raises(NotFoundError, match="does not exist"):
             rename_category(session, user, category_id, "New")
     with pytest.raises(CategoryError, match="not a category type"):
         create_category(session, user, AccountType.ASSET, "Card")

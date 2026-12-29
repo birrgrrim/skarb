@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetHealthData, GetHealthErrors, GetHealthResponses } from './types.gen';
+import type { ArchiveAccountData, ArchiveAccountErrors, ArchiveAccountResponses, ArchiveCategoryData, ArchiveCategoryErrors, ArchiveCategoryResponses, CreateAccountData, CreateAccountErrors, CreateAccountResponses, CreateCategoryData, CreateCategoryErrors, CreateCategoryResponses, CreateCounterpartyData, CreateCounterpartyErrors, CreateCounterpartyResponses, CreateDefaultCategoriesData, CreateDefaultCategoriesErrors, CreateDefaultCategoriesResponses, CreatePersonData, CreatePersonErrors, CreatePersonResponses, CreateTagData, CreateTagErrors, CreateTagResponses, CreateTransactionData, CreateTransactionErrors, CreateTransactionResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteCounterpartyData, DeleteCounterpartyErrors, DeleteCounterpartyResponses, DeletePersonData, DeletePersonErrors, DeletePersonResponses, DeleteTagData, DeleteTagErrors, DeleteTagResponses, DeleteTransactionData, DeleteTransactionErrors, DeleteTransactionResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetTransactionData, GetTransactionErrors, GetTransactionResponses, ListAccountsData, ListAccountsErrors, ListAccountsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListCounterpartiesData, ListCounterpartiesErrors, ListCounterpartiesResponses, ListPeopleData, ListPeopleErrors, ListPeopleResponses, ListTagsData, ListTagsErrors, ListTagsResponses, ListTransactionsData, ListTransactionsErrors, ListTransactionsResponses, MergeCategoryData, MergeCategoryErrors, MergeCategoryResponses, RenameCounterpartyData, RenameCounterpartyErrors, RenameCounterpartyResponses, RenamePersonData, RenamePersonErrors, RenamePersonResponses, RenameTagData, RenameTagErrors, RenameTagResponses, RestoreAccountData, RestoreAccountErrors, RestoreAccountResponses, RestoreCategoryData, RestoreCategoryErrors, RestoreCategoryResponses, UpdateAccountData, UpdateAccountErrors, UpdateAccountResponses, UpdateCategoryData, UpdateCategoryErrors, UpdateCategoryResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -22,3 +22,253 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * Get Health
  */
 export const getHealth = <ThrowOnError extends boolean = false>(options?: Options<GetHealthData, ThrowOnError>): RequestResult<GetHealthResponses, GetHealthErrors, ThrowOnError> => (options?.client ?? client).get<GetHealthResponses, GetHealthErrors, ThrowOnError>({ url: '/api/health', ...options });
+
+/**
+ * List Accounts
+ */
+export const listAccounts = <ThrowOnError extends boolean = false>(options?: Options<ListAccountsData, ThrowOnError>): RequestResult<ListAccountsResponses, ListAccountsErrors, ThrowOnError> => (options?.client ?? client).get<ListAccountsResponses, ListAccountsErrors, ThrowOnError>({ url: '/api/accounts', ...options });
+
+/**
+ * Create Account
+ */
+export const createAccount = <ThrowOnError extends boolean = false>(options: Options<CreateAccountData, ThrowOnError>): RequestResult<CreateAccountResponses, CreateAccountErrors, ThrowOnError> => (options.client ?? client).post<CreateAccountResponses, CreateAccountErrors, ThrowOnError>({
+    url: '/api/accounts',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Account
+ */
+export const deleteAccount = <ThrowOnError extends boolean = false>(options: Options<DeleteAccountData, ThrowOnError>): RequestResult<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError> => (options.client ?? client).delete<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError>({ url: '/api/accounts/{account_id}', ...options });
+
+/**
+ * Update Account
+ */
+export const updateAccount = <ThrowOnError extends boolean = false>(options: Options<UpdateAccountData, ThrowOnError>): RequestResult<UpdateAccountResponses, UpdateAccountErrors, ThrowOnError> => (options.client ?? client).patch<UpdateAccountResponses, UpdateAccountErrors, ThrowOnError>({
+    url: '/api/accounts/{account_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Archive Account
+ */
+export const archiveAccount = <ThrowOnError extends boolean = false>(options: Options<ArchiveAccountData, ThrowOnError>): RequestResult<ArchiveAccountResponses, ArchiveAccountErrors, ThrowOnError> => (options.client ?? client).post<ArchiveAccountResponses, ArchiveAccountErrors, ThrowOnError>({ url: '/api/accounts/{account_id}/archive', ...options });
+
+/**
+ * Restore Account
+ */
+export const restoreAccount = <ThrowOnError extends boolean = false>(options: Options<RestoreAccountData, ThrowOnError>): RequestResult<RestoreAccountResponses, RestoreAccountErrors, ThrowOnError> => (options.client ?? client).post<RestoreAccountResponses, RestoreAccountErrors, ThrowOnError>({ url: '/api/accounts/{account_id}/restore', ...options });
+
+/**
+ * List Categories
+ */
+export const listCategories = <ThrowOnError extends boolean = false>(options?: Options<ListCategoriesData, ThrowOnError>): RequestResult<ListCategoriesResponses, ListCategoriesErrors, ThrowOnError> => (options?.client ?? client).get<ListCategoriesResponses, ListCategoriesErrors, ThrowOnError>({ url: '/api/categories', ...options });
+
+/**
+ * Create Category
+ */
+export const createCategory = <ThrowOnError extends boolean = false>(options: Options<CreateCategoryData, ThrowOnError>): RequestResult<CreateCategoryResponses, CreateCategoryErrors, ThrowOnError> => (options.client ?? client).post<CreateCategoryResponses, CreateCategoryErrors, ThrowOnError>({
+    url: '/api/categories',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Create Default Categories
+ */
+export const createDefaultCategories = <ThrowOnError extends boolean = false>(options: Options<CreateDefaultCategoriesData, ThrowOnError>): RequestResult<CreateDefaultCategoriesResponses, CreateDefaultCategoriesErrors, ThrowOnError> => (options.client ?? client).post<CreateDefaultCategoriesResponses, CreateDefaultCategoriesErrors, ThrowOnError>({
+    url: '/api/categories/defaults',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Update Category
+ */
+export const updateCategory = <ThrowOnError extends boolean = false>(options: Options<UpdateCategoryData, ThrowOnError>): RequestResult<UpdateCategoryResponses, UpdateCategoryErrors, ThrowOnError> => (options.client ?? client).patch<UpdateCategoryResponses, UpdateCategoryErrors, ThrowOnError>({
+    url: '/api/categories/{category_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Merge Category
+ *
+ * Move all history to the target category and delete this one.
+ */
+export const mergeCategory = <ThrowOnError extends boolean = false>(options: Options<MergeCategoryData, ThrowOnError>): RequestResult<MergeCategoryResponses, MergeCategoryErrors, ThrowOnError> => (options.client ?? client).post<MergeCategoryResponses, MergeCategoryErrors, ThrowOnError>({
+    url: '/api/categories/{category_id}/merge',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Archive Category
+ */
+export const archiveCategory = <ThrowOnError extends boolean = false>(options: Options<ArchiveCategoryData, ThrowOnError>): RequestResult<ArchiveCategoryResponses, ArchiveCategoryErrors, ThrowOnError> => (options.client ?? client).post<ArchiveCategoryResponses, ArchiveCategoryErrors, ThrowOnError>({ url: '/api/categories/{category_id}/archive', ...options });
+
+/**
+ * Restore Category
+ */
+export const restoreCategory = <ThrowOnError extends boolean = false>(options: Options<RestoreCategoryData, ThrowOnError>): RequestResult<RestoreCategoryResponses, RestoreCategoryErrors, ThrowOnError> => (options.client ?? client).post<RestoreCategoryResponses, RestoreCategoryErrors, ThrowOnError>({ url: '/api/categories/{category_id}/restore', ...options });
+
+/**
+ * List People
+ */
+export const listPeople = <ThrowOnError extends boolean = false>(options?: Options<ListPeopleData, ThrowOnError>): RequestResult<ListPeopleResponses, ListPeopleErrors, ThrowOnError> => (options?.client ?? client).get<ListPeopleResponses, ListPeopleErrors, ThrowOnError>({ url: '/api/people', ...options });
+
+/**
+ * Create Person
+ */
+export const createPerson = <ThrowOnError extends boolean = false>(options: Options<CreatePersonData, ThrowOnError>): RequestResult<CreatePersonResponses, CreatePersonErrors, ThrowOnError> => (options.client ?? client).post<CreatePersonResponses, CreatePersonErrors, ThrowOnError>({
+    url: '/api/people',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Person
+ */
+export const deletePerson = <ThrowOnError extends boolean = false>(options: Options<DeletePersonData, ThrowOnError>): RequestResult<DeletePersonResponses, DeletePersonErrors, ThrowOnError> => (options.client ?? client).delete<DeletePersonResponses, DeletePersonErrors, ThrowOnError>({ url: '/api/people/{entry_id}', ...options });
+
+/**
+ * Rename Person
+ */
+export const renamePerson = <ThrowOnError extends boolean = false>(options: Options<RenamePersonData, ThrowOnError>): RequestResult<RenamePersonResponses, RenamePersonErrors, ThrowOnError> => (options.client ?? client).put<RenamePersonResponses, RenamePersonErrors, ThrowOnError>({
+    url: '/api/people/{entry_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Counterparties
+ */
+export const listCounterparties = <ThrowOnError extends boolean = false>(options?: Options<ListCounterpartiesData, ThrowOnError>): RequestResult<ListCounterpartiesResponses, ListCounterpartiesErrors, ThrowOnError> => (options?.client ?? client).get<ListCounterpartiesResponses, ListCounterpartiesErrors, ThrowOnError>({ url: '/api/counterparties', ...options });
+
+/**
+ * Create Counterparty
+ */
+export const createCounterparty = <ThrowOnError extends boolean = false>(options: Options<CreateCounterpartyData, ThrowOnError>): RequestResult<CreateCounterpartyResponses, CreateCounterpartyErrors, ThrowOnError> => (options.client ?? client).post<CreateCounterpartyResponses, CreateCounterpartyErrors, ThrowOnError>({
+    url: '/api/counterparties',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Counterparty
+ */
+export const deleteCounterparty = <ThrowOnError extends boolean = false>(options: Options<DeleteCounterpartyData, ThrowOnError>): RequestResult<DeleteCounterpartyResponses, DeleteCounterpartyErrors, ThrowOnError> => (options.client ?? client).delete<DeleteCounterpartyResponses, DeleteCounterpartyErrors, ThrowOnError>({ url: '/api/counterparties/{entry_id}', ...options });
+
+/**
+ * Rename Counterparty
+ */
+export const renameCounterparty = <ThrowOnError extends boolean = false>(options: Options<RenameCounterpartyData, ThrowOnError>): RequestResult<RenameCounterpartyResponses, RenameCounterpartyErrors, ThrowOnError> => (options.client ?? client).put<RenameCounterpartyResponses, RenameCounterpartyErrors, ThrowOnError>({
+    url: '/api/counterparties/{entry_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Tags
+ */
+export const listTags = <ThrowOnError extends boolean = false>(options?: Options<ListTagsData, ThrowOnError>): RequestResult<ListTagsResponses, ListTagsErrors, ThrowOnError> => (options?.client ?? client).get<ListTagsResponses, ListTagsErrors, ThrowOnError>({ url: '/api/tags', ...options });
+
+/**
+ * Create Tag
+ */
+export const createTag = <ThrowOnError extends boolean = false>(options: Options<CreateTagData, ThrowOnError>): RequestResult<CreateTagResponses, CreateTagErrors, ThrowOnError> => (options.client ?? client).post<CreateTagResponses, CreateTagErrors, ThrowOnError>({
+    url: '/api/tags',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Tag
+ */
+export const deleteTag = <ThrowOnError extends boolean = false>(options: Options<DeleteTagData, ThrowOnError>): RequestResult<DeleteTagResponses, DeleteTagErrors, ThrowOnError> => (options.client ?? client).delete<DeleteTagResponses, DeleteTagErrors, ThrowOnError>({ url: '/api/tags/{entry_id}', ...options });
+
+/**
+ * Rename Tag
+ */
+export const renameTag = <ThrowOnError extends boolean = false>(options: Options<RenameTagData, ThrowOnError>): RequestResult<RenameTagResponses, RenameTagErrors, ThrowOnError> => (options.client ?? client).put<RenameTagResponses, RenameTagErrors, ThrowOnError>({
+    url: '/api/tags/{entry_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Transactions
+ */
+export const listTransactions = <ThrowOnError extends boolean = false>(options?: Options<ListTransactionsData, ThrowOnError>): RequestResult<ListTransactionsResponses, ListTransactionsErrors, ThrowOnError> => (options?.client ?? client).get<ListTransactionsResponses, ListTransactionsErrors, ThrowOnError>({ url: '/api/transactions', ...options });
+
+/**
+ * Create Transaction
+ */
+export const createTransaction = <ThrowOnError extends boolean = false>(options: Options<CreateTransactionData, ThrowOnError>): RequestResult<CreateTransactionResponses, CreateTransactionErrors, ThrowOnError> => (options.client ?? client).post<CreateTransactionResponses, CreateTransactionErrors, ThrowOnError>({
+    url: '/api/transactions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Transaction
+ */
+export const deleteTransaction = <ThrowOnError extends boolean = false>(options: Options<DeleteTransactionData, ThrowOnError>): RequestResult<DeleteTransactionResponses, DeleteTransactionErrors, ThrowOnError> => (options.client ?? client).delete<DeleteTransactionResponses, DeleteTransactionErrors, ThrowOnError>({ url: '/api/transactions/{transaction_id}', ...options });
+
+/**
+ * Get Transaction
+ */
+export const getTransaction = <ThrowOnError extends boolean = false>(options: Options<GetTransactionData, ThrowOnError>): RequestResult<GetTransactionResponses, GetTransactionErrors, ThrowOnError> => (options.client ?? client).get<GetTransactionResponses, GetTransactionErrors, ThrowOnError>({ url: '/api/transactions/{transaction_id}', ...options });
+
+/**
+ * Update Transaction
+ */
+export const updateTransaction = <ThrowOnError extends boolean = false>(options: Options<UpdateTransactionData, ThrowOnError>): RequestResult<UpdateTransactionResponses, UpdateTransactionErrors, ThrowOnError> => (options.client ?? client).put<UpdateTransactionResponses, UpdateTransactionErrors, ThrowOnError>({
+    url: '/api/transactions/{transaction_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
