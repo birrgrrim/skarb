@@ -23,6 +23,9 @@ TABLES = frozenset(
         "fx_rates",
         "people",
         "postings",
+        "securities",
+        "security_events",
+        "security_prices",
         "tags",
         "tax_rules",
         "transaction_tags",
@@ -44,7 +47,10 @@ Double-entry books in SQLite.
 - postings.person_id is whom the spending was for. accounts.holder_id is who holds the account.
 - Transactions with a tag that has is_reimbursed = 1 are paid back by someone else. The reports
   leave them out by default.
-- fx_rates.rate and the rates in tax_rules are decimals stored as text.
+- security_events.amount is the change of cash at the broker in minor units: a purchase is negative.
+  Purchases are not in postings: there, an investment account only shows the money put in.
+- fx_rates.rate, security_events.quantity, security_prices.price and the rates in tax_rules are
+  decimals stored as text.
 - Dates are text, YYYY-MM-DD. For case-insensitive search use casefold(), since lower() handles
   only ASCII.
 """

@@ -25,6 +25,7 @@ from starlette.types import Receive, Scope, Send
 
 from skarb import __version__, auth, drafts, reports, search, sql
 from skarb.api import accounts as accounts_api
+from skarb.api import investments as investments_api
 from skarb.api import taxes as taxes_api
 from skarb.categories import list_categories
 from skarb.config import Settings
@@ -33,6 +34,7 @@ from skarb.errors import DomainError
 from skarb.models import Account, Counterparty, Person, Tag, Transaction
 from skarb.money import BASE_CURRENCY, Money
 from skarb.operations import Operation
+from skarb.valuation import ReportCurrency
 
 INSTRUCTIONS = """\
 Skarb holds the personal finances of its owner: accounts, spending, income and Ukrainian FOP taxes.
@@ -77,7 +79,10 @@ class AccountInfo(BaseModel):
     archived: bool
     currency: str
     balance: Decimal = Field(description="Negative for a debt")
-    balance_uah: Decimal | None = Field(description="At today's rate")
+    value: Decimal | None = Field(
+        description="With securities, at current prices. The balance is only the money put in"
+    )
+    balance_uah: Decimal | None = Field(description="Of the value or balance, at today's rate")
     last_checked: dt.date | None = Field(description="When it was last compared with reality")
 
 
@@ -477,6 +482,12 @@ def tax_report(ctx: Context, year: Annotated[int, Field(ge=2000, le=2100)]) -> t
         return taxes_api.get_taxes(session, user_id, year)
 
 
+def investment_report(ctx: Context, currency: ReportCurrency = "UAH") -> investments_api.Portfolio:
+    """Funds and bonds: value, cost, income, profit and yearly return, and earnings by month."""
+    with _books(ctx) as (session, user_id):
+        return investments_api.get_portfolio(session, user_id, currency)
+
+
 def propose_drafts(
     ctx: Context, items: Annotated[list[DraftInput], Field(min_length=1, max_length=MAX_PROPOSALS)]
 ) -> list[DraftResult]:
@@ -579,6 +590,7 @@ TOOLS = (
     monthly_totals,
     find_transactions,
     tax_report,
+    investment_report,
     list_drafts,
     describe_schema,
     run_sql,

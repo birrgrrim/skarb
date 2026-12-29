@@ -284,6 +284,83 @@ class BalanceCheck(Base):
     correction: Mapped[Transaction | None] = relationship()
 
 
+class SecurityKind(StrEnum):
+    FUND = "fund"
+    BOND = "bond"
+
+
+class SecurityEventKind(StrEnum):
+    BUY = "buy"
+    SELL = "sell"
+    GIFT = "gift"
+    DIVIDEND = "dividend"
+    COUPON = "coupon"
+    # Withheld by the broker.
+    TAX = "tax"
+    # Money of the owner put in and taken out.
+    DEPOSIT = "deposit"
+    PAYOUT = "payout"
+
+
+class Security(Base):
+    """A fund or bond that the user has traded. See skarb.investments."""
+
+    __tablename__ = "securities"
+    __table_args__ = (UniqueConstraint("user_id", "name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    name: Mapped[str]
+    kind: Mapped[SecurityKind] = mapped_column(
+        Enum(
+            SecurityKind, native_enum=False, values_callable=lambda items: [i.value for i in items]
+        )
+    )
+    currency: Mapped[str] = mapped_column(String(3))
+    # Where prices come from, for example "inzhur:21" or "nbu:<ISIN>". See skarb.quotes.
+    quote_code: Mapped[str | None]
+
+
+class SecurityEvent(Base):
+    """A line of a broker statement. The full history is kept, since tax returns need it."""
+
+    __tablename__ = "security_events"
+    __table_args__ = (
+        UniqueConstraint("account_id", "external_id"),
+        CheckConstraint("typeof(amount) = 'integer'", name="amount_is_integer"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"))
+    security_id: Mapped[int | None] = mapped_column(ForeignKey("securities.id"), index=True)
+    time: Mapped[dt.datetime]
+    kind: Mapped[SecurityEventKind] = mapped_column(
+        Enum(
+            SecurityEventKind,
+            native_enum=False,
+            values_callable=lambda items: [i.value for i in items],
+        )
+    )
+    # Negative for a sale, zero when no securities move.
+    quantity: Mapped[Decimal] = mapped_column(DecimalText)
+    # Change of the cash at the broker, in minor units of the account currency.
+    amount: Mapped[int]
+    external_id: Mapped[str]
+
+    security: Mapped[Security | None] = relationship()
+
+
+class SecurityPrice(Base):
+    """Value of one security at the end of a day. Shared by all users."""
+
+    __tablename__ = "security_prices"
+
+    quote_code: Mapped[str] = mapped_column(primary_key=True)
+    date: Mapped[dt.date] = mapped_column(primary_key=True)
+    price: Mapped[Decimal] = mapped_column(DecimalText)
+
+
 class TaxRule(Base):
     """Rates for group 3 without VAT, from a date until the next row."""
 

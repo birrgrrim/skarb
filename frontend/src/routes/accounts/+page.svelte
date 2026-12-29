@@ -85,13 +85,17 @@
 									.join(' · ')}
 							</p>
 							<p class={['text-sm', isDue(account) ? 'font-medium text-danger' : 'text-muted']}>
-								{account.last_checked
-									? t('checked', { date: formatShortDay(account.last_checked, i18n.language) })
-									: t('neverChecked')}
+								{#if account.value !== null}
+									{t('putIn', { amount: formatMoney(account.balance, account.currency, i18n.language, { whole: true }) })}
+								{:else if account.last_checked}
+									{t('checked', { date: formatShortDay(account.last_checked, i18n.language) })}
+								{:else}
+									{t('neverChecked')}
+								{/if}
 							</p>
 						</div>
 						<div class="text-right tabular-nums">
-							<p class={['font-medium', isNegative(account.balance) && 'text-danger']}>{formatMoney(account.balance, account.currency, i18n.language)}</p>
+							<p class={['font-medium', isNegative(account.balance) && 'text-danger']}>{formatMoney(account.value ?? account.balance, account.currency, i18n.language)}</p>
 							{#if account.currency !== view.currency}
 								<p class="text-sm text-muted">
 									{valueOf(account) === null ? t('noRate') : formatMoney(valueOf(account)!, view.currency, i18n.language, { whole: true })}
@@ -99,7 +103,11 @@
 							{/if}
 						</div>
 						<div class="flex flex-col items-end sm:flex-row sm:gap-4">
-							<button type="button" class="link min-h-9 text-sm sm:min-h-11" aria-label="{t('check')}: {account.name}" onclick={() => (checking = account)}>{t('check')}</button>
+							{#if account.value === null}
+								<button type="button" class="link min-h-9 text-sm sm:min-h-11" aria-label="{t('check')}: {account.name}" onclick={() => (checking = account)}>{t('check')}</button>
+							{:else}
+								<a class="link flex min-h-9 items-center text-sm sm:min-h-11" href="/investments" aria-label="{t('details')}: {account.name}">{t('details')}</a>
+							{/if}
 							<button type="button" class="link min-h-9 text-sm sm:min-h-11" aria-label="{t('edit')}: {account.name}" onclick={() => (editing = account)}>{t('edit')}</button>
 						</div>
 					</li>

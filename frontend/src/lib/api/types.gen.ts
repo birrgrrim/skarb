@@ -156,19 +156,25 @@ export type AccountRead = {
     /**
      * Balance
      *
-     * Negative for a debt
+     * By the ledger. Negative for a debt
      */
     balance: string;
     /**
+     * Value
+     *
+     * What the account is worth, when it holds securities. The balance is then only the money moved to it
+     */
+    value: string | null;
+    /**
      * Balance Uah
      *
-     * At today's rate, if it is known
+     * Of the value or the balance, at today's rate, if it is known
      */
     balance_uah: string | null;
     /**
      * Balance Usd
      *
-     * At today's rate, if it is known
+     * Of the value or the balance, at today's rate, if it is known
      */
     balance_usd: string | null;
     /**
@@ -708,6 +714,34 @@ export type Login = {
 };
 
 /**
+ * MonthEarnings
+ */
+export type MonthEarnings = {
+    /**
+     * Month
+     *
+     * The first day
+     */
+    month: string;
+    /**
+     * Income
+     *
+     * Dividends and coupons after withheld tax
+     */
+    income: string;
+    /**
+     * Price Change
+     *
+     * Including gains on sales
+     */
+    price_change: string;
+    /**
+     * Total
+     */
+    total: string;
+};
+
+/**
  * MonthTotal
  */
 export type MonthTotal = {
@@ -739,6 +773,123 @@ export type PersonTotal = {
      * Spent
      */
     spent: string;
+};
+
+/**
+ * Portfolio
+ */
+export type Portfolio = {
+    /**
+     * Cost
+     */
+    cost: string;
+    /**
+     * Value
+     *
+     * Securities only, without cash at the broker
+     */
+    value: string;
+    /**
+     * Profit
+     *
+     * Since the first purchase
+     */
+    profit: string;
+    /**
+     * Yearly Return
+     *
+     * Money-weighted yearly return after withheld taxes. 0.1 is 10%
+     */
+    yearly_return: number | null;
+    /**
+     * Positions
+     */
+    positions: Array<Position>;
+    /**
+     * Months
+     */
+    months: Array<MonthEarnings>;
+};
+
+/**
+ * Position
+ */
+export type Position = {
+    /**
+     * Security Id
+     */
+    security_id: number;
+    /**
+     * Name
+     */
+    name: string;
+    kind: SecurityKind;
+    /**
+     * Quantity
+     *
+     * Zero when everything is sold
+     */
+    quantity: string;
+    /**
+     * Cost
+     *
+     * Of what is still held, first in, first out
+     */
+    cost: string;
+    /**
+     * Value
+     */
+    value: string;
+    /**
+     * Income
+     *
+     * Dividends and coupons before tax
+     */
+    income: string;
+    /**
+     * Tax
+     *
+     * Withheld by the broker
+     */
+    tax: string;
+    /**
+     * Realized
+     *
+     * Gained on sales
+     */
+    realized: string;
+    /**
+     * Profit
+     *
+     * value - cost + realized + income - tax
+     */
+    profit: string;
+    /**
+     * Yearly Return
+     *
+     * Money-weighted yearly return after withheld taxes. 0.1 is 10%
+     */
+    yearly_return: number | null;
+    /**
+     * Price
+     *
+     * Of one security, in its own currency
+     */
+    price: string | null;
+    /**
+     * Price Currency
+     */
+    price_currency: string;
+    /**
+     * Price Date
+     */
+    price_date: string | null;
+    /**
+     * Is Quoted
+     *
+     * False: no published price, the last trade is used
+     */
+    is_quoted: boolean;
 };
 
 /**
@@ -809,7 +960,28 @@ export type ReportSummary = {
     people: Array<PersonTotal>;
 };
 
+/**
+ * SecurityKind
+ */
+export type SecurityKind = 'fund' | 'bond';
+
 export type SignedAmount = number | string;
+
+/**
+ * StatementImport
+ */
+export type StatementImport = {
+    /**
+     * Added
+     */
+    added: number;
+    /**
+     * Known
+     *
+     * Operations that were there before
+     */
+    known: number;
+};
 
 /**
  * TaxDue
@@ -3103,6 +3275,93 @@ export type SettleTaxesResponses = {
 };
 
 export type SettleTaxesResponse = SettleTaxesResponses[keyof SettleTaxesResponses];
+
+export type GetPortfolioData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Every day is converted at its own NBU rate
+         */
+        currency?: ReportCurrency;
+    };
+    url: '/api/investments';
+};
+
+export type GetPortfolioErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPortfolioError = GetPortfolioErrors[keyof GetPortfolioErrors];
+
+export type GetPortfolioResponses = {
+    /**
+     * Successful Response
+     */
+    200: Portfolio;
+};
+
+export type GetPortfolioResponse = GetPortfolioResponses[keyof GetPortfolioResponses];
+
+export type ImportStatementData = {
+    /**
+     * Content
+     */
+    body: Blob | File;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/investments/{account_id}/statement';
+};
+
+export type ImportStatementErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ImportStatementError = ImportStatementErrors[keyof ImportStatementErrors];
+
+export type ImportStatementResponses = {
+    /**
+     * Successful Response
+     */
+    200: StatementImport;
+};
+
+export type ImportStatementResponse = ImportStatementResponses[keyof ImportStatementResponses];
 
 export type GetBackupsData = {
     body?: never;

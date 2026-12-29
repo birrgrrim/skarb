@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from skarb.errors import DomainError, NotFoundError
-from skarb.models import Account, AccountType, Person, Posting
+from skarb.models import Account, AccountType, Person, Posting, SecurityEvent
 from skarb.money import BASE_CURRENCY, CURRENCY_DECIMALS, Money
 from skarb.rates import RateNotFoundError, rate_on, to_base
 
@@ -63,7 +63,10 @@ def set_account_archived(
 
 def delete_account(session: Session, user_id: int, account_id: int) -> None:
     account = get_account(session, user_id, account_id)
-    if session.scalar(select(Posting.id).where(Posting.account_id == account.id).limit(1)):
+    if any(
+        session.scalar(select(row.id).where(row.account_id == account.id).limit(1))
+        for row in (Posting, SecurityEvent)
+    ):
         raise DomainError("The account has transactions. Archive it instead")
     session.delete(account)
     session.flush()

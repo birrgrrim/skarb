@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from skarb import accounts, balances
+from skarb import accounts, balances, investments
 from skarb.api.deps import ERROR_RESPONSES, SessionDep, UserId
 from skarb.models import Account, AccountPurpose, AccountType, BalanceCheck
 from skarb.money import BASE_CURRENCY, Money
@@ -51,9 +51,17 @@ class AccountRead(BaseModel):
     is_business: bool
     purpose: AccountPurpose
     archived: bool
-    balance: Decimal = Field(description="Negative for a debt")
-    balance_uah: Decimal | None = Field(description="At today's rate, if it is known")
-    balance_usd: Decimal | None = Field(description="At today's rate, if it is known")
+    balance: Decimal = Field(description="By the ledger. Negative for a debt")
+    value: Decimal | None = Field(
+        description="What the account is worth, when it holds securities. The balance is then only"
+        " the money moved to it"
+    )
+    balance_uah: Decimal | None = Field(
+        description="Of the value or the balance, at today's rate, if it is known"
+    )
+    balance_usd: Decimal | None = Field(
+        description="Of the value or the balance, at today's rate, if it is known"
+    )
     last_checked: dt.date | None = Field(description="When the real balance was last entered")
 
 
@@ -74,12 +82,17 @@ class BalanceCheckRead(BaseModel):
 
 
 def _read(
-    session: Session, account: Account, balance: int, last_checked: dt.date | None
+    session: Session,
+    account: Account,
+    balance: int,
+    last_checked: dt.date | None,
+    gain: int | None,
 ) -> AccountRead:
     assert account.currency is not None  # noqa: S101
     money = Money(balance, account.currency)
-    value = accounts.value_on(session, money, BASE_CURRENCY, today())
-    in_usd = accounts.value_on(session, money, "USD", today())
+    worth = Money(balance + (gain or 0), account.currency)
+    value = accounts.value_on(session, worth, BASE_CURRENCY, today())
+    in_usd = accounts.value_on(session, worth, "USD", today())
     return AccountRead(
         id=account.id,
         type=account.type,
@@ -91,6 +104,7 @@ def _read(
         purpose=account.purpose,
         archived=account.archived_at is not None,
         balance=money.to_decimal(),
+        value=None if gain is None else worth.to_decimal(),
         balance_uah=value.to_decimal() if value else None,
         balance_usd=in_usd.to_decimal() if in_usd else None,
         last_checked=last_checked,
@@ -103,6 +117,7 @@ def _read_one(session: Session, user_id: int, account: Account) -> AccountRead:
         account,
         accounts.account_balances(session, user_id).get(account.id, 0),
         balances.last_check_dates(session, user_id).get(account.id),
+        investments.account_gains(session, user_id).get(account.id),
     )
 
 
@@ -124,7 +139,11 @@ def list_accounts(
     totals = accounts.account_balances(session, user_id)
     checked = balances.last_check_dates(session, user_id)
     rows = accounts.list_accounts(session, user_id, include_archived=include_archived)
-    return [_read(session, row, totals.get(row.id, 0), checked.get(row.id)) for row in rows]
+    gains = investments.account_gains(session, user_id)
+    return [
+        _read(session, row, totals.get(row.id, 0), checked.get(row.id), gains.get(row.id))
+        for row in rows
+    ]
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

@@ -3612,6 +3612,166 @@
         }
       }
     },
+    "/api/investments": {
+      "get": {
+        "tags": [
+          "investments"
+        ],
+        "summary": "Get Portfolio",
+        "operationId": "get_portfolio",
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReportCurrency",
+              "description": "Every day is converted at its own NBU rate",
+              "default": "UAH"
+            },
+            "description": "Every day is converted at its own NBU rate"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Portfolio"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investments/{account_id}/statement": {
+      "post": {
+        "tags": [
+          "investments"
+        ],
+        "summary": "Import Statement",
+        "description": "Add an Inzhur account statement in XLSX. Known operations are skipped.",
+        "operationId": "import_statement",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "maxLength": 5000000,
+                "title": "Content"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementImport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/backups": {
       "get": {
         "tags": [
@@ -4183,7 +4343,19 @@
           "balance": {
             "type": "string",
             "title": "Balance",
-            "description": "Negative for a debt"
+            "description": "By the ledger. Negative for a debt"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "What the account is worth, when it holds securities. The balance is then only the money moved to it"
           },
           "balance_uah": {
             "anyOf": [
@@ -4195,7 +4367,7 @@
               }
             ],
             "title": "Balance Uah",
-            "description": "At today's rate, if it is known"
+            "description": "Of the value or the balance, at today's rate, if it is known"
           },
           "balance_usd": {
             "anyOf": [
@@ -4207,7 +4379,7 @@
               }
             ],
             "title": "Balance Usd",
-            "description": "At today's rate, if it is known"
+            "description": "Of the value or the balance, at today's rate, if it is known"
           },
           "last_checked": {
             "anyOf": [
@@ -4235,6 +4407,7 @@
           "purpose",
           "archived",
           "balance",
+          "value",
           "balance_uah",
           "balance_usd",
           "last_checked"
@@ -5112,6 +5285,38 @@
         ],
         "title": "Login"
       },
+      "MonthEarnings": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month",
+            "description": "The first day"
+          },
+          "income": {
+            "type": "string",
+            "title": "Income",
+            "description": "Dividends and coupons after withheld tax"
+          },
+          "price_change": {
+            "type": "string",
+            "title": "Price Change",
+            "description": "Including gains on sales"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "income",
+          "price_change",
+          "total"
+        ],
+        "title": "MonthEarnings"
+      },
       "MonthTotal": {
         "properties": {
           "month": {
@@ -5161,6 +5366,173 @@
           "spent"
         ],
         "title": "PersonTotal"
+      },
+      "Portfolio": {
+        "properties": {
+          "cost": {
+            "type": "string",
+            "title": "Cost"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "description": "Securities only, without cash at the broker"
+          },
+          "profit": {
+            "type": "string",
+            "title": "Profit",
+            "description": "Since the first purchase"
+          },
+          "yearly_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly Return",
+            "description": "Money-weighted yearly return after withheld taxes. 0.1 is 10%"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/Position"
+            },
+            "type": "array",
+            "title": "Positions"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthEarnings"
+            },
+            "type": "array",
+            "title": "Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cost",
+          "value",
+          "profit",
+          "yearly_return",
+          "positions",
+          "months"
+        ],
+        "title": "Portfolio"
+      },
+      "Position": {
+        "properties": {
+          "security_id": {
+            "type": "integer",
+            "title": "Security Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SecurityKind"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity",
+            "description": "Zero when everything is sold"
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost",
+            "description": "Of what is still held, first in, first out"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "income": {
+            "type": "string",
+            "title": "Income",
+            "description": "Dividends and coupons before tax"
+          },
+          "tax": {
+            "type": "string",
+            "title": "Tax",
+            "description": "Withheld by the broker"
+          },
+          "realized": {
+            "type": "string",
+            "title": "Realized",
+            "description": "Gained on sales"
+          },
+          "profit": {
+            "type": "string",
+            "title": "Profit",
+            "description": "value - cost + realized + income - tax"
+          },
+          "yearly_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly Return",
+            "description": "Money-weighted yearly return after withheld taxes. 0.1 is 10%"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Of one security, in its own currency"
+          },
+          "price_currency": {
+            "type": "string",
+            "title": "Price Currency"
+          },
+          "price_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Date"
+          },
+          "is_quoted": {
+            "type": "boolean",
+            "title": "Is Quoted",
+            "description": "False: no published price, the last trade is used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "security_id",
+          "name",
+          "kind",
+          "quantity",
+          "cost",
+          "value",
+          "income",
+          "tax",
+          "realized",
+          "profit",
+          "yearly_return",
+          "price",
+          "price_currency",
+          "price_date",
+          "is_quoted"
+        ],
+        "title": "Position"
       },
       "PostingRead": {
         "properties": {
@@ -5271,6 +5643,14 @@
         ],
         "title": "ReportSummary"
       },
+      "SecurityKind": {
+        "type": "string",
+        "enum": [
+          "fund",
+          "bond"
+        ],
+        "title": "SecurityKind"
+      },
       "SignedAmount": {
         "anyOf": [
           {
@@ -5280,6 +5660,25 @@
             "type": "string"
           }
         ]
+      },
+      "StatementImport": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "known": {
+            "type": "integer",
+            "title": "Known",
+            "description": "Operations that were there before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "known"
+        ],
+        "title": "StatementImport"
       },
       "TaxDue": {
         "properties": {
