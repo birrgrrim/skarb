@@ -24,7 +24,7 @@ API documentation is at http://localhost:42011/api/docs.
 | Command | What it does |
 |---|---|
 | `make check` | Lint and type-check backend and frontend |
-| `make test` | Run backend tests |
+| `make test` | Run backend and frontend tests |
 | `make format` | Format backend code |
 | `make build` | Build the frontend, which the backend then serves |
 | `make api-types` | Regenerate frontend API types after an API change |

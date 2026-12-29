@@ -7,35 +7,54 @@ from dataclasses import dataclass
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from skarb.models import Account, Counterparty, Posting, Transaction, TransactionTag
+from skarb.models import (
+    Account,
+    AccountType,
+    Counterparty,
+    Posting,
+    Transaction,
+    TransactionTag,
+)
 
 
 @dataclass(frozen=True)
 class TransactionFilter:
     date_from: dt.date | None = None
     date_to: dt.date | None = None
-    # Accounts or categories. A category includes its subcategories.
     account_ids: Collection[int] = ()
+    # Includes its subcategories.
+    category_id: int | None = None
     person_id: int | None = None
     counterparty_id: int | None = None
     tag_id: int | None = None
     text: str = ""
 
 
+@dataclass(frozen=True)
+class TransactionPage:
+    items: list[Transaction]
+    total: int
+    # Over all matches, in UAH minor units. Limited to the chosen category and person.
+    spent: int
+    earned: int
+
+
 def find_transactions(
     session: Session, user_id: int, filters: TransactionFilter, *, limit: int, offset: int
-) -> tuple[list[Transaction], int]:
-    """One page, newest first, and the total number of matches."""
+) -> TransactionPage:
+    """One page, newest first, with totals for everything that matches."""
     query = select(Transaction).where(Transaction.user_id == user_id)
     if filters.date_from:
         query = query.where(Transaction.date >= filters.date_from)
     if filters.date_to:
         query = query.where(Transaction.date <= filters.date_to)
     if filters.account_ids:
-        accounts = select(Account.id).where(
-            or_(Account.id.in_(filters.account_ids), Account.parent_id.in_(filters.account_ids))
-        )
-        query = query.where(Transaction.postings.any(Posting.account_id.in_(accounts)))
+        query = query.where(Transaction.postings.any(Posting.account_id.in_(filters.account_ids)))
+    categories = select(Account.id).where(
+        or_(Account.id == filters.category_id, Account.parent_id == filters.category_id)
+    )
+    if filters.category_id is not None:
+        query = query.where(Transaction.postings.any(Posting.account_id.in_(categories)))
     if filters.person_id is not None:
         query = query.where(Transaction.postings.any(Posting.person_id == filters.person_id))
     if filters.counterparty_id is not None:
@@ -55,11 +74,30 @@ def find_transactions(
                 )
             )
 
-    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    matches = query.subquery()
+    total = session.scalar(select(func.count()).select_from(matches)) or 0
+
+    sums = (
+        select(Account.type, func.sum(Posting.base_amount))
+        .join(Account, Posting.account_id == Account.id)
+        .where(Posting.transaction_id.in_(select(matches.c.id)))
+        .group_by(Account.type)
+    )
+    if filters.category_id is not None:
+        sums = sums.where(Posting.account_id.in_(categories))
+    if filters.person_id is not None:
+        sums = sums.where(Posting.person_id == filters.person_id)
+    by_type = {kind: amount for kind, amount in session.execute(sums)}
+
     page = session.scalars(
         query.options(selectinload(Transaction.postings), selectinload(Transaction.tags))
         .order_by(Transaction.date.desc(), Transaction.id.desc())
         .limit(limit)
         .offset(offset)
     )
-    return list(page), total
+    return TransactionPage(
+        items=list(page),
+        total=total,
+        spent=by_type.get(AccountType.EXPENSE, 0),
+        earned=-by_type.get(AccountType.INCOME, 0),
+    )

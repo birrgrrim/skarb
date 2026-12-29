@@ -17,6 +17,7 @@ check: ## Lint and type-check everything
 
 test:
 	cd backend && uv run pytest
+	cd frontend && npm test
 
 build:
 	cd frontend && npm run build

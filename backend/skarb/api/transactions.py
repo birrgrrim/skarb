@@ -35,6 +35,8 @@ class TransactionRead(BaseModel):
 class TransactionPage(BaseModel):
     items: list[TransactionRead]
     total: int
+    spent_uah: Decimal = Field(description="Over all matches, not only this page")
+    earned_uah: Decimal
 
 
 def _read(transaction: Transaction) -> TransactionRead:
@@ -64,9 +66,8 @@ def list_transactions(
     user_id: UserId,
     date_from: dt.date | None = None,
     date_to: dt.date | None = None,
-    account_id: Annotated[
-        list[int], Query(description="Accounts or categories; a category includes its children")
-    ] = [],  # noqa: B006
+    account_id: Annotated[list[int], Query()] = [],  # noqa: B006
+    category_id: Annotated[int | None, Query(description="Includes its subcategories")] = None,
     person_id: int | None = None,
     counterparty_id: int | None = None,
     tag_id: int | None = None,
@@ -78,13 +79,19 @@ def list_transactions(
         date_from=date_from,
         date_to=date_to,
         account_ids=account_id,
+        category_id=category_id,
         person_id=person_id,
         counterparty_id=counterparty_id,
         tag_id=tag_id,
         text=text,
     )
-    rows, total = search.find_transactions(session, user_id, filters, limit=limit, offset=offset)
-    return TransactionPage(items=[_read(row) for row in rows], total=total)
+    page = search.find_transactions(session, user_id, filters, limit=limit, offset=offset)
+    return TransactionPage(
+        items=[_read(row) for row in page.items],
+        total=page.total,
+        spent_uah=Money(page.spent, BASE_CURRENCY).to_decimal(),
+        earned_uah=Money(page.earned, BASE_CURRENCY).to_decimal(),
+    )
 
 
 @router.get("/{transaction_id}")

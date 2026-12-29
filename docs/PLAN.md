@@ -118,7 +118,8 @@ Tracked in [GitHub milestones](https://github.com/birrgrrim/skarb/milestones). I
 - [ ] Cash flow, spending by category, savings rate, net worth over time
 - [ ] Income-to-expense Sankey diagram
 - [ ] Budgets by category
-- [ ] CSV export and print-friendly report view
+- [ ] Monthly PDF summary: what was earned, spent, saved and invested, and what the investments brought in
+- [ ] CSV export
 
 **Done when:** a month can be closed and reviewed using only Skarb.
 
@@ -151,7 +152,7 @@ Tracked in [GitHub milestones](https://github.com/birrgrrim/skarb/milestones). I
 - [ ] Payments split into principal, interest and fees
 - [ ] Credit cards with a grace period
 - [ ] Personal debts in both directions
-- [ ] Early repayment simulator
+- [ ] Compare paying a loan off early, including saved insurance, with investing the money instead
 - [ ] Upcoming payments and recurring transactions
 
 ### M6. Investments
@@ -196,7 +197,7 @@ Reported dates for Q4 2026, group 3: declaration by 9 February 2027, single tax 
 
 ## Risks
 
-- **Entry fatigue.** The most likely way this project dies. Entry must take seconds, on a phone.
+- **Entry fatigue.** The most likely way this project dies. Entry must take seconds, on a phone, and small differences are written off in one step instead of being hunted down.
 - **Wrong tax figures.** Skarb is a calculator, not an adviser; results are checked against filed declarations.
 - **Privacy with MCP.** Data returned by MCP tools goes to the model provider. Tools return aggregates by default.
 - **Data loss.** One disk is not a backup. A second, encrypted copy must live off the Mac mini.
