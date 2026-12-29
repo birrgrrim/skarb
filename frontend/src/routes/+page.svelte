@@ -1,59 +1,55 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { listTransactions, type TransactionPage, type TransactionRead } from '#lib/api/index.js';
+	import { getMonths, getSummary, type MonthTotal, type ReportSummary } from '#lib/api/index.js';
 	import { books } from '#lib/books.svelte.js';
-	import AccountSelect from '#lib/components/AccountSelect.svelte';
 	import CategorySelect from '#lib/components/CategorySelect.svelte';
-	import TransactionForm from '#lib/components/TransactionForm.svelte';
-	import TransactionRow from '#lib/components/TransactionRow.svelte';
-	import { formatDay, formatDayWithYear, formatMoney, formatMonth, monthRange, shiftMonth, toIsoDate } from '#lib/format.js';
+	import MonthBars from '#lib/components/MonthBars.svelte';
+	import PeriodPicker from '#lib/components/PeriodPicker.svelte';
+	import SpendingBar from '#lib/components/SpendingBar.svelte';
+	import { addMoney, formatMoney, formatShortDay, isNegative, negate, toIsoDate } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
+	import { groupSpending, shareOf } from '#lib/overview.js';
+	import { comparisonRange, parsePeriod, periodOf, periodRange, type PeriodKind } from '#lib/period.js';
 	import { unwrap } from '#lib/request.js';
 
-	const PAGE_SIZE = 100;
-	const ALL = 'all';
+	const KINDS: PeriodKind[] = ['month', 'quarter', 'year'];
+	const today = toIsoDate(new Date());
 
-	// Filters live in the address, so they survive a reload and the back button.
-	const numberParam = (name: string) => Number(page.url.searchParams.get(name)) || null;
-	let month = $derived(page.url.searchParams.get('month') ?? toIsoDate(new Date()).slice(0, 7));
-	let accountId = $derived(numberParam('account'));
-	let categoryId = $derived(numberParam('category'));
-	let personId = $derived(numberParam('person'));
-	let text = $derived(page.url.searchParams.get('q') ?? '');
-	let filtered = $derived(!!(accountId || categoryId || personId || text));
+	let period = $derived.by(() => {
+		const asked = page.url.searchParams.get('period') ?? '';
+		return parsePeriod(asked) ? asked : periodOf('month', today);
+	});
+	let kind = $derived(parsePeriod(period)!.kind);
+	let range = $derived(periodRange(period));
+	let before = $derived(comparisonRange(period, today));
 
-	function setFilters(changes: Record<string, string | number | null>) {
-		const url = new URL(page.url.href);
-		for (const [name, value] of Object.entries(changes)) {
-			if (value) url.searchParams.set(name, String(value));
-			else url.searchParams.delete(name);
-		}
-		goto(url, { replace: true, reset: false });
-	}
+	const setPeriod = (next: string) => goto(`/?period=${next}`, { replace: true, reset: false });
+	// Changing the length keeps the place: today if it is inside, otherwise the last month.
+	const setKind = (next: PeriodKind) =>
+		setPeriod(periodOf(next, today >= range.from && today <= range.to ? today : range.to));
 
-	let result = $state.raw<TransactionPage | null>(null);
+	let current = $state.raw<ReportSummary | null>(null);
+	let previous = $state.raw<ReportSummary | null>(null);
+	let months = $state.raw<MonthTotal[]>([]);
+	let trendCategory = $state<number | null>(null);
 	let problem = $state('');
 	let latestRequest = 0;
 
-	async function load(offset = 0) {
+	async function load() {
 		const request = ++latestRequest;
-		const range = month === ALL ? null : monthRange(month);
-		const query = {
-			date_from: range?.from,
-			date_to: range?.to,
-			account_id: accountId ? [accountId] : undefined,
-			category_id: categoryId,
-			person_id: personId,
-			text,
-			limit: PAGE_SIZE,
-			offset
-		};
+		const summary = (dates: { from: string; to: string }) =>
+			unwrap(getSummary({ query: { date_from: dates.from, date_to: dates.to } }));
 		try {
-			const next = await unwrap(listTransactions({ query }));
-			// A slow answer must not replace the one to a newer question.
+			const [now, then, trend] = await Promise.all([
+				summary(range),
+				summary(before),
+				unwrap(getMonths({ query: { last: range.to, category_id: trendCategory } }))
+			]);
 			if (request !== latestRequest) return;
-			result = offset && result ? { ...next, items: [...result.items, ...next.items] } : next;
+			current = now;
+			previous = then;
+			months = trend;
 			problem = '';
 		} catch (error) {
 			if (request === latestRequest) problem = error instanceof Error ? error.message : String(error);
@@ -63,89 +59,102 @@
 		load();
 	});
 
-	let days = $derived(Object.entries(Object.groupBy(result?.items ?? [], (item) => item.date)));
-
-	let searchTimer: ReturnType<typeof setTimeout>;
-	function search(event: Event & { currentTarget: HTMLInputElement }) {
-		const q = event.currentTarget.value;
-		clearTimeout(searchTimer);
-		searchTimer = setTimeout(() => setFilters({ q }), 300);
-	}
-
-	let editing = $state.raw<TransactionRead | 'new' | null>(null);
-	function saved() {
-		editing = null;
-		load();
-		books.loadAccounts();
-	}
+	const money = (amount: string, plus = false) => formatMoney(amount, 'UAH', i18n.language, { whole: true, plus });
+	let compare = $derived(!!previous && Number(previous.spent_uah) > 0);
+	let groups = $derived(current && previous ? groupSpending(current.categories, previous.categories, books.categoryById) : []);
+	let people = $derived((current?.people ?? []).filter((row) => row.person_id !== null));
+	let left = $derived(current ? addMoney(current.earned_uah, negate(current.spent_uah)) : '0.00');
+	let change = $derived(current && previous ? addMoney(current.spent_uah, negate(previous.spent_uah)) : '0.00');
+	const name = (id: number) => books.categoryById.get(id)?.name ?? '';
+	const listLink = (filter: string) => `/transactions?month=${period}&${filter}`;
 </script>
 
-<div class="mb-4 flex flex-wrap items-center gap-2">
-	{#if month === ALL}
-		<h1 class="text-2xl font-semibold">{t('allTime')}</h1>
-		<button type="button" class="link ml-2 min-h-11" onclick={() => setFilters({ month: null })}>{t('byMonth')}</button>
-	{:else}
-		<button type="button" class="button" aria-label={t('previousMonth')} onclick={() => setFilters({ month: shiftMonth(month, -1) })}>←</button>
-		<h1 class="text-center text-xl font-semibold sm:min-w-44 sm:text-2xl">{formatMonth(month, i18n.language)}</h1>
-		<button type="button" class="button" aria-label={t('nextMonth')} onclick={() => setFilters({ month: shiftMonth(month, 1) })}>→</button>
-		<button type="button" class="link min-h-11 whitespace-nowrap sm:ml-2" onclick={() => setFilters({ month: ALL })}>{t('allTime')}</button>
-	{/if}
-	<button type="button" class="button-primary ml-auto max-sm:fixed max-sm:right-4 max-sm:bottom-4 max-sm:z-10 max-sm:shadow-lg" onclick={() => (editing = 'new')}>+ {t('add')}</button>
-</div>
-
-<div class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-	<input class="field max-sm:col-span-2" type="search" placeholder={t('search')} aria-label={t('search')} value={text} oninput={search} />
-	<CategorySelect label={t('category')} empty={t('allCategories')} bind:value={() => categoryId, (category) => setFilters({ category })} />
-	<AccountSelect label={t('account')} empty={t('allAccounts')} bind:value={() => accountId, (account) => setFilters({ account })} />
-	<select class="field max-sm:col-span-2" aria-label={t('forWhom')} bind:value={() => personId, (person) => setFilters({ person })}>
-		<option value={null}>{t('everyone')}</option>
-		{#each books.people as person (person.id)}<option value={person.id}>{person.name}</option>{/each}
-	</select>
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+	<PeriodPicker {period} onchange={setPeriod} />
+	<div class="grid grid-cols-3 gap-1 rounded-lg border border-line bg-card p-1 max-sm:w-full">
+		{#each KINDS as option (option)}
+			<button
+				type="button"
+				aria-pressed={kind === option}
+				onclick={() => setKind(option)}
+				class="min-h-9 cursor-pointer rounded-md px-3 text-sm font-medium aria-pressed:bg-accent aria-pressed:text-accent-ink"
+			>
+				{t(option)}
+			</button>
+		{/each}
+	</div>
 </div>
 
 {#if problem}
 	<p role="alert" class="mb-4 text-danger">{problem}</p>
-	<button type="button" class="button" onclick={() => load()}>{t('retry')}</button>
-{:else if !result}
+	<button type="button" class="button" onclick={load}>{t('retry')}</button>
+{:else if !current}
 	<p class="text-muted">{t('loading')}</p>
 {:else}
-	<dl class="card mb-6 flex flex-wrap gap-x-10 gap-y-2 p-4 tabular-nums">
+	<dl class="card mb-4 grid gap-4 p-4 tabular-nums sm:grid-cols-3">
 		<div>
 			<dt class="text-sm text-muted">{t('spent')}</dt>
-			<dd class="text-xl font-semibold">{formatMoney(result.spent_uah, 'UAH', i18n.language, { whole: true })}</dd>
+			<dd class="text-3xl font-semibold">{money(current.spent_uah)}</dd>
+			{#if compare}
+				<dd class="text-sm text-muted">
+					{isNegative(change) ? '↓' : '↑'}
+					{money(change, true)}
+					{t(before.partial ? 'versusSameDays' : 'versusPrevious', {
+						from: formatShortDay(before.from, i18n.language),
+						to: formatShortDay(before.to, i18n.language)
+					})}
+				</dd>
+			{/if}
 		</div>
 		<div>
 			<dt class="text-sm text-muted">{t('earned')}</dt>
-			<dd class="text-xl font-semibold text-income">{formatMoney(result.earned_uah, 'UAH', i18n.language, { whole: true })}</dd>
+			<dd class="text-xl font-semibold text-income">{money(current.earned_uah)}</dd>
 		</div>
 		<div>
-			<dt class="text-sm text-muted">{t('count')}</dt>
-			<dd class="text-xl font-semibold">{result.total}</dd>
+			<dt class="text-sm text-muted">{t('leftOver')}</dt>
+			<dd class="text-xl font-semibold">{money(left)}</dd>
 		</div>
-		{#if filtered}
-			<button type="button" class="link ml-auto min-h-11" onclick={() => setFilters({ q: null, account: null, category: null, person: null })}>{t('clearFilters')}</button>
-		{/if}
 	</dl>
 
-	{#each days as [date, items] (date)}
-		<section class="mb-5">
-			<h2 class="mb-2 text-sm font-medium text-muted">
-				{month === ALL ? formatDayWithYear(date, i18n.language) : formatDay(date, i18n.language)}
-			</h2>
-			<div class="card divide-y divide-line overflow-hidden">
-				{#each items ?? [] as transaction (transaction.id)}
-					<TransactionRow {transaction} onclick={() => (editing = transaction)} />
-				{/each}
-			</div>
+	<div class="grid items-start gap-4 lg:grid-cols-2">
+		<section class="card p-4">
+			<h2 class="mb-2 font-semibold">{t('whereItWent')}</h2>
+			{#each groups as group (group.id)}
+				<SpendingBar name={name(group.id)} spending={group} highest={groups[0].amount} total={current.spent_uah} href={listLink(`category=${group.id}`)} {compare} />
+				{#if group.children.length}
+					<details class="mb-2">
+						<summary class="link min-h-8 text-sm">{t('details')}</summary>
+						<div class="border-l border-line pl-4">
+							{#each group.children as child (child.id)}
+								<SpendingBar small name={child.id === group.id ? t('noSubcategory') : name(child.id)} spending={child} highest={group.amount} total={current.spent_uah} href={listLink(`category=${child.id}`)} {compare} />
+							{/each}
+						</div>
+					</details>
+				{/if}
+			{:else}
+				<p class="py-6 text-center text-muted">{t('noSpending')}</p>
+			{/each}
 		</section>
-	{:else}
-		<p class="py-10 text-center text-muted">{t('nothingFound')}</p>
-	{/each}
-	{#if result.items.length < result.total}
-		<button type="button" class="button w-full" onclick={() => load(result?.items.length)}>{t('showMore')}</button>
-	{/if}
-{/if}
 
-{#if editing}
-	<TransactionForm transaction={editing === 'new' ? null : editing} onclose={() => (editing = null)} onsaved={saved} />
+		<div class="grid gap-4">
+			<section class="card p-4">
+				<div class="mb-3 flex items-center justify-between gap-3">
+					<h2 class="font-semibold">{t('byMonths')}</h2>
+					<div class="w-48"><CategorySelect type="expense" label={t('category')} empty={t('allCategories')} bind:value={trendCategory} /></div>
+				</div>
+				<MonthBars {months} from={range.from} to={range.to} onselect={setPeriod} />
+			</section>
+			{#if people.length}
+				<section class="card p-4">
+					<h2 class="mb-2 font-semibold">{t('forWhom')}</h2>
+					{#each people as row (row.person_id)}
+						<a href={listLink(`person=${row.person_id}`)} class="flex justify-between gap-3 py-2 hover:opacity-80">
+							<span>{books.personById.get(row.person_id!)?.name}</span>
+							<span class="tabular-nums">{money(row.spent_uah)} <span class="text-muted">· {Math.round(shareOf(row.spent_uah, current.spent_uah))}%</span></span>
+						</a>
+					{/each}
+				</section>
+			{/if}
+		</div>
+	</div>
 {/if}

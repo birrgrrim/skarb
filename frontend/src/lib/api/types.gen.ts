@@ -216,6 +216,24 @@ export type CategoryRead = {
     archived: boolean;
 };
 
+/**
+ * CategoryTotal
+ */
+export type CategoryTotal = {
+    /**
+     * Category Id
+     */
+    category_id: number;
+    /**
+     * Amount Uah
+     */
+    amount_uah: string;
+    /**
+     * Transactions
+     */
+    transactions: number;
+};
+
 export type CategoryType = 'income' | 'expense';
 
 /**
@@ -420,6 +438,40 @@ export type Login = {
 };
 
 /**
+ * MonthTotal
+ */
+export type MonthTotal = {
+    /**
+     * Month
+     *
+     * The first day
+     */
+    month: string;
+    /**
+     * Spent Uah
+     */
+    spent_uah: string;
+    /**
+     * Earned Uah
+     */
+    earned_uah: string;
+};
+
+/**
+ * PersonTotal
+ */
+export type PersonTotal = {
+    /**
+     * Person Id
+     */
+    person_id: number | null;
+    /**
+     * Spent Uah
+     */
+    spent_uah: string;
+};
+
+/**
  * PostingRead
  */
 export type PostingRead = {
@@ -450,6 +502,30 @@ export type PostingRead = {
 };
 
 export type Rate = number | string;
+
+/**
+ * ReportSummary
+ */
+export type ReportSummary = {
+    /**
+     * Spent Uah
+     */
+    spent_uah: string;
+    /**
+     * Earned Uah
+     */
+    earned_uah: string;
+    /**
+     * Categories
+     *
+     * Income and expense, largest first. Subcategories are not added to parents
+     */
+    categories: Array<CategoryTotal>;
+    /**
+     * People
+     */
+    people: Array<PersonTotal>;
+};
 
 /**
  * TransactionPage
@@ -2107,3 +2183,105 @@ export type UpdateTransactionResponses = {
 };
 
 export type UpdateTransactionResponse = UpdateTransactionResponses[keyof UpdateTransactionResponses];
+
+export type GetSummaryData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Date From
+         */
+        date_from: string;
+        /**
+         * Date To
+         */
+        date_to: string;
+    };
+    url: '/api/reports/summary';
+};
+
+export type GetSummaryErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetSummaryError = GetSummaryErrors[keyof GetSummaryErrors];
+
+export type GetSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReportSummary;
+};
+
+export type GetSummaryResponse = GetSummaryResponses[keyof GetSummaryResponses];
+
+export type GetMonthsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Last
+         *
+         * Any day of the last month
+         */
+        last: string;
+        /**
+         * Months
+         */
+        months?: number;
+        /**
+         * Category Id
+         *
+         * Includes its subcategories
+         */
+        category_id?: number | null;
+    };
+    url: '/api/reports/months';
+};
+
+export type GetMonthsErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetMonthsError = GetMonthsErrors[keyof GetMonthsErrors];
+
+export type GetMonthsResponses = {
+    /**
+     * Response Get Months
+     *
+     * Successful Response
+     */
+    200: Array<MonthTotal>;
+};
+
+export type GetMonthsResponse = GetMonthsResponses[keyof GetMonthsResponses];

@@ -574,3 +574,52 @@ def test_invalid_checks(
 ) -> None:
     check(setup, balance, date, expected=status, category_id=category)
     assert differences(setup) == {}
+
+
+def test_report_summary(setup: Setup) -> None:
+    for amount, date in (("10", BEFORE), ("20", DAY), ("99", AFTER)):
+        spend(setup, amount, date)
+    lines = [
+        {"category_id": setup.food, "amount": "5", "person_id": setup.child},
+        {"category_id": setup.fees, "amount": "50"},
+    ]
+    setup.post({"kind": "expense", "account_id": setup.uah, "lines": lines})
+    lines = [{"category_id": setup.work, "amount": "2"}]
+    setup.post({"kind": "income", "account_id": setup.usd, "lines": lines})
+    transfer = {"from_account_id": setup.uah, "to_account_id": setup.credit, "amount": "500"}
+    setup.post({"kind": "transfer", **transfer})
+    check(setup, "1000")
+
+    params = {"date_from": BEFORE, "date_to": DAY}
+    report = setup.client.get("/api/reports/summary", params=params).json()
+    assert (report["spent_uah"], report["earned_uah"]) == ("85.00", "85.00")
+    rows = {(r["category_id"], r["amount_uah"], r["transactions"]) for r in report["categories"]}
+    assert rows == {
+        (setup.work, "85.00", 1),
+        (setup.fees, "50.00", 1),
+        (setup.fruit, "30.00", 2),
+        (setup.food, "5.00", 1),
+    }
+    assert report["people"] == [
+        {"person_id": None, "spent_uah": "80.00"},
+        {"person_id": setup.child, "spent_uah": "5.00"},
+    ]
+
+
+def test_report_months(setup: Setup) -> None:
+    spend(setup, "10", "2025-11-30")
+    spend(setup, "20", "2025-12-01")
+    spend(setup, "30", "2026-01-31")
+    lines = [{"category_id": setup.fees, "amount": "7"}]
+    body = {"kind": "expense", "account_id": setup.uah, "lines": lines, "date": "2026-01-01"}
+    setup.post(body)
+
+    def months(**params: Any) -> list[tuple[str, str]]:
+        params = {"last": DAY, **params}
+        rows = setup.client.get("/api/reports/months", params=params).json()
+        return [(row["month"], row["spent_uah"]) for row in rows]
+
+    assert months(months=2) == [("2025-12-01", "20.00"), ("2026-01-01", "37.00")]
+    assert months(months=1, category_id=setup.food) == [("2026-01-01", "30.00")]
+    assert len(months()) == 12
+    assert months(last="2026-03-05", months=2) == [("2026-02-01", "0.00"), ("2026-03-01", "0.00")]

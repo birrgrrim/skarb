@@ -86,6 +86,20 @@ Machine-specific notes live in `docs/local/`, which is not tracked.
 
 Tracked in [GitHub milestones](https://github.com/birrgrrim/skarb/milestones). Issues are created when a milestone starts.
 
+### Order of work
+
+Milestones keep their numbers, but follow the questions Skarb has to answer:
+
+1. **Where did the money go?** Reports from M2.
+2. **How much tax do I owe, and what goes into the form?** M4, before the declaration for Q4 2026.
+3. Deployment and backups, the rest of M1. From here on data lives only in Skarb.
+4. **Statements through MCP.** M3 with the importer from M7. This is the main way to enter data; the form is the fallback.
+5. **What do I owe, and how close am I to paying it off?** M5.
+6. **What do I own, and does it work?** M6.
+7. Monthly PDF summary, built from all of the above. A simple version can come earlier.
+
+Budgets, bank APIs, crypto and M8 come later.
+
 ### M0. Foundation
 
 - [x] Repository layout: `backend/`, `frontend/`, `docs/`
@@ -129,7 +143,7 @@ Tracked in [GitHub milestones](https://github.com/birrgrrim/skarb/milestones). I
 - [ ] Read tools: accounts, transactions, period summary, comparison, net worth
 - [ ] Read-only SQL tool: separate read-only connection, row limit and timeout
 - [ ] Schema resource so the model can write correct queries
-- [ ] Optional write tool that creates drafts, confirmed in the UI
+- [ ] Write tools that turn a bank statement into draft transactions: categories, duplicates, transfers between own accounts. Drafts are confirmed in the UI
 
 **Done when:** Claude can answer "why did I spend more this quarter?" with numbers matching the reports.
 
@@ -139,7 +153,8 @@ Tracked in [GitHub milestones](https://github.com/birrgrrim/skarb/milestones). I
 - [ ] Dated rules for single tax, military levy, social contribution (ESV) and income limits
 - [ ] Marking of FOP income, with foreign currency converted at the NBU rate on the date of receipt
 - [ ] Obligations per period: accrued, paid, outstanding
-- [ ] Deadline calendar and reminders
+- [ ] Amounts due and their deadlines, no reminders
+- [ ] Quarter and year-to-date tables: income, 5%, 1%, ESV, paid, remaining
 - [ ] Income limit tracker with a year-end forecast
 - [ ] Figures needed to fill in the declaration
 - [ ] Reconciliation against at least one previously filed declaration
@@ -154,12 +169,15 @@ Tracked in [GitHub milestones](https://github.com/birrgrrim/skarb/milestones). I
 - [ ] Personal debts in both directions
 - [ ] Compare paying a loan off early, including saved insurance, with investing the money instead
 - [ ] Upcoming payments and recurring transactions
+- [ ] Progress and payoff date for every debt, most expensive first
 
 ### M6. Investments
 
 - [ ] Securities, trades, dividends, coupons and fees
 - [ ] FIFO lots, realized and unrealized profit
-- [ ] Price updates: manual first, then a provider
+- [ ] Daily prices without manual entry: official NBU fair value for government bonds, published fund prices for Inzhur
+- [ ] Property and land: value estimated on a date with a note on the method, updated about monthly with AI through MCP from public statistics; linked rent and costs
+- [ ] Every investment side by side: invested, received, current value, yearly return. Estimates are shown apart from market prices
 - [ ] Portfolio allocation and money-weighted return (XIRR)
 - [ ] Ukrainian government bonds, deposits, crypto
 - [ ] Estimated personal income tax and military levy on investment income

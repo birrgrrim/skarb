@@ -2739,6 +2739,198 @@
           }
         }
       }
+    },
+    "/api/reports/summary": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Get Summary",
+        "operationId": "get_summary",
+        "parameters": [
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/months": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Get Months",
+        "operationId": "get_months",
+        "parameters": [
+          {
+            "name": "last",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Any day of the last month",
+              "title": "Last"
+            },
+            "description": "Any day of the last month"
+          },
+          {
+            "name": "months",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "default": 12,
+              "title": "Months"
+            }
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Includes its subcategories",
+              "title": "Category Id"
+            },
+            "description": "Includes its subcategories"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MonthTotal"
+                  },
+                  "title": "Response Get Months"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3128,6 +3320,29 @@
         ],
         "title": "CategoryRead"
       },
+      "CategoryTotal": {
+        "properties": {
+          "category_id": {
+            "type": "integer",
+            "title": "Category Id"
+          },
+          "amount_uah": {
+            "type": "string",
+            "title": "Amount Uah"
+          },
+          "transactions": {
+            "type": "integer",
+            "title": "Transactions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "amount_uah",
+          "transactions"
+        ],
+        "title": "CategoryTotal"
+      },
       "CategoryType": {
         "type": "string",
         "enum": [
@@ -3479,6 +3694,56 @@
         ],
         "title": "Login"
       },
+      "MonthTotal": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month",
+            "description": "The first day"
+          },
+          "spent_uah": {
+            "type": "string",
+            "title": "Spent Uah"
+          },
+          "earned_uah": {
+            "type": "string",
+            "title": "Earned Uah"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "spent_uah",
+          "earned_uah"
+        ],
+        "title": "MonthTotal"
+      },
+      "PersonTotal": {
+        "properties": {
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person Id"
+          },
+          "spent_uah": {
+            "type": "string",
+            "title": "Spent Uah"
+          }
+        },
+        "type": "object",
+        "required": [
+          "person_id",
+          "spent_uah"
+        ],
+        "title": "PersonTotal"
+      },
       "PostingRead": {
         "properties": {
           "account_id": {
@@ -3531,6 +3796,41 @@
             "type": "string"
           }
         ]
+      },
+      "ReportSummary": {
+        "properties": {
+          "spent_uah": {
+            "type": "string",
+            "title": "Spent Uah"
+          },
+          "earned_uah": {
+            "type": "string",
+            "title": "Earned Uah"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryTotal"
+            },
+            "type": "array",
+            "title": "Categories",
+            "description": "Income and expense, largest first. Subcategories are not added to parents"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonTotal"
+            },
+            "type": "array",
+            "title": "People"
+          }
+        },
+        "type": "object",
+        "required": [
+          "spent_uah",
+          "earned_uah",
+          "categories",
+          "people"
+        ],
+        "title": "ReportSummary"
       },
       "TransactionPage": {
         "properties": {

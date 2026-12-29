@@ -53,7 +53,7 @@
 				{#each accounts as account (account.id)}
 					<li class="flex items-center gap-4 px-4 py-3">
 						<div class="min-w-0 flex-1">
-							<a class="font-medium hover:underline" href="/?account={account.id}&month=all">{account.name}</a>
+							<a class="font-medium hover:underline" href="/transactions?account={account.id}&month=all">{account.name}</a>
 							<p class="text-sm text-muted">
 								{[
 									account.institution,
