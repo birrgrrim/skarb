@@ -16,7 +16,14 @@ from skarb.accounts import get_account
 from skarb.categories import get_category
 from skarb.errors import DomainError, NotFoundError
 from skarb.ledger import PostingData, TransactionData
-from skarb.models import Account, AccountType, BalanceCheck, Posting, Transaction
+from skarb.models import (
+    Account,
+    AccountType,
+    BalanceCheck,
+    Posting,
+    SecurityEvent,
+    Transaction,
+)
 from skarb.money import Money
 from skarb.rates import KYIV, to_base
 
@@ -60,6 +67,10 @@ def set_balance(
     assert account.currency is not None  # noqa: S101
     if date > dt.datetime.now(KYIV).date():
         raise DomainError("A balance cannot be checked in the future")
+    if session.scalar(
+        select(SecurityEvent.id).where(SecurityEvent.account_id == account.id).limit(1)
+    ):
+        raise DomainError("The value of this account is calculated from its securities")
     if category_id is not None:
         get_category(session, user_id, category_id)
     try:

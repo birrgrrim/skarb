@@ -22,7 +22,7 @@
 		['USD', '$']
 	];
 	// Taxes are only ever in hryvnias.
-	let hasTotals = $derived(auth.loggedIn && ['/', '/transactions', '/accounts'].includes(page.url.pathname));
+	let hasTotals = $derived(auth.loggedIn && ['/', '/transactions', '/accounts', '/investments'].includes(page.url.pathname));
 	let loading = $state(books.load());
 
 	function loggedIn() {
@@ -50,7 +50,7 @@
 	<div class="mx-auto flex max-w-4xl flex-wrap items-center gap-1 px-4">
 		<img src={favicon} alt="Skarb" class="mr-2 size-7" />
 		<nav class="flex max-sm:order-last max-sm:w-full max-sm:justify-between">
-			{#each auth.loggedIn ? ([['/', 'overview'], ['/transactions', 'transactions'], ['/accounts', 'accounts'], ['/taxes', 'taxes']] as const) : [] as [href, key] (href)}
+			{#each auth.loggedIn ? ([['/', 'overview'], ['/transactions', 'transactions'], ['/accounts', 'accounts'], ['/investments', 'investments'], ['/taxes', 'taxes']] as const) : [] as [href, key] (href)}
 				<a
 					{href}
 					aria-current={page.url.pathname === href ? 'page' : undefined}

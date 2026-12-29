@@ -175,7 +175,28 @@ const en = {
 	incomesList: 'Income received ({count})',
 	tax_single: 'Single tax',
 	tax_levy: 'Military levy',
-	tax_social: 'Social contribution'
+	tax_social: 'Social contribution',
+	investments: 'Investments',
+	portfolioValue: 'Investments today',
+	earnedTotal: '{amount} earned',
+	perYear: '{rate} a year',
+	investmentCost: 'Paid',
+	investmentIncome: 'Dividends and coupons',
+	taxWithheld: 'Tax withheld',
+	gainedOnSales: 'Gained on sales',
+	priceOf: 'Price of {date}',
+	priceOfTrade: 'No published price. Your last trade is used, {date}',
+	soldOut: 'Sold',
+	soldInvestments: 'No longer held',
+	earningsByMonth: 'Earned by month',
+	incomeAfterTax: 'Income after tax',
+	priceChange: 'Price',
+	total: 'Total',
+	loadStatement: 'Load an Inzhur statement',
+	statementHint: 'The XLSX file with the full history of operations. What is already loaded is not added again.',
+	chooseFile: 'Choose a file',
+	statementLoaded: 'Added: {added}. Known before: {known}. New securities get their price history in a minute or two.',
+	putIn: 'Put in: {amount}'
 };
 
 export type Key = keyof typeof en;
@@ -357,7 +378,28 @@ const uk: Record<Key, string> = {
 	incomesList: 'Надходження ({count})',
 	tax_single: 'Єдиний податок',
 	tax_levy: 'Військовий збір',
-	tax_social: 'ЄСВ'
+	tax_social: 'ЄСВ',
+	investments: 'Інвестиції',
+	portfolioValue: 'Інвестиції сьогодні',
+	earnedTotal: '{amount} зароблено',
+	perYear: '{rate} річних',
+	investmentCost: 'Вкладено',
+	investmentIncome: 'Дивіденди й купони',
+	taxWithheld: 'Утримано податку',
+	gainedOnSales: 'Зароблено на продажу',
+	priceOf: 'Ціна за {date}',
+	priceOfTrade: 'Опублікованої ціни немає, взято твою останню угоду, {date}',
+	soldOut: 'Продано',
+	soldInvestments: 'Уже продано',
+	earningsByMonth: 'Зароблено по місяцях',
+	incomeAfterTax: 'Дохід після податку',
+	priceChange: 'Зміна ціни',
+	total: 'Разом',
+	loadStatement: 'Завантажити виписку Інжура',
+	statementHint: 'Файл XLSX з усією історією операцій. Те, що вже завантажено, вдруге не додасться.',
+	chooseFile: 'Вибрати файл',
+	statementLoaded: 'Додано: {added}. Уже було: {known}. Історія цін для нових паперів з’явиться за хвилину-дві.',
+	putIn: 'Внесено: {amount}'
 };
 
 export type Language = 'en' | 'uk';

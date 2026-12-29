@@ -21,6 +21,7 @@ from skarb.api import (
     directory,
     drafts,
     health,
+    investments,
     reports,
     taxes,
     transactions,
@@ -33,6 +34,7 @@ from skarb.database import create_db_engine
 from skarb.errors import DomainError, NotFoundError
 from skarb.mcp_server import McpEndpoint
 from skarb.migrate import current_revision, upgrade_database
+from skarb.quotes import QuoteSync, keep_quotes_updated
 from skarb.rates import keep_rates_updated
 from skarb.spa import SpaStaticFiles
 from skarb.users import ensure_owner
@@ -60,9 +62,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with Session(engine) as session, session.begin():
             app.state.owner_id = ensure_owner(session)
         tasks = []
+        app.state.quote_sync = QuoteSync(engine) if settings.sync_rates else None
         if settings.sync_rates:
             # In the background, so that starting does not depend on the network.
             tasks.append(asyncio.create_task(keep_rates_updated(engine, settings.rates_start)))
+            tasks.append(asyncio.create_task(keep_quotes_updated(app.state.quote_sync)))
         if settings.daily_backups:
             revision = current_revision(settings.database_path)
             tasks.append(asyncio.create_task(keep_backed_up(settings, revision)))
@@ -105,6 +109,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         drafts.router,
         reports.router,
         taxes.router,
+        investments.router,
         backups.router,
         access_tokens.router,
     ):

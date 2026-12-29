@@ -28,6 +28,9 @@ Code, comments, documentation, commits, issues and pull requests are in English.
 - Every top-level entity has a `user_id`.
 - MCP tools (`skarb.mcp_server`) never write anything but drafts (`skarb.drafts`), and only with a key that allows it. Recording a draft is up to the owner, through the REST API. A draft can also replace a recorded operation (`transaction_id`); nothing can be deleted this way. Raw SQL (`skarb.sql`) sees only the tables in `TABLES`: a new table is added there or stays private on purpose.
 
+- Securities (`skarb.investments`) live beside the ledger: the ledger knows only the money moved to a broker, `security_events` holds every line of the broker's statement since the first purchase, for tax returns. An account with securities is worth its balance plus what it gained, and cannot be checked by hand.
+- Prices (`skarb.quotes`) are fetched and stored by day. Funds use the net asset value. A source is asked only for missing days, at most once a day.
+
 ## Database
 
 - Create a migration from `backend/`: `uv run alembic revision --autogenerate --rev-id 0002 -m "add accounts"`. Use the next sequential ID and review the result.
