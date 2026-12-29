@@ -38,7 +38,7 @@ Aligned with [BeanBrain](https://github.com/birrgrrim/beanbrain), a sibling proj
 
 - **Static frontend build** (`adapter-static` in SPA mode) instead of `adapter-node`: one process to run instead of two, and no need for server rendering.
 - **Generated API types** instead of hand-written ones.
-- **Own ports.** Production 8010; development 8031 (API) and 5183 (UI). BeanBrain holds 8000/3000 and 8001/5173.
+- **Own ports**, from a range reserved for personal projects (42000-42999): production 42010, development 42011 (API) and 42012 (UI).
 - **Python package named `skarb`, not `app`,** so processes are distinguishable. BeanBrain's `make prod-stop` matches `uvicorn app.main:app` by name.
 - **Deployment files in git** (no secrets), so the setup can be rebuilt from the repository.
 - **Backup before every migration**, since this is financial data.

@@ -16,8 +16,8 @@ export default defineConfig({
 		})
 	],
 	server: {
-		port: 5183,
+		port: 42012,
 		strictPort: true,
-		proxy: { '/api': 'http://127.0.0.1:8031' }
+		proxy: { '/api': 'http://127.0.0.1:42011' }
 	}
 });

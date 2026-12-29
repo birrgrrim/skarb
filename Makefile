@@ -5,7 +5,7 @@ setup: ## Install dependencies and git hooks
 	cd frontend && npm ci
 	backend/.venv/bin/pre-commit install
 
-dev: ## Run the API on :8031 and the UI on :5183
+dev: ## Run the API on :42011 and the UI on :42012
 	scripts/dev.sh
 
 format:

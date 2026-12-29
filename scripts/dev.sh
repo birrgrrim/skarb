@@ -12,7 +12,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 0' INT TERM
 
-(cd backend && exec .venv/bin/uvicorn --factory skarb.main:create_app --reload --reload-dir skarb --port 8031) &
+(cd backend && exec .venv/bin/uvicorn --factory skarb.main:create_app --reload --reload-dir skarb --port 42011) &
 pids+=($!)
 (cd frontend && exec node_modules/.bin/vite dev) &
 pids+=($!)

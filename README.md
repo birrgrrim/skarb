@@ -16,10 +16,10 @@ Requires [uv](https://docs.astral.sh/uv/) and Node.js 24. uv installs the right 
 
 ```bash
 make setup    # install dependencies and git hooks
-make dev      # API on http://localhost:8031, UI on http://localhost:5183
+make dev      # API on http://localhost:42011, UI on http://localhost:42012
 ```
 
-API documentation is at http://localhost:8031/api/docs.
+API documentation is at http://localhost:42011/api/docs.
 
 | Command | What it does |
 |---|---|
