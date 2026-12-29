@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-@theme {
+@theme static {
 	--color-page: light-dark(#f6f5f1, #161513);
 	--color-card: light-dark(#ffffff, #201f1c);
 	--color-line: light-dark(#e4e1d9, #37342f);
@@ -10,6 +10,15 @@
 	--color-accent-ink: light-dark(#ffffff, #1f1705);
 	--color-income: light-dark(#1f7a4d, #5cc48f);
 	--color-danger: light-dark(#b3261e, #f28b82);
+	/* Checked for colour blindness in this order. */
+	--color-chart-1: light-dark(#257de0, #338ced);
+	--color-chart-2: light-dark(#f47230, #e76624);
+	--color-chart-3: light-dark(#00b894, #00a888);
+	--color-chart-4: light-dark(#f2a600, #d28e05);
+	--color-chart-5: light-dark(#ee7fac, #e24d8b);
+	--color-chart-6: light-dark(#008a17, #0aac23);
+	--color-chart-7: light-dark(#6a4ce2, #9887ef);
+	--color-chart-other: light-dark(#a8a398, #7a756b);
 }
 
 @layer base {

@@ -4,6 +4,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { logout } from '#lib/api/index.js';
 	import { auth } from '#lib/auth.svelte.js';
+	import { view, type ViewCurrency } from '#lib/currency.svelte.js';
 	import { books } from '#lib/books.svelte.js';
 	import BackupStatus from '#lib/components/BackupStatus.svelte';
 	import LoginForm from '#lib/components/LoginForm.svelte';
@@ -16,6 +17,12 @@
 		['uk', 'УКР'],
 		['en', 'ENG']
 	];
+	const CURRENCIES: [ViewCurrency, string][] = [
+		['UAH', '₴'],
+		['USD', '$']
+	];
+	// Taxes are only ever in hryvnias.
+	let hasTotals = $derived(auth.loggedIn && ['/', '/transactions', '/accounts'].includes(page.url.pathname));
 	let loading = $state(books.load());
 
 	function loggedIn() {
@@ -54,6 +61,21 @@
 			{/each}
 		</nav>
 		<div class="ml-auto flex text-sm">
+			{#if hasTotals}
+				<div class="mr-3 flex items-center gap-1" role="group" aria-label={t('currency')}>
+					{#each CURRENCIES as [currency, symbol] (currency)}
+						<button
+							type="button"
+							aria-label={currency}
+							aria-pressed={view.currency === currency}
+							onclick={() => view.set(currency)}
+							class="size-9 cursor-pointer rounded-md text-base text-muted aria-pressed:bg-accent aria-pressed:font-semibold aria-pressed:text-accent-ink"
+						>
+							{symbol}
+						</button>
+					{/each}
+				</div>
+			{/if}
 			{#each LANGUAGES as [language, label] (language)}
 				<button
 					type="button"

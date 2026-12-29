@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { MonthTotal } from '#lib/api/index.js';
+	import { view } from '#lib/currency.svelte.js';
 	import { formatMoney } from '#lib/format.js';
 	import { i18n } from '#lib/i18n.svelte.js';
 	import { shareOf } from '#lib/overview.js';
@@ -14,7 +15,7 @@
 	}
 	let { months, from, to, onselect }: Props = $props();
 
-	let highest = $derived(String(Math.max(...months.map((m) => Number(m.spent_uah)))));
+	let highest = $derived(String(Math.max(...months.map((m) => Number(m.spent)))));
 	// In thousands, so that labels of neighbouring bars do not collide.
 	const compact = (amount: string) => {
 		const thousands = Number(amount) / 1000;
@@ -29,14 +30,14 @@
 	let bars = $derived(
 		months.map((row) => ({
 			...row,
-			label: `${formatPeriod(row.month.slice(0, 7), i18n.language)}: ${formatMoney(row.spent_uah, 'UAH', i18n.language, { whole: true })}`,
+			label: `${formatPeriod(row.month.slice(0, 7), i18n.language)}: ${formatMoney(row.spent, view.currency, i18n.language, { whole: true })}`,
 			selected: row.month >= from && row.month <= to
 		}))
 	);
 </script>
 
 <ol class="flex gap-0.5 sm:gap-1">
-	{#each bars as { month, spent_uah, label, selected } (month)}
+	{#each bars as { month, spent, label, selected } (month)}
 		<li class="min-w-0 flex-1">
 			<button
 				type="button"
@@ -47,11 +48,11 @@
 				class="group flex w-full cursor-pointer flex-col items-center"
 			>
 				<span class="flex h-36 w-full flex-col items-center justify-end border-b border-line">
-					{#if Number(spent_uah) > 0}
-						<span class={['text-xs tabular-nums', selected ? 'font-semibold text-ink' : 'text-muted']}>{compact(spent_uah)}</span>
+					{#if Number(spent) > 0}
+						<span class={['text-xs tabular-nums', selected ? 'font-semibold text-ink' : 'text-muted']}>{compact(spent)}</span>
 						<span
 							class={['w-full max-w-6 rounded-t group-hover:opacity-100', selected ? 'bg-accent' : 'bg-accent opacity-40']}
-							style:height="{shareOf(spent_uah, highest) * 0.85}%"
+							style:height="{shareOf(spent, highest) * 0.85}%"
 						></span>
 					{/if}
 				</span>

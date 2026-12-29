@@ -1,15 +1,18 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { getMonths, getSummary, type MonthTotal, type ReportSummary } from '#lib/api/index.js';
+	import { getCashFlow, getMonths, getSummary, type CashFlow, type MonthTotal, type ReportSummary } from '#lib/api/index.js';
 	import { books } from '#lib/books.svelte.js';
+	import CashFlowCard from '#lib/components/CashFlowCard.svelte';
 	import CategorySelect from '#lib/components/CategorySelect.svelte';
 	import MonthBars from '#lib/components/MonthBars.svelte';
 	import PeriodPicker from '#lib/components/PeriodPicker.svelte';
-	import SpendingBar from '#lib/components/SpendingBar.svelte';
+	import SpendingRing from '#lib/components/SpendingRing.svelte';
+	import SpendingRow from '#lib/components/SpendingRow.svelte';
+	import { view } from '#lib/currency.svelte.js';
 	import { addMoney, formatMoney, formatShortDay, isNegative, negate, toIsoDate } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
-	import { groupSpending, shareOf } from '#lib/overview.js';
+	import { groupSpending, OTHER_COLOR, ringSlices, shareOf } from '#lib/overview.js';
 	import { comparisonRange, parsePeriod, periodOf, periodRange, type PeriodKind } from '#lib/period.js';
 	import { unwrap } from '#lib/request.js';
 
@@ -29,6 +32,7 @@
 	const setKind = (next: PeriodKind) =>
 		setPeriod(periodOf(next, today >= range.from && today <= range.to ? today : range.to));
 
+	let flow = $state.raw<CashFlow | null>(null);
 	let current = $state.raw<ReportSummary | null>(null);
 	let previous = $state.raw<ReportSummary | null>(null);
 	let months = $state.raw<MonthTotal[]>([]);
@@ -40,21 +44,27 @@
 	let trendCategory = $state<number | null>(null);
 	let problem = $state('');
 	let latestRequest = 0;
+	// Old amounts must not get a new sign while the answer is on its way.
+	let shownCurrency = $state(view.currency);
 
 	async function load() {
 		const request = ++latestRequest;
+		const currency = view.currency;
 		const summary = (dates: { from: string; to: string }) =>
-			unwrap(getSummary({ query: { date_from: dates.from, date_to: dates.to, reimbursed } }));
+			unwrap(getSummary({ query: { date_from: dates.from, date_to: dates.to, reimbursed, currency } }));
 		try {
-			const [now, then, trend] = await Promise.all([
+			const [now, then, trend, money] = await Promise.all([
 				summary(range),
 				summary(before),
-				unwrap(getMonths({ query: { last: range.to, category_id: trendCategory, reimbursed } }))
+				unwrap(getMonths({ query: { last: range.to, category_id: trendCategory, reimbursed, currency } })),
+				unwrap(getCashFlow({ query: { date_from: range.from, date_to: range.to, currency } }))
 			]);
 			if (request !== latestRequest) return;
 			current = now;
 			previous = then;
 			months = trend;
+			flow = money;
+			shownCurrency = currency;
 			problem = '';
 		} catch (error) {
 			if (request === latestRequest) problem = error instanceof Error ? error.message : String(error);
@@ -64,13 +74,31 @@
 		load();
 	});
 
-	const money = (amount: string, plus = false) => formatMoney(amount, 'UAH', i18n.language, { whole: true, plus });
-	let compare = $derived(!!previous && Number(previous.spent_uah) > 0);
+	const money = (amount: string, plus = false) => formatMoney(amount, view.currency, i18n.language, { whole: true, plus });
+	let compare = $derived(!!previous && Number(previous.spent) > 0);
 	let groups = $derived(current && previous ? groupSpending(current.categories, previous.categories, books.categoryById) : []);
 	let people = $derived((current?.people ?? []).filter((row) => row.person_id !== null));
-	let left = $derived(current ? addMoney(current.earned_uah, negate(current.spent_uah)) : '0.00');
-	let change = $derived(current && previous ? addMoney(current.spent_uah, negate(previous.spent_uah)) : '0.00');
+	let change = $derived(current && previous ? addMoney(current.spent, negate(previous.spent)) : '0.00');
 	const name = (id: number) => books.categoryById.get(id)?.name ?? '';
+	let comparison = $derived(
+		compare
+			? `${isNegative(change) ? '↓' : '↑'} ${money(change, true)} ${t(before.partial ? 'versusSameDays' : 'versusPrevious', {
+					from: formatShortDay(before.from, i18n.language),
+					to: formatShortDay(before.to, i18n.language)
+				})}`
+			: ''
+	);
+	let groupIds = $derived(
+		books.categories.filter((c) => c.type === 'expense' && c.parent_id === null).map((c) => c.id).sort((a, b) => a - b)
+	);
+	let slices = $derived(ringSlices(groups, groupIds));
+	const colorOf = (id: number) => slices.find((slice) => slice.id === id)?.color ?? OTHER_COLOR;
+	let active = $state<number | null | undefined>();
+	let open = $state<Record<number, boolean>>({});
+	function reveal(id: number) {
+		open[id] = true;
+		document.getElementById(`group-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+	}
 	const listLink = (filter: string) => `/transactions?month=${period}&${filter}${reimbursed ? '' : '&own=1'}`;
 </script>
 
@@ -104,58 +132,52 @@
 {#if problem}
 	<p role="alert" class="mb-4 text-danger">{problem}</p>
 	<button type="button" class="button" onclick={load}>{t('retry')}</button>
-{:else if !current}
+{:else if !current || !flow || shownCurrency !== view.currency}
 	<p class="text-muted">{t('loading')}</p>
 {:else}
-	<dl class="card mb-4 grid gap-4 p-4 tabular-nums sm:grid-cols-3">
-		<div>
-			<dt class="text-sm text-muted">{t('spent')}</dt>
-			<dd class="text-3xl font-semibold">{money(current.spent_uah)}</dd>
-			{#if compare}
-				<dd class="text-sm text-muted">
-					{isNegative(change) ? '↓' : '↑'}
-					{money(change, true)}
-					{t(before.partial ? 'versusSameDays' : 'versusPrevious', {
-						from: formatShortDay(before.from, i18n.language),
-						to: formatShortDay(before.to, i18n.language)
-					})}
-				</dd>
-			{/if}
-		</div>
-		<div>
-			<dt class="text-sm text-muted">{t('earned')}</dt>
-			<dd class="text-xl font-semibold text-income">{money(current.earned_uah)}</dd>
-		</div>
-		<div>
-			<dt class="text-sm text-muted">{t('leftOver')}</dt>
-			<dd class="text-xl font-semibold">{money(left)}</dd>
-		</div>
-	</dl>
+	<CashFlowCard {flow} {range} {comparison} withReimbursed={reimbursed} ongoing={today >= range.from && today < range.to} />
 
 	<div class="grid items-start gap-4 lg:grid-cols-2">
 		<section class="card p-4">
-			<h2 class="mb-2 font-semibold">{t('whereItWent')}</h2>
-			{#each groups as group (group.id)}
-				<SpendingBar name={name(group.id)} spending={group} highest={groups[0].amount} total={current.spent_uah} href={listLink(`category=${group.id}`)} {compare} />
-				{#if group.children.length}
-					<details class="mb-2">
-						<summary class="link min-h-8 text-sm">{t('details')}</summary>
-						<div class="border-l border-line pl-4">
-							{#each group.children as child (child.id)}
-								<SpendingBar small name={child.id === group.id ? t('noSubcategory') : name(child.id)} spending={child} highest={group.amount} total={current.spent_uah} href={listLink(`category=${child.id}`)} {compare} />
-							{/each}
-						</div>
-					</details>
-				{/if}
+			<h2 class="mb-3 font-semibold">{t('whereItWent')}</h2>
+			{#if groups.length}
+				<SpendingRing {slices} total={current.spent} {name} bind:active onselect={reveal} />
+				<div class="mt-4 divide-y divide-line border-t border-line">
+					{#each groups as group (group.id)}
+						<!-- svelte-ignore a11y_no_static_element_interactions -->
+						<details
+							id="group-{group.id}"
+							class="group"
+							bind:open={() => open[group.id] ?? false, (value) => (open[group.id] = value)}
+							onpointerenter={() => (active = slices.some((s) => s.id === group.id) ? group.id : null)}
+							onpointerleave={() => (active = undefined)}
+						>
+							<summary class="flex min-h-14 cursor-pointer list-none items-center gap-2 py-2 [&::-webkit-details-marker]:hidden">
+								<SpendingRow name={name(group.id)} spending={group} total={current.spent} {compare} color={colorOf(group.id)} />
+								<span class="text-muted transition-transform group-open:rotate-90" aria-hidden="true">›</span>
+							</summary>
+							<div class="mb-3 border-l border-line pl-4">
+								{#each group.children as child (child.id)}
+									{#if child.id === group.id}
+										<div class="flex py-2"><SpendingRow name={t('noSubcategory')} spending={child} total={current.spent} {compare} /></div>
+									{:else}
+										<a class="flex py-2 hover:opacity-80" href={listLink(`category=${child.id}`)}><SpendingRow name={name(child.id)} spending={child} total={current.spent} {compare} /></a>
+									{/if}
+								{/each}
+								<a class="link inline-flex min-h-9 items-center text-sm" href={listLink(`category=${group.id}`)}>{t('allTransactions')}</a>
+							</div>
+						</details>
+					{/each}
+				</div>
 			{:else}
 				<p class="py-6 text-center text-muted">{t('noSpending')}</p>
-			{/each}
+			{/if}
 		</section>
 
 		<div class="grid gap-4">
 			<section class="card p-4">
 				<div class="mb-3 flex items-center justify-between gap-3">
-					<h2 class="font-semibold">{t('byMonths')}</h2>
+					<h2 class="font-semibold">{t('byMonths', { currency: view.currency === 'UAH' ? '₴' : '$' })}</h2>
 					<div class="w-48"><CategorySelect type="expense" label={t('category')} empty={t('allCategories')} bind:value={trendCategory} /></div>
 				</div>
 				<MonthBars {months} from={range.from} to={range.to} onselect={setPeriod} />
@@ -166,7 +188,7 @@
 					{#each people as row (row.person_id)}
 						<a href={listLink(`person=${row.person_id}`)} class="flex justify-between gap-3 py-2 hover:opacity-80">
 							<span>{books.personById.get(row.person_id!)?.name}</span>
-							<span class="tabular-nums">{money(row.spent_uah)} <span class="text-muted">· {Math.round(shareOf(row.spent_uah, current.spent_uah))}%</span></span>
+							<span class="tabular-nums">{money(row.spent)} <span class="text-muted">· {Math.round(shareOf(row.spent, current.spent))}%</span></span>
 						</a>
 					{/each}
 				</section>

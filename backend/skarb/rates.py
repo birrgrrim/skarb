@@ -110,6 +110,10 @@ async def keep_rates_updated(engine: Engine, start: dt.date) -> None:
         await asyncio.sleep(SYNC_INTERVAL.total_seconds())
 
 
+def today() -> dt.date:
+    return dt.datetime.now(KYIV).date()
+
+
 def rate_on(session: Session, currency: str, date: dt.date) -> Decimal:
     if currency == BASE_CURRENCY:
         return Decimal(1)

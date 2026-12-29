@@ -10,6 +10,7 @@ from skarb.api.deps import ERROR_RESPONSES, REIMBURSED, SessionDep, UserId
 from skarb.models import Transaction
 from skarb.money import BASE_CURRENCY, Money
 from skarb.operations import Operation
+from skarb.valuation import ReportCurrency
 
 router = APIRouter(prefix="/transactions", tags=["transactions"], responses=ERROR_RESPONSES)
 
@@ -35,8 +36,9 @@ class TransactionRead(BaseModel):
 class TransactionPage(BaseModel):
     items: list[TransactionRead]
     total: int
-    spent_uah: Decimal = Field(description="Over all matches, not only this page")
-    earned_uah: Decimal
+    currency: ReportCurrency
+    spent: Decimal = Field(description="Over all matches, not only this page")
+    earned: Decimal
 
 
 def read_posting(
@@ -84,6 +86,7 @@ def list_transactions(
     tag_id: int | None = None,
     reimbursed: Annotated[bool, Query(description=REIMBURSED)] = True,
     text: Annotated[str, Query(description="Words from the note or counterparty")] = "",
+    currency: Annotated[ReportCurrency, Query(description="Only for the totals")] = "UAH",
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> TransactionPage:
@@ -98,12 +101,15 @@ def list_transactions(
         reimbursed=reimbursed,
         text=text,
     )
-    page = search.find_transactions(session, user_id, filters, limit=limit, offset=offset)
+    page = search.find_transactions(
+        session, user_id, filters, limit=limit, offset=offset, currency=currency
+    )
     return TransactionPage(
         items=[read_transaction(row) for row in page.items],
         total=page.total,
-        spent_uah=Money(page.spent, BASE_CURRENCY).to_decimal(),
-        earned_uah=Money(page.earned, BASE_CURRENCY).to_decimal(),
+        currency=currency,
+        spent=Money(page.spent, currency).to_decimal(),
+        earned=Money(page.earned, currency).to_decimal(),
     )
 
 

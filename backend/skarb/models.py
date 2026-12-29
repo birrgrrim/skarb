@@ -52,6 +52,16 @@ class AccountType(StrEnum):
     EQUITY = "equity"
 
 
+class AccountPurpose(StrEnum):
+    """Where an account belongs in the cash flow."""
+
+    # Money to live on, including credit cards.
+    EVERYDAY = "everyday"
+    INVESTMENT = "investment"
+    # Loans, and what people owe each other.
+    DEBT = "debt"
+
+
 class User(Base):
     """A login that owns a set of books."""
 
@@ -130,6 +140,16 @@ class Account(Base):
     institution: Mapped[str | None]
     holder_id: Mapped[int | None] = mapped_column(ForeignKey("people.id"))
     is_business: Mapped[bool] = mapped_column(default=False)
+    # Says nothing for categories and equity.
+    purpose: Mapped[AccountPurpose] = mapped_column(
+        Enum(
+            AccountPurpose,
+            native_enum=False,
+            values_callable=lambda items: [i.value for i in items],
+        ),
+        default=AccountPurpose.EVERYDAY,
+        server_default=AccountPurpose.EVERYDAY.value,
+    )
     # Marks the expense category that holds payments of this tax.
     tax_kind: Mapped[TaxKind | None] = mapped_column(
         Enum(TaxKind, native_enum=False, values_callable=lambda kinds: [k.value for k in kinds])
