@@ -11,13 +11,24 @@ from fastapi.routing import APIRoute
 from sqlalchemy.orm import Session
 
 from skarb import __version__
-from skarb.api import accounts, auth, categories, directory, health, reports, taxes, transactions
+from skarb.api import (
+    accounts,
+    auth,
+    backups,
+    categories,
+    directory,
+    health,
+    reports,
+    taxes,
+    transactions,
+)
 from skarb.api.deps import get_user_id
 from skarb.auth import LoginLimiter
+from skarb.backup import keep_backed_up
 from skarb.config import Settings
 from skarb.database import create_db_engine
 from skarb.errors import DomainError, NotFoundError
-from skarb.migrate import upgrade_database
+from skarb.migrate import current_revision, upgrade_database
 from skarb.rates import keep_rates_updated
 from skarb.spa import SpaStaticFiles
 from skarb.users import ensure_owner
@@ -44,15 +55,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine = app.state.engine = create_db_engine(settings.database_path)
         with Session(engine) as session, session.begin():
             app.state.owner_id = ensure_owner(session)
-        rates_task = None
+        tasks = []
         if settings.sync_rates:
             # In the background, so that starting does not depend on the network.
-            rates_task = asyncio.create_task(keep_rates_updated(engine, settings.rates_start))
+            tasks.append(asyncio.create_task(keep_rates_updated(engine, settings.rates_start)))
+        if settings.daily_backups:
+            revision = current_revision(settings.database_path)
+            tasks.append(asyncio.create_task(keep_backed_up(settings, revision)))
         yield
-        if rates_task is not None:
-            rates_task.cancel()
+        for task in tasks:
+            task.cancel()
             with suppress(asyncio.CancelledError):
-                await rates_task
+                await task
         engine.dispose()
 
     app = FastAPI(
@@ -65,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         generate_unique_id_function=operation_id,
     )
 
+    app.state.settings = settings
     app.state.login_limiter = LoginLimiter()
 
     api = APIRouter(prefix="/api")
@@ -80,6 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         transactions.router,
         reports.router,
         taxes.router,
+        backups.router,
     ):
         api.include_router(router, dependencies=[Depends(get_user_id)])
     app.include_router(api)

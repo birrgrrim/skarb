@@ -5,6 +5,7 @@
 	import { logout } from '#lib/api/index.js';
 	import { auth } from '#lib/auth.svelte.js';
 	import { books } from '#lib/books.svelte.js';
+	import BackupStatus from '#lib/components/BackupStatus.svelte';
 	import LoginForm from '#lib/components/LoginForm.svelte';
 	import { i18n, t, type Language } from '#lib/i18n.svelte.js';
 	import type { LayoutProps } from './$types';
@@ -77,7 +78,7 @@
 		{#await loading}
 			<p class="text-muted">{t('loading')}</p>
 		{:then}
-			{@render children()}
+			<BackupStatus>{@render children()}</BackupStatus>
 		{:catch error}
 			<p role="alert" class="mb-4 text-danger">{error.message}</p>
 			<button type="button" class="button" onclick={() => (loading = books.load())}>{t('retry')}</button>

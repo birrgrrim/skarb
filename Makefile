@@ -1,4 +1,4 @@
-.PHONY: setup password dev format check test build api-types
+.PHONY: setup password dev format check test build api-types release deploy
 
 setup: ## Install dependencies and git hooks
 	cd backend && uv sync
@@ -28,3 +28,9 @@ build:
 api-types: ## Regenerate frontend API types from the backend schema
 	cd backend && uv run python -m skarb.openapi > ../frontend/openapi.json
 	cd frontend && npm run api-types
+
+release: ## Pack the committed code and the built UI into release/
+	deploy/release.sh
+
+deploy: ## Install the current commit on a server: make deploy HOST=name
+	deploy/deploy.sh "$(HOST)"

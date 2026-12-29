@@ -19,7 +19,12 @@ def settings(tmp_path: Path) -> Settings:
     (frontend / "_app").mkdir(parents=True)
     (frontend / "200.html").write_text("spa shell")
     (frontend / "_app" / "app.js").write_text("js")
-    return Settings(data_dir=tmp_path / "data", frontend_dir=frontend, sync_rates=False)
+    return Settings(
+        data_dir=tmp_path / "data",
+        frontend_dir=frontend,
+        sync_rates=False,
+        daily_backups=False,
+    )
 
 
 @pytest.fixture
