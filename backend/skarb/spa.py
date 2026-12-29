@@ -9,7 +9,7 @@ from starlette.types import Scope
 
 FALLBACK_PAGE = "200.html"
 # Unknown paths under these prefixes are real 404s, not client-side routes.
-NON_PAGE_PREFIXES = {"api", "_app"}
+NON_PAGE_PREFIXES = {"api", "mcp", "_app"}
 
 
 class SpaStaticFiles(StaticFiles):

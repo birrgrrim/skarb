@@ -76,6 +76,18 @@ class LoginSession(Base):
     expires_at: Mapped[dt.datetime]
 
 
+class AccessToken(Base):
+    """A key for a program that reads the books through MCP. Holds only its hash."""
+
+    __tablename__ = "access_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    name: Mapped[str]
+    token_hash: Mapped[str] = mapped_column(unique=True)
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=func.current_timestamp())
+
+
 class Person(Base):
     """A household member who holds accounts or whom spending is for. Not a login."""
 

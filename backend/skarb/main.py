@@ -9,9 +9,11 @@ from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from sqlalchemy.orm import Session
+from starlette.routing import Route
 
 from skarb import __version__
 from skarb.api import (
+    access_tokens,
     accounts,
     auth,
     backups,
@@ -28,6 +30,7 @@ from skarb.backup import keep_backed_up
 from skarb.config import Settings
 from skarb.database import create_db_engine
 from skarb.errors import DomainError, NotFoundError
+from skarb.mcp_server import McpEndpoint
 from skarb.migrate import current_revision, upgrade_database
 from skarb.rates import keep_rates_updated
 from skarb.spa import SpaStaticFiles
@@ -62,7 +65,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.daily_backups:
             revision = current_revision(settings.database_path)
             tasks.append(asyncio.create_task(keep_backed_up(settings, revision)))
-        yield
+        async with mcp.running():
+            yield
         for task in tasks:
             task.cancel()
             with suppress(asyncio.CancelledError):
@@ -82,6 +86,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.login_limiter = LoginLimiter()
 
+    mcp = McpEndpoint(settings)
+    # Not a mount, which would match only "/mcp/".
+    app.router.routes.append(Route("/mcp", mcp))
+
     api = APIRouter(prefix="/api")
     api.include_router(health.router)
     api.include_router(auth.router)
@@ -96,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         reports.router,
         taxes.router,
         backups.router,
+        access_tokens.router,
     ):
         api.include_router(router, dependencies=[Depends(get_user_id)])
     app.include_router(api)

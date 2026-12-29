@@ -31,6 +31,15 @@ API documentation is at http://localhost:42011/api/docs.
 | `make build` | Build the frontend, which the backend then serves |
 | `make api-types` | Regenerate frontend API types after an API change |
 
+## Asking Claude
+
+Skarb is an MCP server at `/mcp`. Open "Access for Claude" at the bottom of any page, create a key and run the command it shows. Claude can then read accounts, reports, transactions and taxes, and run read-only SQL. It cannot change anything.
+
+- Whatever Claude reads is sent to Anthropic.
+- The key is stored in the Claude Code settings on that computer. Revoke it on the same page.
+- On macOS the terminal needs permission to reach the server: System Settings → Privacy & Security → Local Network.
+- If Claude Code does not accept the certificate of the server, point `NODE_EXTRA_CA_CERTS` to its root certificate.
+
 ## Configuration
 
 | Variable | Default | Purpose |
