@@ -906,6 +906,7 @@ source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
+    { name = "httpx2" },
     { name = "pydantic-settings" },
     { name = "sqlalchemy" },
     { name = "uvicorn", extra = ["standard"] },
@@ -913,7 +914,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx2" },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -924,6 +924,7 @@ dev = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.20.1" },
     { name = "fastapi", specifier = ">=0.170.1" },
+    { name = "httpx2", specifier = ">=2.18.4" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.58.0" },
@@ -931,7 +932,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "httpx2", specifier = ">=2.18.4" },
     { name = "mypy", specifier = ">=2.5.0" },
     { name = "pre-commit", specifier = ">=4.7.0" },
     { name = "pytest", specifier = ">=9.2.0" },

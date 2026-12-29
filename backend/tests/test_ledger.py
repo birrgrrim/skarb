@@ -1,5 +1,5 @@
 import datetime as dt
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
@@ -8,8 +8,6 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from skarb.config import Settings
-from skarb.database import create_db_engine
 from skarb.ledger import (
     LedgerError,
     PostingData,
@@ -18,20 +16,10 @@ from skarb.ledger import (
     delete_transaction,
     update_transaction,
 )
-from skarb.migrate import upgrade_database
 from skarb.models import Account, AccountType, Counterparty, Person, Posting, Tag, User
 from skarb.money import Money, allocate
 
 DATE = dt.date(2026, 1, 15)
-
-
-@pytest.fixture
-def session(settings: Settings) -> Iterator[Session]:
-    upgrade_database(settings)
-    engine = create_db_engine(settings.database_path)
-    with Session(engine) as session:
-        yield session
-    engine.dispose()
 
 
 @dataclass

@@ -5,12 +5,36 @@ an expense are positive; money leaving an asset, income and new debt are negativ
 """
 
 import datetime as dt
+from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, String, UniqueConstraint, func
+from sqlalchemy import (
+    CheckConstraint,
+    Dialect,
+    Enum,
+    ForeignKey,
+    Index,
+    String,
+    TypeDecorator,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from skarb.database import Base
+
+
+class DecimalText(TypeDecorator[Decimal]):
+    """An exact decimal. SQLite has no decimal type, so it is stored as text."""
+
+    impl = String
+    cache_ok = True
+
+    def process_bind_param(self, value: Decimal | None, dialect: Dialect) -> str | None:
+        return None if value is None else format(value, "f")
+
+    def process_result_value(self, value: str | None, dialect: Dialect) -> Decimal | None:
+        return None if value is None else Decimal(value)
 
 
 class AccountType(StrEnum):
@@ -149,3 +173,13 @@ class Posting(Base):
     base_amount: Mapped[int]
     # Who the spending was for.
     person_id: Mapped[int | None] = mapped_column(ForeignKey("people.id"), index=True)
+
+
+class FxRate(Base):
+    """Official NBU rate: UAH for one unit of the currency. Shared by all users."""
+
+    __tablename__ = "fx_rates"
+
+    currency: Mapped[str] = mapped_column(String(3), primary_key=True)
+    date: Mapped[dt.date] = mapped_column(primary_key=True)
+    rate: Mapped[Decimal] = mapped_column(DecimalText)
