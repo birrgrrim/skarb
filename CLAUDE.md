@@ -1,0 +1,38 @@
+# Skarb
+
+Self-hosted personal finance tracker. See `docs/PLAN.md` for scope, architecture and milestones, and `README.md` for commands.
+
+## This repository is public
+
+- Never commit financial data, statements, secrets, or details of the owner's network, machines or finances. This also applies to issues, pull requests and commit messages.
+- Use invented data in tests and examples.
+- Machine-specific notes belong in `docs/local/` (not tracked).
+
+## Language
+
+Code, comments, documentation, commits, issues and pull requests are in English.
+
+## Architecture rules
+
+- Money is never a float: integer minor units plus a currency code. Quantities, prices and FX rates are decimal strings.
+- Every transaction's postings sum to zero.
+- Tax rates and limits are dated rows, never constants in code.
+- Business logic lives in service functions shared by REST and MCP. Routers stay thin.
+- Every top-level entity has a `user_id`.
+
+## Database
+
+- Create a migration from `backend/`: `uv run alembic revision --autogenerate --rev-id 0002 -m "add accounts"`. Use the next sequential ID and review the result.
+- Migrations run with foreign keys off, because batch mode recreates tables. `migrations/env.py` checks integrity before committing.
+- Never copy a live database with `cp`. Use `skarb.backup`.
+
+## Frontend
+
+- `frontend/openapi.json` and `frontend/src/lib/api/` are generated. After an API change run `make api-types` and commit the result.
+- SvelteKit 3: configuration lives in `vite.config.ts`, and library imports use `#lib/...`.
+
+## Workflow
+
+- Work is tracked in GitHub milestones and issues. Branch, open a pull request, wait for CI.
+- The owner tests and merges pull requests. Never merge them automatically.
+- Run `make check test` before committing.
