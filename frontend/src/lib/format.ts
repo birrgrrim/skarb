@@ -75,20 +75,14 @@ export function formatShortDay(date: string, language: string): string {
 	);
 }
 
-export function formatMonth(month: string, language: string): string {
-	const text = new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(
-		fromIsoDate(month)
-	);
-	return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-/** Months are "2026-12". */
-export function shiftMonth(month: string, by: number): string {
-	const [year, number] = month.split('-').map(Number);
-	return toIsoDate(new Date(year, number - 1 + by, 1)).slice(0, 7);
-}
-
-export function monthRange(month: string): { from: string; to: string } {
-	const [year, number] = month.split('-').map(Number);
-	return { from: `${month}-01`, to: toIsoDate(new Date(year, number, 0)) };
+/** Exact sum of two amounts with two decimal places. */
+export function addMoney(a: string, b: string): string {
+	const cents = (amount: string) => {
+		const [whole, fraction = ''] = absolute(amount).split('.');
+		const value = BigInt(whole + fraction.padEnd(2, '0'));
+		return isNegative(amount) ? -value : value;
+	};
+	const sum = cents(a) + cents(b);
+	const digits = String(sum < 0n ? -sum : sum).padStart(3, '0');
+	return `${sum < 0n ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountRead, CategoryRead, PostingRead, TransactionRead } from '#lib/api/index.js';
-import { formatMoney, monthRange, negate, parseAmount, parseBalance, shiftMonth } from '#lib/format.js';
+import { addMoney, formatMoney, negate, parseAmount, parseBalance } from '#lib/format.js';
 import {
 	emptyForm,
 	formFromTransaction,
@@ -157,9 +157,9 @@ describe('formatting', () => {
 		expect(subtract('0.30', '0.1')).toBe('0.20');
 	});
 
-	it('handles month boundaries', () => {
-		expect(shiftMonth('2026-12', 1)).toBe('2027-01');
-		expect(shiftMonth('2026-01', -1)).toBe('2025-12');
-		expect(monthRange('2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
+	it('adds exactly', () => {
+		expect(addMoney('0.10', '0.20')).toBe('0.30');
+		expect(addMoney('5.00', '-7.05')).toBe('-2.05');
+		expect(addMoney('-0.05', '0.05')).toBe('0.00');
 	});
 });

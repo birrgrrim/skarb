@@ -11,7 +11,7 @@ from fastapi.routing import APIRoute
 from sqlalchemy.orm import Session
 
 from skarb import __version__
-from skarb.api import accounts, auth, categories, directory, health, transactions
+from skarb.api import accounts, auth, categories, directory, health, reports, transactions
 from skarb.api.deps import get_user_id
 from skarb.auth import LoginLimiter
 from skarb.config import Settings
@@ -78,6 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         directory.counterparties_router,
         directory.tags_router,
         transactions.router,
+        reports.router,
     ):
         api.include_router(router, dependencies=[Depends(get_user_id)])
     app.include_router(api)

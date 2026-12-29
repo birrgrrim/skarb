@@ -39,14 +39,14 @@
 </svelte:head>
 
 <header class="border-b border-line bg-card">
-	<div class="mx-auto flex max-w-4xl items-center gap-1 px-4">
-		<img src={favicon} alt="Skarb" class="mr-2 size-7" />
+	<div class="mx-auto flex max-w-4xl items-center gap-1 px-4 max-sm:px-2">
+		<img src={favicon} alt="Skarb" class="mr-2 size-7 max-sm:hidden" />
 		<nav class="flex">
-			{#each auth.loggedIn ? ([['/', 'transactions'], ['/accounts', 'accounts']] as const) : [] as [href, key] (href)}
+			{#each auth.loggedIn ? ([['/', 'overview'], ['/transactions', 'transactions'], ['/accounts', 'accounts']] as const) : [] as [href, key] (href)}
 				<a
 					{href}
 					aria-current={page.url.pathname === href ? 'page' : undefined}
-					class="border-b-2 border-transparent px-3 py-4 font-medium text-muted aria-[current=page]:border-accent aria-[current=page]:text-ink"
+					class="border-b-2 border-transparent px-1.5 py-4 sm:px-3 font-medium text-muted aria-[current=page]:border-accent aria-[current=page]:text-ink"
 				>
 					{t(key)}
 				</a>
@@ -58,13 +58,13 @@
 					type="button"
 					aria-pressed={i18n.language === language}
 					onclick={() => i18n.set(language)}
-					class="min-h-11 cursor-pointer px-2 text-muted aria-pressed:font-semibold aria-pressed:text-ink"
+					class="min-h-11 cursor-pointer px-1 text-muted sm:px-2 aria-pressed:font-semibold aria-pressed:text-ink"
 				>
 					{label}
 				</button>
 			{/each}
 			{#if auth.loggedIn}
-				<button type="button" class="min-h-11 cursor-pointer pl-3 text-muted" onclick={logOut}>{t('logOut')}</button>
+				<button type="button" class="min-h-11 cursor-pointer pl-2 text-muted sm:pl-3" onclick={logOut}>{t('logOut')}</button>
 			{/if}
 		</div>
 	</div>

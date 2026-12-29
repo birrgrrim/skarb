@@ -37,6 +37,8 @@ Code, comments, documentation, commits, issues and pull requests are in English.
 - `frontend/openapi.json` and `frontend/src/lib/api/` are generated. After an API change run `make api-types` and commit the result.
 - SvelteKit 3: configuration lives in `vite.config.ts`, and library imports use `#lib/...`.
 
+- Reports count only income and expense categories. Transfers and balance corrections never appear in them.
+
 ## Workflow
 
 - Work is tracked in GitHub milestones and issues. Branch, open a pull request, wait for CI.

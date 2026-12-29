@@ -17,8 +17,6 @@ const en = {
 	count: 'Transactions',
 	allTime: 'All time',
 	byMonth: 'By month',
-	previousMonth: 'Previous month',
-	nextMonth: 'Next month',
 	search: 'Search notes and names',
 	allAccounts: 'All accounts',
 	allCategories: 'All categories',
@@ -84,7 +82,23 @@ const en = {
 	password: 'Password',
 	logIn: 'Log in',
 	logOut: 'Log out',
-	wrongPassword: 'Wrong password'
+	wrongPassword: 'Wrong password',
+	overview: 'Overview',
+	month: 'Month',
+	quarter: 'Quarter',
+	year: 'Year',
+	previousPeriod: 'Previous period',
+	nextPeriod: 'Next period',
+	versusPrevious: 'compared with {from} to {to}',
+	versusSameDays: 'compared with the same days, {from} to {to}',
+	leftOver: 'Income minus spending',
+	whereItWent: 'Where the money went',
+	details: 'Details',
+	noSubcategory: 'No subcategory',
+	noSpending: 'No spending in this period',
+	byMonths: 'By month, thousand ₴',
+	times: 'transactions: {count}',
+	newSpending: 'none before'
 };
 
 export type Key = keyof typeof en;
@@ -108,8 +122,6 @@ const uk: Record<Key, string> = {
 	count: 'Операцій',
 	allTime: 'Весь час',
 	byMonth: 'За місяць',
-	previousMonth: 'Попередній місяць',
-	nextMonth: 'Наступний місяць',
 	search: 'Пошук у нотатках і назвах',
 	allAccounts: 'Усі рахунки',
 	allCategories: 'Усі категорії',
@@ -175,7 +187,23 @@ const uk: Record<Key, string> = {
 	password: 'Пароль',
 	logIn: 'Увійти',
 	logOut: 'Вийти',
-	wrongPassword: 'Неправильний пароль'
+	wrongPassword: 'Неправильний пароль',
+	overview: 'Огляд',
+	month: 'Місяць',
+	quarter: 'Квартал',
+	year: 'Рік',
+	previousPeriod: 'Попередній період',
+	nextPeriod: 'Наступний період',
+	versusPrevious: 'проти {from} – {to}',
+	versusSameDays: 'проти тих самих днів, {from} – {to}',
+	leftOver: 'Доходи мінус витрати',
+	whereItWent: 'Куди пішли гроші',
+	details: 'Детальніше',
+	noSubcategory: 'Без підкатегорії',
+	noSpending: 'За цей період витрат немає',
+	byMonths: 'По місяцях, тис. ₴',
+	times: 'операцій: {count}',
+	newSpending: 'раніше не було'
 };
 
 export type Language = 'en' | 'uk';
