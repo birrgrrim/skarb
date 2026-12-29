@@ -1,11 +1,16 @@
 <script lang="ts">
-	import type { PostingRead, TransactionRead } from '#lib/api/index.js';
+	import type { PostingRead } from '#lib/api/index.js';
 	import { books } from '#lib/books.svelte.js';
 	import { absolute, formatMoney } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
-	import { CORRECTION_SOURCE, summarize } from '#lib/transaction.js';
+	import { CORRECTION_SOURCE, summarize, type Entry } from '#lib/transaction.js';
 
-	let { transaction, onclick }: { transaction: TransactionRead; onclick: () => void } = $props();
+	interface Props {
+		/** A draft has no source, and can name a shop that is not in the directory yet. */
+		transaction: Entry & { source?: string; counterparty?: string };
+		onclick: () => void;
+	}
+	let { transaction, onclick }: Props = $props();
 
 	let summary = $derived(summarize(transaction, books.accountById, books.categoryById));
 	const accountName = (posting?: PostingRead) =>
@@ -24,7 +29,7 @@
 				? summary.lines.map((line) => books.personById.get(line.person_id ?? -1)?.name)
 				: [];
 		return [
-			books.counterpartyById.get(transaction.counterparty_id ?? -1)?.name,
+			books.counterpartyById.get(transaction.counterparty_id ?? -1)?.name ?? transaction.counterparty,
 			transaction.note,
 			...people,
 			...transaction.tag_ids.map((id) => books.tagById.get(id)?.name),

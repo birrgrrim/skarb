@@ -71,10 +71,9 @@ def get_transaction(session: Session, user_id: int, transaction_id: int) -> Tran
     return transaction
 
 
-def _apply(session: Session, transaction: Transaction, data: TransactionData) -> None:
-    """Validate fully before changing anything."""
+def validate(session: Session, user_id: int, data: TransactionData) -> list[Tag]:
+    """Raise LedgerError if the transaction cannot be recorded. Returns its tags."""
     _check_amounts(data.postings)
-    user_id = transaction.user_id
 
     accounts = _load(session, Account, user_id, {p.account_id for p in data.postings})
     for posting in data.postings:
@@ -86,12 +85,16 @@ def _apply(session: Session, transaction: Transaction, data: TransactionData) ->
     _load(session, Person, user_id, {p.person_id for p in data.postings if p.person_id})
     if data.counterparty_id is not None:
         _load(session, Counterparty, user_id, {data.counterparty_id})
-    tags = _load(session, Tag, user_id, set(data.tag_ids))
+    return list(_load(session, Tag, user_id, set(data.tag_ids)).values())
 
+
+def _apply(session: Session, transaction: Transaction, data: TransactionData) -> None:
+    """Validate fully before changing anything."""
+    tags = validate(session, transaction.user_id, data)
     transaction.date = data.date
     transaction.counterparty_id = data.counterparty_id
     transaction.note = data.note
-    transaction.tags = list(tags.values())
+    transaction.tags = tags
     transaction.postings = [
         Posting(
             account_id=p.account_id,

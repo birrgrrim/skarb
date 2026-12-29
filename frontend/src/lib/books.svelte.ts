@@ -2,10 +2,12 @@ import {
 	listAccounts,
 	listCategories,
 	listCounterparties,
+	listDrafts,
 	listPeople,
 	listTags,
 	type AccountRead,
 	type CategoryRead,
+	type DraftRead,
 	type EntryRead
 } from '#lib/api/index.js';
 import { unwrap } from '#lib/request.js';
@@ -21,6 +23,8 @@ class Books {
 	people = $state.raw<EntryRead[]>([]);
 	counterparties = $state.raw<EntryRead[]>([]);
 	tags = $state.raw<EntryRead[]>([]);
+	/** Proposed by an assistant, waiting for confirmation. */
+	drafts = $state.raw<DraftRead[]>([]);
 
 	accountById = $derived(byId(this.accounts));
 	categoryById = $derived(byId(this.categories));
@@ -36,12 +40,17 @@ class Books {
 				unwrap(listCategories({ query })),
 				unwrap(listPeople()),
 				unwrap(listCounterparties()),
-				unwrap(listTags())
+				unwrap(listTags()),
+				this.loadDrafts()
 			]);
 	}
 
 	async loadAccounts() {
 		this.accounts = await unwrap(listAccounts({ query: { include_archived: true } }));
+	}
+
+	async loadDrafts() {
+		this.drafts = await unwrap(listDrafts());
 	}
 
 	async loadCounterparties() {

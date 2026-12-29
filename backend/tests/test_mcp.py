@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from skarb.config import Settings
 from skarb.errors import DomainError
-from skarb.mcp_server import TOOLS
+from skarb.mcp_server import DRAFT_TOOLS, TOOLS
 from skarb.models import User
 from skarb.sql import MAX_ROWS, TABLES, run_query
 from tests.test_api import Setup, create
@@ -88,10 +88,11 @@ def test_a_revoked_key_stops_working(client: TestClient) -> None:
     assert client.delete(f"/api/access-tokens/{created['id']}").status_code == 404
 
 
-def test_every_tool_is_marked_read_only(assistant: Assistant) -> None:
+def test_only_draft_tools_write(assistant: Assistant) -> None:
     tools = assistant.request("tools/list", {})["tools"]
-    assert {tool["name"] for tool in tools} == {tool.__name__ for tool in TOOLS}
-    assert all(tool["annotations"]["readOnlyHint"] for tool in tools)
+    writing = {tool["name"] for tool in tools if not tool["annotations"]["readOnlyHint"]}
+    assert writing == {tool.__name__ for tool in DRAFT_TOOLS}
+    assert {tool["name"] for tool in tools} - writing == {tool.__name__ for tool in TOOLS}
 
 
 def test_reports_match_the_api(assistant: Assistant) -> None:
@@ -184,4 +185,9 @@ def test_new_tables_are_not_forgotten() -> None:
     """A new table has to be either opened to SQL or listed here as private."""
     from skarb.database import Base
 
-    assert set(Base.metadata.tables) - TABLES == {"users", "login_sessions", "access_tokens"}
+    assert set(Base.metadata.tables) - TABLES == {
+        "users",
+        "login_sessions",
+        "access_tokens",
+        "drafts",
+    }

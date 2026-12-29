@@ -12,9 +12,18 @@ from skarb.models import BalanceCheck, Transaction
 from skarb.operations import Operation, build_transaction
 
 
-def record(session: Session, user_id: int, operation: Operation) -> Transaction:
+def record(
+    session: Session,
+    user_id: int,
+    operation: Operation,
+    *,
+    source: str = "manual",
+    external_id: str | None = None,
+) -> Transaction:
     data = build_transaction(session, user_id, operation)
-    transaction = ledger.create_transaction(session, user_id, data)
+    transaction = ledger.create_transaction(
+        session, user_id, data, source=source, external_id=external_id
+    )
     balances.refresh_corrections(session, user_id, _accounts(transaction))
     return transaction
 

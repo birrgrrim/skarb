@@ -78,6 +78,9 @@
 		{#await loading}
 			<p class="text-muted">{t('loading')}</p>
 		{:then}
+			{#if books.drafts.length && page.url.pathname !== '/drafts'}
+				<a href="/drafts" class="card mb-4 block p-3 font-medium text-accent">{t('draftsWaiting', { count: String(books.drafts.length) })}</a>
+			{/if}
 			<BackupStatus>{@render children()}</BackupStatus>
 		{:catch error}
 			<p role="alert" class="mb-4 text-danger">{error.message}</p>

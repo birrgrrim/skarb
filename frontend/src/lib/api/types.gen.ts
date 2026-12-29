@@ -12,6 +12,12 @@ export type AccessTokenCreate = {
      * Name
      */
     name: string;
+    /**
+     * Can Draft
+     *
+     * May propose operations, not only read
+     */
+    can_draft?: boolean;
 };
 
 /**
@@ -30,6 +36,10 @@ export type AccessTokenCreated = {
      * Created
      */
     created: string;
+    /**
+     * Can Draft
+     */
+    can_draft: boolean;
     /**
      * Key
      *
@@ -54,6 +64,20 @@ export type AccessTokenRead = {
      * Created
      */
     created: string;
+    /**
+     * Can Draft
+     */
+    can_draft: boolean;
+};
+
+/**
+ * AccessTokenRights
+ */
+export type AccessTokenRights = {
+    /**
+     * Can Draft
+     */
+    can_draft: boolean;
 };
 
 /**
@@ -328,6 +352,78 @@ export type CategoryUpdate = {
      * Parent Id
      */
     parent_id?: number | null;
+};
+
+/**
+ * DraftRead
+ */
+export type DraftRead = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Author
+     *
+     * Name of the access key
+     */
+    author: string;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Counterparty Id
+     */
+    counterparty_id: number | null;
+    /**
+     * Counterparty
+     *
+     * A new name, not in the directory yet
+     */
+    counterparty: string;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Tag Ids
+     */
+    tag_ids: Array<number>;
+    /**
+     * Postings
+     *
+     * What would be recorded
+     */
+    postings: Array<PostingRead>;
+    /**
+     * Question
+     *
+     * What the assistant is not sure about
+     */
+    question: string;
+    /**
+     * Problem
+     *
+     * Why it cannot be recorded
+     */
+    problem: string | null;
+    /**
+     * Similar
+     *
+     * Recorded already, possibly the same
+     */
+    similar: Array<TransactionRead>;
+};
+
+/**
+ * DraftSelection
+ */
+export type DraftSelection = {
+    /**
+     * Ids
+     */
+    ids: Array<number>;
 };
 
 /**
@@ -2489,6 +2585,175 @@ export type UpdateTransactionResponses = {
 
 export type UpdateTransactionResponse = UpdateTransactionResponses[keyof UpdateTransactionResponses];
 
+export type ListDraftsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/drafts';
+};
+
+export type ListDraftsErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListDraftsError = ListDraftsErrors[keyof ListDraftsErrors];
+
+export type ListDraftsResponses = {
+    /**
+     * Response List Drafts
+     *
+     * Successful Response
+     */
+    200: Array<DraftRead>;
+};
+
+export type ListDraftsResponse = ListDraftsResponses[keyof ListDraftsResponses];
+
+export type ConfirmDraftsData = {
+    body: DraftSelection;
+    path?: never;
+    query?: never;
+    url: '/api/drafts/confirm';
+};
+
+export type ConfirmDraftsErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ConfirmDraftsError = ConfirmDraftsErrors[keyof ConfirmDraftsErrors];
+
+export type ConfirmDraftsResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ConfirmDraftsResponse = ConfirmDraftsResponses[keyof ConfirmDraftsResponses];
+
+export type ConfirmDraftData = {
+    /**
+     * Body
+     */
+    body: ({
+        kind: 'expense';
+    } & Expense) | ({
+        kind: 'income';
+    } & Income) | ({
+        kind: 'transfer';
+    } & Transfer);
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: number;
+    };
+    query?: never;
+    url: '/api/drafts/{draft_id}/confirm';
+};
+
+export type ConfirmDraftErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ConfirmDraftError = ConfirmDraftErrors[keyof ConfirmDraftErrors];
+
+export type ConfirmDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: TransactionRead;
+};
+
+export type ConfirmDraftResponse = ConfirmDraftResponses[keyof ConfirmDraftResponses];
+
+export type DeleteDraftData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: number;
+    };
+    query?: never;
+    url: '/api/drafts/{draft_id}';
+};
+
+export type DeleteDraftErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteDraftError = DeleteDraftErrors[keyof DeleteDraftErrors];
+
+export type DeleteDraftResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteDraftResponse = DeleteDraftResponses[keyof DeleteDraftResponses];
+
 export type GetSummaryData = {
     body?: never;
     path?: never;
@@ -2794,6 +3059,48 @@ export type CreateAccessTokenResponses = {
 };
 
 export type CreateAccessTokenResponse = CreateAccessTokenResponses[keyof CreateAccessTokenResponses];
+
+export type SetAccessTokenRightsData = {
+    body: AccessTokenRights;
+    path: {
+        /**
+         * Token Id
+         */
+        token_id: number;
+    };
+    query?: never;
+    url: '/api/access-tokens/{token_id}/rights';
+};
+
+export type SetAccessTokenRightsErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetAccessTokenRightsError = SetAccessTokenRightsErrors[keyof SetAccessTokenRightsErrors];
+
+export type SetAccessTokenRightsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AccessTokenRead;
+};
+
+export type SetAccessTokenRightsResponse = SetAccessTokenRightsResponses[keyof SetAccessTokenRightsResponses];
 
 export type RevokeAccessTokenData = {
     body?: never;

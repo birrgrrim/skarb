@@ -1,0 +1,147 @@
+from typing import Any
+
+import pytest
+
+from tests.test_api import DAY, Setup, create
+from tests.test_api import setup as setup
+from tests.test_mcp import Assistant
+
+
+@pytest.fixture
+def assistant(setup: Setup) -> Assistant:
+    body = {"name": "Laptop", "can_draft": True}
+    return Assistant(setup.client, setup.client.post("/api/access-tokens", json=body).json()["key"])
+
+
+def expense(setup: Setup, amount: str = "95", date: str = DAY, **extra: Any) -> dict[str, Any]:
+    operation = {
+        "kind": "expense",
+        "date": date,
+        "account_id": setup.uah,
+        "lines": [{"category_id": setup.food, "amount": amount}],
+    }
+    return {"operation": operation, **extra}
+
+
+def propose(assistant: Assistant, *items: dict[str, Any]) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = assistant.call("propose_drafts", items=list(items))["result"]
+    return result
+
+
+def pending(setup: Setup) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = setup.client.get("/api/drafts").json()
+    return result
+
+
+def test_a_draft_counts_only_after_confirmation(setup: Setup, assistant: Assistant) -> None:
+    [result] = propose(assistant, expense(setup, counterparty="  New   shop ", question="Food?"))
+    assert result["status"] == "proposed"
+
+    [draft] = pending(setup)
+    assert (draft["author"], draft["counterparty"], draft["question"]) == (
+        "Laptop",
+        "New shop",
+        "Food?",
+    )
+    assert [p["amount"] for p in draft["postings"]] == ["-95.00", "95.00"]
+    assert setup.balances()[setup.uah] == "0.00"
+    assert setup.client.get("/api/transactions").json()["total"] == 0
+    assert setup.client.get("/api/counterparties").json() == []
+    [seen] = assistant.call("list_drafts")["result"]
+    assert (seen["counterparty"], seen["postings"][1]["account"]) == ("New shop", "Food")
+
+    assert setup.client.post("/api/drafts/confirm", json={"ids": [draft["id"]]}).status_code == 204
+    assert setup.balances()[setup.uah] == "-95.00"
+    [shop] = setup.client.get("/api/counterparties").json()
+    [recorded] = setup.client.get("/api/transactions").json()["items"]
+    assert (recorded["source"], recorded["counterparty_id"]) == ("assistant", shop["id"])
+    assert pending(setup) == []
+    again = setup.client.post("/api/drafts/confirm", json={"ids": [draft["id"]]})
+    assert again.status_code == 404
+
+
+def test_the_owner_can_edit_or_delete(setup: Setup, assistant: Assistant) -> None:
+    first, second = propose(assistant, expense(setup), expense(setup, "20"))
+    body = {**expense(setup, "90")["operation"], "note": "edited"}
+    edited = setup.client.post(f"/api/drafts/{first['draft_id']}/confirm", json=body)
+    assert edited.json()["note"] == "edited"
+    assert setup.client.delete(f"/api/drafts/{second['draft_id']}").status_code == 204
+    assert setup.balances()[setup.uah] == "-90.00"
+    assert pending(setup) == []
+
+
+def test_the_same_bank_record_is_not_added_twice(setup: Setup, assistant: Assistant) -> None:
+    item = expense(setup, external_id="A1")
+    assert [r["status"] for r in propose(assistant, item, item)] == ["proposed", "skipped"]
+    [draft] = pending(setup)
+    setup.client.post("/api/drafts/confirm", json={"ids": [draft["id"]]})
+    assert propose(assistant, item)[0]["status"] == "skipped"
+    # Another bank may use the same ID.
+    other = expense(setup, external_id="A1")
+    other["operation"]["account_id"] = setup.credit
+    assert propose(assistant, other)[0]["status"] == "proposed"
+
+
+def test_similar_records_are_pointed_out(setup: Setup, assistant: Assistant) -> None:
+    transfer = {"kind": "transfer", "from_account_id": setup.uah, "to_account_id": setup.credit}
+    recorded = setup.post({**transfer, "amount": "500"})
+    # The other side of the transfer, as the second bank shows it.
+    incoming = {
+        "kind": "income",
+        "date": "2026-01-17",
+        "account_id": setup.credit,
+        "lines": [{"category_id": setup.work, "amount": "500"}],
+    }
+    late = {**incoming, "date": "2026-01-25"}
+    results = propose(assistant, {"operation": incoming}, {"operation": late})
+    assert [r["similar_transactions"] for r in results] == [[recorded["id"]], []]
+    similar = {d["date"]: [s["id"] for s in d["similar"]] for d in pending(setup)}
+    assert similar == {"2026-01-17": [recorded["id"]], "2026-01-25": []}
+
+
+def test_a_wrong_item_does_not_stop_the_others(setup: Setup, assistant: Assistant) -> None:
+    wrong = expense(setup)
+    wrong["operation"]["lines"][0]["category_id"] = setup.work
+    refused, accepted = propose(assistant, wrong, expense(setup))
+    assert (refused["status"], accepted["status"]) == ("refused", "proposed")
+    assert "Work" in refused["error"]
+    assert len(pending(setup)) == 1
+
+
+def test_a_draft_that_no_longer_fits(setup: Setup, assistant: Assistant) -> None:
+    guest = create(setup.client, "people", name="Guest")
+    item = expense(setup)
+    item["operation"]["lines"][0]["person_id"] = guest
+    propose(assistant, expense(setup, "10"), item)
+    assert setup.client.delete(f"/api/people/{guest}").status_code == 204
+    drafts = pending(setup)
+    assert sorted(bool(d["problem"]) for d in drafts) == [False, True]
+    body = {"ids": [d["id"] for d in drafts]}
+    refused = setup.client.post("/api/drafts/confirm", json=body)
+    assert refused.status_code == 400
+    assert "Nothing was recorded" in refused.json()["detail"]
+    assert setup.balances()[setup.uah] == "0.00"
+    assert len(pending(setup)) == 2
+
+
+def test_the_assistant_can_withdraw_only_drafts(setup: Setup, assistant: Assistant) -> None:
+    recorded = setup.post(expense(setup)["operation"])
+    [draft] = propose(assistant, expense(setup, "20"))
+    assistant.call("withdraw_drafts", draft_ids=[draft["draft_id"]])
+    assert pending(setup) == []
+    assert "does not exist" in assistant.error("withdraw_drafts", draft_ids=[recorded["id"]])
+    assert setup.balances()[setup.uah] == "-95.00"
+
+
+def test_a_key_needs_permission_for_drafts(setup: Setup) -> None:
+    created = setup.client.post("/api/access-tokens", json={"name": "Reader"}).json()
+    assert created["can_draft"] is False
+    reader = Assistant(setup.client, created["key"])
+    assert "only read" in reader.error("propose_drafts", items=[expense(setup)])
+    assert "only read" in reader.error("withdraw_drafts", draft_ids=[1])
+
+    rights = f"/api/access-tokens/{created['id']}/rights"
+    assert setup.client.put(rights, json={"can_draft": True}).json()["can_draft"] is True
+    assert propose(reader, expense(setup))[0]["status"] == "proposed"
+    setup.client.put(rights, json={"can_draft": False})
+    assert "only read" in reader.error("propose_drafts", items=[expense(setup)])

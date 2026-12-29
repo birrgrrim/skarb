@@ -31,9 +31,11 @@ API documentation is at http://localhost:42011/api/docs.
 | `make build` | Build the frontend, which the backend then serves |
 | `make api-types` | Regenerate frontend API types after an API change |
 
-## Asking Claude
+## Working with an assistant
 
-Skarb is an MCP server at `/mcp`. Open "Access for Claude" at the bottom of any page, create a key and run the command it shows. Claude can then read accounts, reports, transactions and taxes, and run read-only SQL. It cannot change anything.
+Skarb is an MCP server at `/mcp`. Open "Access for AI" at the bottom of any page, create a key and run the command it shows. Claude can then read accounts, reports, transactions and taxes, and run read-only SQL. Other MCP clients that support Streamable HTTP can use the same address and key.
+
+A key that allows drafts can also propose transactions, for example from a bank statement. They wait on the drafts page and count nowhere until you confirm them. An assistant can never change what is recorded.
 
 - Whatever Claude reads is sent to Anthropic.
 - The key is stored in the Claude Code settings on that computer. Revoke it on the same page.

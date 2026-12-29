@@ -143,7 +143,7 @@ Budgets, bank APIs, crypto and M8 come later.
 - [x] Read tools: accounts, transactions, period summary, comparison, net worth
 - [x] Read-only SQL tool: separate read-only connection, row limit and timeout
 - [x] Schema description so the model can write correct queries
-- [ ] Write tools that turn a bank statement into draft transactions: categories, duplicates, transfers between own accounts. Drafts are confirmed in the UI
+- [x] Write tools that turn a bank statement into draft transactions: categories, duplicates, transfers between own accounts. Drafts are confirmed in the UI
 
 **Done when:** Claude can answer "why did I spend more this quarter?" with numbers matching the reports.
 
