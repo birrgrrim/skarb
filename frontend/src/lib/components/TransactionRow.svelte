@@ -7,10 +7,12 @@
 
 	interface Props {
 		/** A draft has no source, and can name a shop that is not in the directory yet. */
+		/** Empty on every row of a day but the first. */
+		day: string;
 		transaction: Entry & { source?: string; counterparty?: string };
 		onclick: () => void;
 	}
-	let { transaction, onclick }: Props = $props();
+	let { day, transaction, onclick }: Props = $props();
 
 	let summary = $derived(summarize(transaction, books.accountById, books.categoryById));
 	const accountName = (posting?: PostingRead) =>
@@ -30,10 +32,10 @@
 				: [];
 		return [
 			books.counterpartyById.get(transaction.counterparty_id ?? -1)?.name ?? transaction.counterparty,
+			original && formatMoney(absolute(original.amount), original.currency, i18n.language),
 			transaction.note,
 			...people,
-			...transaction.tag_ids.map((id) => books.tagById.get(id)?.name),
-			summary.kind === 'transfer' ? undefined : accountName(summary.money)
+			...transaction.tag_ids.map((id) => books.tagById.get(id)?.name)
 		].filter((text, index, all) => text && text !== title && all.indexOf(text) === index);
 	});
 
@@ -53,25 +55,24 @@
 <button
 	type="button"
 	{onclick}
-	class="flex w-full cursor-pointer items-center gap-4 px-4 py-3 text-left hover:bg-page focus-visible:-outline-offset-2"
+	class="flex min-h-10 w-full cursor-pointer items-center gap-3 px-3 py-1 text-left text-sm hover:bg-page focus-visible:-outline-offset-2 sm:min-h-8"
 >
-	<span class="min-w-0 flex-1">
-		<span class="block truncate font-medium">{title}</span>
-		<span class="block truncate text-sm text-muted">{details.join(' · ')}</span>
+	<span class="w-14 shrink-0 whitespace-nowrap text-muted tabular-nums max-sm:text-xs sm:w-16">{day}</span>
+	<span class="min-w-0 flex-1 gap-3 max-sm:truncate sm:flex">
+		<span class={['font-medium sm:truncate', summary.kind === 'transfer' ? 'sm:min-w-44' : 'sm:w-44 sm:shrink-0']}>{title}</span>
+		<span class="text-muted sm:min-w-0 sm:flex-1 sm:truncate">{details.join(' · ')}</span>
 	</span>
+	{#if summary.kind !== 'transfer'}
+		<span class="w-40 shrink-0 truncate text-muted max-sm:hidden">{accountName(summary.money)}</span>
+	{/if}
 	{#if money}
-		<span class="shrink-0 text-right tabular-nums">
-			<span class={['block font-medium', summary.kind === 'income' && 'text-income', summary.kind === 'transfer' && 'text-muted']}>
-				{formatMoney(
-					summary.kind === 'transfer' ? absolute(money.amount) : money.amount,
-					money.currency,
-					i18n.language,
-					{ plus: summary.kind === 'income' }
-				)}
-			</span>
-			{#if original}
-				<span class="block text-sm text-muted">{formatMoney(absolute(original.amount), original.currency, i18n.language)}</span>
-			{/if}
+		<span class={['shrink-0 text-right font-medium whitespace-nowrap tabular-nums sm:w-28', summary.kind === 'income' && 'text-income', summary.kind === 'transfer' && 'text-muted']}>
+			{formatMoney(
+				summary.kind === 'transfer' ? absolute(money.amount) : money.amount,
+				money.currency,
+				i18n.language,
+				{ plus: summary.kind === 'income' }
+			)}
 		</span>
 	{/if}
 </button>

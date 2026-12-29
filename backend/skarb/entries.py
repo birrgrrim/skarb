@@ -28,12 +28,17 @@ def record(
     return transaction
 
 
-def change(
-    session: Session, user_id: int, transaction_id: int, operation: Operation
-) -> Transaction:
+def get_changeable(session: Session, user_id: int, transaction_id: int) -> Transaction:
     transaction = ledger.get_transaction(session, user_id, transaction_id)
     if transaction.source == balances.CORRECTION_SOURCE:
         raise DomainError("This is a balance correction. Change the balance of the account instead")
+    return transaction
+
+
+def change(
+    session: Session, user_id: int, transaction_id: int, operation: Operation
+) -> Transaction:
+    transaction = get_changeable(session, user_id, transaction_id)
     before = _accounts(transaction)
     data = build_transaction(session, user_id, operation)
     transaction = ledger.update_transaction(session, user_id, transaction_id, data)

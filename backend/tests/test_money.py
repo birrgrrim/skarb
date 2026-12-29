@@ -56,6 +56,8 @@ def test_invalid_rates_are_rejected(rate: str) -> None:
         (10, [1, 2], [3, 7]),
         (1, [0, 5], [0, 1]),
         (0, [1, 2], [0, 0]),
+        (10, [3, -1], [15, -5]),
+        (100, [4, -1], [133, -33]),
     ],
 )
 def test_allocation_is_exact(total: int, weights: list[int], expected: list[int]) -> None:
@@ -65,7 +67,7 @@ def test_allocation_is_exact(total: int, weights: list[int], expected: list[int]
     assert sum(parts) == total
 
 
-@pytest.mark.parametrize("weights", [[], [0, 0], [-1, 2]])
+@pytest.mark.parametrize("weights", [[], [0, 0], [-2, 1]])
 def test_invalid_weights_are_rejected(weights: list[int]) -> None:
     with pytest.raises(ValueError):
         allocate(100, weights)

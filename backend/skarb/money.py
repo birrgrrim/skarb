@@ -71,8 +71,8 @@ def allocate(total: int, weights: Sequence[int]) -> list[int]:
     Leftover units go to the parts that lost the most to rounding, earlier ones first.
     """
     weight_sum = sum(weights)
-    if weight_sum <= 0 or min(weights) < 0:
-        raise ValueError("Weights must not be negative and must have a positive sum")
+    if weight_sum <= 0:
+        raise ValueError("Weights must have a positive sum")
     sign = -1 if total < 0 else 1
     shares = [divmod(abs(total) * weight, weight_sum) for weight in weights]
     parts = [quotient for quotient, _ in shares]

@@ -4699,6 +4699,17 @@
             "title": "Problem",
             "description": "Why it cannot be recorded"
           },
+          "replaces": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransactionRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What is recorded now, if this is a correction"
+          },
           "similar": {
             "items": {
               "$ref": "#/components/schemas/TransactionRead"
@@ -4720,6 +4731,7 @@
           "postings",
           "question",
           "problem",
+          "replaces",
           "similar"
         ],
         "title": "DraftRead"
@@ -4887,6 +4899,36 @@
         ],
         "title": "Expense"
       },
+      "Fee": {
+        "properties": {
+          "category_id": {
+            "type": "integer",
+            "title": "Category Id"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Amount"
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person Id",
+            "description": "Who it was for"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category_id",
+          "amount"
+        ],
+        "title": "Fee"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -5031,7 +5073,8 @@
             "title": "Category Id"
           },
           "amount": {
-            "$ref": "#/components/schemas/Amount"
+            "$ref": "#/components/schemas/SignedAmount",
+            "description": "Negative for a part that was deducted. The total must be positive"
           },
           "person_id": {
             "anyOf": [
@@ -5227,6 +5270,16 @@
           "people"
         ],
         "title": "ReportSummary"
+      },
+      "SignedAmount": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          }
+        ]
       },
       "TaxDue": {
         "properties": {
@@ -5640,7 +5693,7 @@
           "fee": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Line"
+                "$ref": "#/components/schemas/Fee"
               },
               {
                 "type": "null"

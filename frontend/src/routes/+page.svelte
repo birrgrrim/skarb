@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { getCashFlow, getMonths, getSummary, type CashFlow, type MonthTotal, type ReportSummary } from '#lib/api/index.js';
 	import { books } from '#lib/books.svelte.js';
+	import { checkIsDue } from '#lib/checks.js';
 	import CashFlowCard from '#lib/components/CashFlowCard.svelte';
 	import CategorySelect from '#lib/components/CategorySelect.svelte';
 	import MonthBars from '#lib/components/MonthBars.svelte';
@@ -18,6 +19,7 @@
 
 	const KINDS: PeriodKind[] = ['month', 'quarter', 'year'];
 	const today = toIsoDate(new Date());
+	let checksDue = $derived(books.accounts.filter((account) => checkIsDue(account, today)).length);
 
 	let period = $derived.by(() => {
 		const asked = page.url.searchParams.get('period') ?? '';
@@ -135,6 +137,9 @@
 {:else if !current || !flow || shownCurrency !== view.currency}
 	<p class="text-muted">{t('loading')}</p>
 {:else}
+	{#if checksDue}
+		<a href="/accounts?due" class="link mb-3 inline-block text-sm">{t('checksDue', { count: String(checksDue) })}</a>
+	{/if}
 	<CashFlowCard {flow} {range} {comparison} withReimbursed={reimbursed} ongoing={today >= range.from && today < range.to} />
 
 	<div class="grid items-start gap-4 lg:grid-cols-2">

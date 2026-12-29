@@ -26,7 +26,7 @@ Code, comments, documentation, commits, issues and pull requests are in English.
 - Expenses that someone else pays back carry a tag with `is_reimbursed`. Reports can leave them out; balances and taxes never do.
 - Business logic lives in service functions shared by REST and MCP. Routers stay thin.
 - Every top-level entity has a `user_id`.
-- MCP tools (`skarb.mcp_server`) never write anything but drafts (`skarb.drafts`), and only with a key that allows it. Recording a draft is up to the owner, through the REST API. Raw SQL (`skarb.sql`) sees only the tables in `TABLES`: a new table is added there or stays private on purpose.
+- MCP tools (`skarb.mcp_server`) never write anything but drafts (`skarb.drafts`), and only with a key that allows it. Recording a draft is up to the owner, through the REST API. A draft can also replace a recorded operation (`transaction_id`); nothing can be deleted this way. Raw SQL (`skarb.sql`) sees only the tables in `TABLES`: a new table is added there or stays private on purpose.
 
 ## Database
 

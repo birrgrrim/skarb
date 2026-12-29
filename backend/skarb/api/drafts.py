@@ -22,6 +22,9 @@ class DraftRead(BaseModel):
     postings: list[PostingRead] = Field(description="What would be recorded")
     question: str = Field(description="What the assistant is not sure about")
     problem: str | None = Field(description="Why it cannot be recorded")
+    replaces: TransactionRead | None = Field(
+        description="What is recorded now, if this is a correction"
+    )
     similar: list[TransactionRead] = Field(description="Recorded already, possibly the same")
 
 
@@ -48,6 +51,7 @@ def _read(view: drafts.DraftView) -> DraftRead:
         else [],
         question=draft.question,
         problem=view.problem,
+        replaces=read_transaction(view.current) if view.current else None,
         similar=[read_transaction(row) for row in view.similar],
     )
 

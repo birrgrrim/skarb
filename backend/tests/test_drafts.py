@@ -70,6 +70,47 @@ def test_the_owner_can_edit_or_delete(setup: Setup, assistant: Assistant) -> Non
     assert pending(setup) == []
 
 
+def test_a_correction_replaces_what_is_recorded(setup: Setup, assistant: Assistant) -> None:
+    shop = create(setup.client, "counterparties", name="Shop")
+    old = setup.post({**expense(setup, "100")["operation"], "counterparty_id": shop, "note": "n"})
+    change = expense(setup, "120", transaction_id=old["id"])
+    # The shop owed something and deducted it.
+    change["operation"]["lines"].append({"category_id": setup.food, "amount": "-30"})
+    [result] = propose(assistant, change)
+    assert (result["status"], result["similar_transactions"]) == ("proposed", [])
+    assert "already changes" in propose(assistant, change)[0]["error"]
+
+    [draft] = pending(setup)
+    assert draft["replaces"]["id"] == old["id"]
+    assert (draft["counterparty_id"], draft["note"]) == (shop, "n")
+    assert setup.balances()[setup.uah] == "-100.00"
+    setup.client.post("/api/drafts/confirm", json={"ids": [draft["id"]]})
+    [recorded] = setup.client.get("/api/transactions").json()["items"]
+    assert (recorded["id"], recorded["source"], recorded["note"]) == (old["id"], "manual", "n")
+    assert [p["amount"] for p in recorded["postings"]] == ["-90.00", "120.00", "-30.00"]
+    assert setup.balances()[setup.uah] == "-90.00"
+
+
+def test_what_cannot_be_corrected(setup: Setup, assistant: Assistant) -> None:
+    check = {"balance": "50", "category_id": None}
+    setup.client.put(f"/api/accounts/{setup.uah}/balance-checks/{DAY}", json=check)
+    listed = setup.client.get("/api/transactions").json()["items"]
+    correction = next(t for t in listed if t["source"] == "balance-check")
+    old = setup.post(expense(setup)["operation"])
+    refused = propose(
+        assistant,
+        expense(setup, transaction_id=correction["id"]),
+        expense(setup, transaction_id=9999),
+        expense(setup, "-5", transaction_id=old["id"]),
+    )
+    assert [r["status"] for r in refused] == ["refused"] * 3
+    # A correction goes away together with its transaction.
+    propose(assistant, expense(setup, "5", transaction_id=old["id"]))
+    assert len(pending(setup)) == 1
+    assert setup.client.delete(f"/api/transactions/{old['id']}").status_code == 204
+    assert pending(setup) == []
+
+
 def test_the_same_bank_record_is_not_added_twice(setup: Setup, assistant: Assistant) -> None:
     item = expense(setup, external_id="A1")
     assert [r["status"] for r in propose(assistant, item, item)] == ["proposed", "skipped"]

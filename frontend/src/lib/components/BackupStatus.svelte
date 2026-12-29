@@ -24,5 +24,8 @@
 			{t('lastBackup', { date: when(status.last) })}{status.offsite_expected ? `, ${t('lastOffsite', { date: when(status.last_offsite) })}` : ''}
 		</p>
 	{/if}
-	<a href="/access" class="underline">{t('access')}</a>
+	<nav class="flex gap-x-4">
+		<a href="/categories" class="underline">{t('categories')}</a>
+		<a href="/access" class="underline">{t('access')}</a>
+	</nav>
 </footer>

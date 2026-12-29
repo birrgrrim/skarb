@@ -200,6 +200,10 @@ class Draft(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     # Name of the access key.
     author: Mapped[str]
+    # The recorded transaction that this one would replace. Null for a new one.
+    transaction_id: Mapped[int | None] = mapped_column(
+        ForeignKey("transactions.id", ondelete="CASCADE"), unique=True
+    )
     # JSON of skarb.operations.Operation.
     operation: Mapped[str]
     date: Mapped[dt.date]

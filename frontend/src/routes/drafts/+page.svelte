@@ -3,8 +3,9 @@
 	import { books } from '#lib/books.svelte.js';
 	import TransactionForm from '#lib/components/TransactionForm.svelte';
 	import TransactionRow from '#lib/components/TransactionRow.svelte';
-	import { formatDayWithYear } from '#lib/format.js';
+	import { formatMoney, formatShortDay } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
+	import type { Entry } from '#lib/transaction.js';
 	import { unwrap } from '#lib/request.js';
 
 	let editing = $state.raw<DraftRead | null>(null);
@@ -12,10 +13,32 @@
 	let problem = $state('');
 
 	// The rest need a look one by one.
-	let clear = $derived(
-		books.drafts.filter((d) => !d.question && !d.problem && !d.similar.length).map((d) => d.id)
+	let clear = $derived(books.drafts.filter((d) => !d.question && !d.problem && !d.similar.length));
+	// Changing what is recorded is a decision of its own.
+	let batches = $derived(
+		[
+			{ key: 'draftsConfirmAll' as const, ids: clear.filter((d) => !d.replaces).map((d) => d.id) },
+			{ key: 'draftsConfirmChanges' as const, ids: clear.filter((d) => d.replaces).map((d) => d.id) }
+		].filter(({ ids }) => ids.length)
 	);
-	let days = $derived(Object.entries(Object.groupBy(books.drafts, (draft) => draft.date)));
+
+	/** Everything that a correction can change. */
+	function describe(entry: Entry & { counterparty?: string }): string {
+		const name = (id: number) => books.accountById.get(id)?.name ?? books.categoryById.get(id)?.name;
+		return [
+			formatShortDay(entry.date, i18n.language),
+			...entry.postings.map((p) =>
+				[name(p.account_id), formatMoney(p.amount, p.currency, i18n.language), p.person_id && `(${books.personById.get(p.person_id)?.name})`]
+					.filter(Boolean)
+					.join(' ')
+			),
+			books.counterpartyById.get(entry.counterparty_id ?? -1)?.name ?? entry.counterparty,
+			entry.note,
+			...entry.tag_ids.map((id) => books.tagById.get(id)?.name)
+		]
+			.filter(Boolean)
+			.join(' · ');
+	}
 
 	async function attempt(action: () => Promise<unknown>) {
 		busy = true;
@@ -36,9 +59,9 @@
 		attempt(() => books.loadDrafts());
 	});
 
-	const confirmClear = () =>
+	const confirm = (ids: number[]) =>
 		attempt(async () => {
-			await unwrap(confirmDrafts({ body: { ids: clear } }));
+			await unwrap(confirmDrafts({ body: { ids } }));
 			await reload();
 		});
 
@@ -52,31 +75,34 @@
 <p class="mb-4 text-muted">{t(books.drafts.length ? 'draftsHint' : 'draftsEmpty')}</p>
 
 {#if problem}<p role="alert" class="mb-4 text-danger">{problem}</p>{/if}
-{#if clear.length}
-	<button type="button" class="button-primary mb-4" disabled={busy} onclick={confirmClear}>
-		{t('draftsConfirmAll', { count: String(clear.length) })}
-	</button>
+{#if batches.length}
+	<div class="mb-4 flex flex-wrap gap-2">
+		{#each batches as { key, ids } (key)}
+			<button type="button" class="button-primary" disabled={busy} onclick={() => confirm(ids)}>{t(key, { count: String(ids.length) })}</button>
+		{/each}
+	</div>
 {/if}
 
-{#each days as [date, drafts] (date)}
-	<section class="mb-5">
-		<h2 class="mb-2 text-sm font-medium text-muted">{formatDayWithYear(date, i18n.language)}</h2>
-		<div class="card divide-y divide-line overflow-hidden">
-			{#each drafts ?? [] as draft (draft.id)}
-				<div>
-					<TransactionRow transaction={draft} onclick={() => (editing = draft)} />
-					{#if draft.problem || draft.similar.length || draft.question}
-						<ul class="space-y-1 px-4 pb-3 text-sm">
-							{#if draft.problem}<li class="text-danger">{draft.problem}</li>{/if}
-							{#if draft.similar.length}<li class="text-danger">{t('draftIsSimilar')}</li>{/if}
-							{#if draft.question}<li>{draft.question}</li>{/if}
-						</ul>
-					{/if}
-				</div>
-			{/each}
-		</div>
-	</section>
-{/each}
+{#if books.drafts.length}
+	<div class="card divide-y divide-line overflow-hidden">
+		{#each books.drafts as draft (draft.id)}
+			<div>
+				<TransactionRow day={formatShortDay(draft.date, i18n.language)} transaction={draft} onclick={() => (editing = draft)} />
+				{#if draft.replaces || draft.problem || draft.similar.length || draft.question}
+					<ul class="space-y-1 px-3 pb-2 text-sm sm:pl-22">
+						{#if draft.replaces}
+							<li class="text-muted">{t('draftBefore')} {describe(draft.replaces)}</li>
+							{#if !draft.problem}<li>{t('draftAfter')} {describe(draft)}</li>{/if}
+						{/if}
+						{#if draft.problem}<li class="text-danger">{draft.problem}</li>{/if}
+						{#if draft.similar.length}<li class="text-danger">{t('draftIsSimilar')}</li>{/if}
+						{#if draft.question}<li>{draft.question}</li>{/if}
+					</ul>
+				{/if}
+			</div>
+		{/each}
+	</div>
+{/if}
 
 {#if editing}
 	<TransactionForm draft={editing} onclose={() => (editing = null)} onsaved={saved} />

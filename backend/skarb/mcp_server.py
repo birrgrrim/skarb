@@ -52,6 +52,8 @@ the site, and until then they count nowhere.
   in a foreign currency has currency and lines in that currency, and account_amount in the card's.
 - If you are not sure about a category or purpose, choose the closest one and ask in question.
 - Check the similar transactions in the answer, and withdraw a draft that is already recorded.
+- To correct what is recorded, propose the whole operation as it should be, with transaction_id.
+  Repeat its own exchange rate or account_amount, or the NBU rate is used. Nothing can be deleted.
 """
 READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 DRAFTS_ONLY = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False)
@@ -182,6 +184,11 @@ class DraftInput(BaseModel):
         "", max_length=200, description="ID of the record in the statement, if the bank gives one"
     )
     question: str = Field("", max_length=500, description="What the owner should check")
+    transaction_id: int | None = Field(
+        None,
+        description="To correct a recorded transaction: its ID. The operation replaces it as a "
+        "whole. Only the counterparty, note and tags stay if they are left out",
+    )
 
 
 class DraftResult(BaseModel):
@@ -204,6 +211,7 @@ class DraftInfo(BaseModel):
     question: str
     problem: str | None = Field(description="Why it cannot be recorded")
     postings: list[PostingInfo]
+    transaction_id: int | None = Field(description="The recorded transaction it would replace")
     similar_transactions: list[int]
 
 
@@ -472,12 +480,19 @@ def tax_report(ctx: Context, year: Annotated[int, Field(ge=2000, le=2100)]) -> t
 def propose_drafts(
     ctx: Context, items: Annotated[list[DraftInput], Field(min_length=1, max_length=MAX_PROPOSALS)]
 ) -> list[DraftResult]:
-    """Propose operations for the owner to confirm. Answers in the same order, one by one."""
+    """Propose operations, or corrections of recorded ones, for the owner to confirm.
+
+    Answers in the same order, one by one.
+    """
     with _draft_books(ctx) as (session, caller):
 
         def propose(item: DraftInput) -> DraftResult:
             proposal = drafts.Proposal(
-                item.operation, item.counterparty, item.external_id, item.question
+                item.operation,
+                item.counterparty,
+                item.external_id,
+                item.question,
+                item.transaction_id,
             )
             try:
                 draft = drafts.propose(session, caller.user_id, caller.key_name, proposal)
@@ -521,6 +536,7 @@ def list_drafts(ctx: Context) -> list[DraftInfo]:
                     )
                     for posting in (view.data.postings if view.data else ())
                 ],
+                transaction_id=view.draft.transaction_id,
                 similar_transactions=[row.id for row in view.similar],
             )
             for view in drafts.list_drafts(session, user_id)
