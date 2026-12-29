@@ -410,6 +410,16 @@ export type Line = {
 };
 
 /**
+ * Login
+ */
+export type Login = {
+    /**
+     * Password
+     */
+    password: string;
+};
+
+/**
  * PostingRead
  */
 export type PostingRead = {
@@ -604,6 +614,84 @@ export type GetHealthResponses = {
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
 
+export type LoginData = {
+    body: Login;
+    path?: never;
+    query?: never;
+    url: '/api/auth/login';
+};
+
+export type LoginErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too many failed attempts
+     */
+    429: ErrorMessage;
+};
+
+export type LoginError = LoginErrors[keyof LoginErrors];
+
+export type LoginResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type LoginResponse = LoginResponses[keyof LoginResponses];
+
+export type LogoutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/logout';
+};
+
+export type LogoutErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type LogoutError = LogoutErrors[keyof LogoutErrors];
+
+export type LogoutResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type LogoutResponse = LogoutResponses[keyof LogoutResponses];
+
 export type ListAccountsData = {
     body?: never;
     path?: never;
@@ -621,6 +709,10 @@ export type ListAccountsErrors = {
      * The request breaks a rule
      */
     400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
     /**
      * Not found
      */
@@ -656,6 +748,10 @@ export type CreateAccountErrors = {
      * The request breaks a rule
      */
     400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
     /**
      * Not found
      */
@@ -695,6 +791,10 @@ export type DeleteAccountErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -732,6 +832,10 @@ export type UpdateAccountErrors = {
      * The request breaks a rule
      */
     400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
     /**
      * Not found
      */
@@ -771,6 +875,10 @@ export type ArchiveAccountErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -809,6 +917,10 @@ export type RestoreAccountErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -846,6 +958,10 @@ export type ListBalanceChecksErrors = {
      * The request breaks a rule
      */
     400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
     /**
      * Not found
      */
@@ -891,6 +1007,10 @@ export type DeleteBalanceCheckErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -933,6 +1053,10 @@ export type SetBalanceErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -971,6 +1095,10 @@ export type ListCategoriesErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -1006,6 +1134,10 @@ export type CreateCategoryErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -1038,6 +1170,10 @@ export type CreateDefaultCategoriesErrors = {
      * The request breaks a rule
      */
     400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
     /**
      * Not found
      */
@@ -1079,6 +1215,10 @@ export type UpdateCategoryErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -1116,6 +1256,10 @@ export type MergeCategoryErrors = {
      * The request breaks a rule
      */
     400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
     /**
      * Not found
      */
@@ -1155,6 +1299,10 @@ export type ArchiveCategoryErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -1193,6 +1341,10 @@ export type RestoreCategoryErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -1226,9 +1378,17 @@ export type ListPeopleErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
 };
 
 export type ListPeopleError = ListPeopleErrors[keyof ListPeopleErrors];
@@ -1256,6 +1416,10 @@ export type CreatePersonErrors = {
      * The request breaks a rule
      */
     400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
     /**
      * Not found
      */
@@ -1295,6 +1459,10 @@ export type DeletePersonErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -1333,6 +1501,10 @@ export type RenamePersonErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -1366,9 +1538,17 @@ export type ListCounterpartiesErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
 };
 
 export type ListCounterpartiesError = ListCounterpartiesErrors[keyof ListCounterpartiesErrors];
@@ -1396,6 +1576,10 @@ export type CreateCounterpartyErrors = {
      * The request breaks a rule
      */
     400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
     /**
      * Not found
      */
@@ -1435,6 +1619,10 @@ export type DeleteCounterpartyErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -1473,6 +1661,10 @@ export type RenameCounterpartyErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -1506,9 +1698,17 @@ export type ListTagsErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
 };
 
 export type ListTagsError = ListTagsErrors[keyof ListTagsErrors];
@@ -1536,6 +1736,10 @@ export type CreateTagErrors = {
      * The request breaks a rule
      */
     400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
     /**
      * Not found
      */
@@ -1575,6 +1779,10 @@ export type DeleteTagErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -1612,6 +1820,10 @@ export type RenameTagErrors = {
      * The request breaks a rule
      */
     400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
     /**
      * Not found
      */
@@ -1691,6 +1903,10 @@ export type ListTransactionsErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -1733,6 +1949,10 @@ export type CreateTransactionErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -1771,6 +1991,10 @@ export type DeleteTransactionErrors = {
      */
     400: ErrorMessage;
     /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
      * Not found
      */
     404: ErrorMessage;
@@ -1808,6 +2032,10 @@ export type GetTransactionErrors = {
      * The request breaks a rule
      */
     400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
     /**
      * Not found
      */
@@ -1855,6 +2083,10 @@ export type UpdateTransactionErrors = {
      * The request breaks a rule
      */
     400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
     /**
      * Not found
      */

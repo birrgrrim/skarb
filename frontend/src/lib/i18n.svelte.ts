@@ -80,7 +80,11 @@ const en = {
 	previousChecks: 'Previous checks',
 	unexplained: 'unexplained',
 	balanceCorrection: 'Balance correction',
-	correctionHelp: 'This corrects the balance of an account. To change it, check the balance again on the Accounts page. Deleting it removes that check.'
+	correctionHelp: 'This corrects the balance of an account. To change it, check the balance again on the Accounts page. Deleting it removes that check.',
+	password: 'Password',
+	logIn: 'Log in',
+	logOut: 'Log out',
+	wrongPassword: 'Wrong password'
 };
 
 export type Key = keyof typeof en;
@@ -167,7 +171,11 @@ const uk: Record<Key, string> = {
 	previousChecks: 'Попередні звірки',
 	unexplained: 'невідстежено',
 	balanceCorrection: 'Виправлення балансу',
-	correctionHelp: 'Це виправлення балансу рахунку. Щоб його змінити, звір баланс ще раз на сторінці рахунків. Якщо видалити його, зникне й та звірка.'
+	correctionHelp: 'Це виправлення балансу рахунку. Щоб його змінити, звір баланс ще раз на сторінці рахунків. Якщо видалити його, зникне й та звірка.',
+	password: 'Пароль',
+	logIn: 'Увійти',
+	logOut: 'Вийти',
+	wrongPassword: 'Неправильний пароль'
 };
 
 export type Language = 'en' | 'uk';

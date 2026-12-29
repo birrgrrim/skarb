@@ -2,7 +2,10 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
+	import { logout } from '#lib/api/index.js';
+	import { auth } from '#lib/auth.svelte.js';
 	import { books } from '#lib/books.svelte.js';
+	import LoginForm from '#lib/components/LoginForm.svelte';
 	import { i18n, t, type Language } from '#lib/i18n.svelte.js';
 	import type { LayoutProps } from './$types';
 
@@ -13,6 +16,17 @@
 		['en', 'ENG']
 	];
 	let loading = $state(books.load());
+
+	function loggedIn() {
+		auth.loggedIn = true;
+		loading = books.load();
+	}
+
+	async function logOut() {
+		const { response } = await logout();
+		// Reload, so that nothing stays in memory.
+		if (response?.ok) location.assign('/');
+	}
 
 	$effect(() => {
 		document.documentElement.lang = i18n.language;
@@ -28,7 +42,7 @@
 	<div class="mx-auto flex max-w-4xl items-center gap-1 px-4">
 		<img src={favicon} alt="Skarb" class="mr-2 size-7" />
 		<nav class="flex">
-			{#each [['/', 'transactions'], ['/accounts', 'accounts']] as const as [href, key] (href)}
+			{#each auth.loggedIn ? ([['/', 'transactions'], ['/accounts', 'accounts']] as const) : [] as [href, key] (href)}
 				<a
 					{href}
 					aria-current={page.url.pathname === href ? 'page' : undefined}
@@ -49,17 +63,24 @@
 					{label}
 				</button>
 			{/each}
+			{#if auth.loggedIn}
+				<button type="button" class="min-h-11 cursor-pointer pl-3 text-muted" onclick={logOut}>{t('logOut')}</button>
+			{/if}
 		</div>
 	</div>
 </header>
 
 <main class="mx-auto max-w-4xl px-4 py-6">
-	{#await loading}
-		<p class="text-muted">{t('loading')}</p>
-	{:then}
-		{@render children()}
-	{:catch error}
-		<p role="alert" class="mb-4 text-danger">{error.message}</p>
-		<button type="button" class="button" onclick={() => (loading = books.load())}>{t('retry')}</button>
-	{/await}
+	{#if !auth.loggedIn}
+		<LoginForm onloggedin={loggedIn} />
+	{:else}
+		{#await loading}
+			<p class="text-muted">{t('loading')}</p>
+		{:then}
+			{@render children()}
+		{:catch error}
+			<p role="alert" class="mb-4 text-danger">{error.message}</p>
+			<button type="button" class="button" onclick={() => (loading = books.load())}>{t('retry')}</button>
+		{/await}
+	{/if}
 </main>

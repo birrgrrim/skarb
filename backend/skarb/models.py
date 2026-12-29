@@ -52,7 +52,19 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(unique=True)
+    # Until it is set, nobody can log in. See skarb.auth.
+    password_hash: Mapped[str | None]
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.current_timestamp())
+
+
+class LoginSession(Base):
+    """A signed-in browser. Holds only a hash of its token."""
+
+    __tablename__ = "login_sessions"
+
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    expires_at: Mapped[dt.datetime]
 
 
 class Person(Base):

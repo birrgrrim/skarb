@@ -5,13 +5,15 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from sqlalchemy.orm import Session
 
 from skarb import __version__
-from skarb.api import accounts, categories, directory, health, transactions
+from skarb.api import accounts, auth, categories, directory, health, transactions
+from skarb.api.deps import get_user_id
+from skarb.auth import LoginLimiter
 from skarb.config import Settings
 from skarb.database import create_db_engine
 from skarb.errors import DomainError, NotFoundError
@@ -63,9 +65,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         generate_unique_id_function=operation_id,
     )
 
+    app.state.login_limiter = LoginLimiter()
+
     api = APIRouter(prefix="/api")
+    api.include_router(health.router)
+    api.include_router(auth.router)
+    # Everything else needs a login, including routes that do not use the user.
     for router in (
-        health.router,
         accounts.router,
         categories.router,
         directory.people_router,
@@ -73,7 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         directory.tags_router,
         transactions.router,
     ):
-        api.include_router(router)
+        api.include_router(router, dependencies=[Depends(get_user_id)])
     app.include_router(api)
 
     @app.exception_handler(DomainError)

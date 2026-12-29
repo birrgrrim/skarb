@@ -1,3 +1,4 @@
+import { auth } from '#lib/auth.svelte.js';
 import { t } from '#lib/i18n.svelte.js';
 
 type Result<T> = { data?: T; error?: unknown; response?: Response };
@@ -6,6 +7,8 @@ type Result<T> = { data?: T; error?: unknown; response?: Response };
 export async function unwrap<T>(request: Promise<Result<T>>): Promise<T> {
 	const { data, error, response } = await request;
 	if (response?.ok) return data as T;
+	// The layout then shows the login form.
+	if (response?.status === 401) auth.loggedIn = false;
 	throw new Error(describe(error));
 }
 
