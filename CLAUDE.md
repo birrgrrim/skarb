@@ -15,7 +15,9 @@ Code, comments, documentation, commits, issues and pull requests are in English.
 ## Architecture rules
 
 - Money is never a float: integer minor units plus a currency code. Quantities, prices and FX rates are decimal strings.
-- Every transaction's postings sum to zero.
+- Write transactions only through `skarb.ledger`, which keeps postings summing to zero and checks ownership.
+- A positive posting is a debit: expenses and incoming money are positive; income, outgoing money and new debt are negative.
+- Spending on a credit card is an expense against a liability account. Paying the card off is a transfer, not an expense.
 - Tax rates and limits are dated rows, never constants in code.
 - Business logic lives in service functions shared by REST and MCP. Routers stay thin.
 - Every top-level entity has a `user_id`.

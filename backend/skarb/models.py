@@ -1,0 +1,151 @@
+"""Ledger tables.
+
+Sign convention: a positive posting is a debit. Money arriving in an asset account and
+an expense are positive; money leaving an asset, income and new debt are negative.
+"""
+
+import datetime as dt
+from enum import StrEnum
+
+from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, String, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from skarb.database import Base
+
+
+class AccountType(StrEnum):
+    ASSET = "asset"
+    LIABILITY = "liability"
+    INCOME = "income"
+    EXPENSE = "expense"
+    EQUITY = "equity"
+
+
+class User(Base):
+    """A login that owns a set of books."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(unique=True)
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=func.current_timestamp())
+
+
+class Person(Base):
+    """A household member who holds accounts or whom spending is for. Not a login."""
+
+    __tablename__ = "people"
+    __table_args__ = (UniqueConstraint("user_id", "name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    name: Mapped[str]
+
+
+class Account(Base):
+    """A place money sits in, or a category when the type is income or expense."""
+
+    __tablename__ = "accounts"
+    __table_args__ = (
+        CheckConstraint(
+            "(type IN ('asset', 'liability')) = (currency IS NOT NULL)", name="currency_by_type"
+        ),
+        Index(None, "user_id", "type"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id"))
+    type: Mapped[AccountType] = mapped_column(
+        Enum(
+            AccountType,
+            name="type",
+            native_enum=False,
+            create_constraint=True,
+            values_callable=lambda types: [t.value for t in types],
+        )
+    )
+    name: Mapped[str]
+    # Categories and equity have no currency of their own and accept any.
+    currency: Mapped[str | None] = mapped_column(String(3))
+    institution: Mapped[str | None]
+    holder_id: Mapped[int | None] = mapped_column(ForeignKey("people.id"))
+    is_business: Mapped[bool] = mapped_column(default=False)
+    archived_at: Mapped[dt.datetime | None]
+
+
+class Counterparty(Base):
+    """A client, shop or anyone else on the other side of a transaction."""
+
+    __tablename__ = "counterparties"
+    __table_args__ = (UniqueConstraint("user_id", "name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    name: Mapped[str]
+
+
+class Tag(Base):
+    __tablename__ = "tags"
+    __table_args__ = (UniqueConstraint("user_id", "name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    name: Mapped[str]
+
+
+class TransactionTag(Base):
+    __tablename__ = "transaction_tags"
+
+    transaction_id: Mapped[int] = mapped_column(
+        ForeignKey("transactions.id", ondelete="CASCADE"), primary_key=True
+    )
+    tag_id: Mapped[int] = mapped_column(
+        ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+
+
+class Transaction(Base):
+    """Create and change through skarb.ledger, which keeps postings balanced."""
+
+    __tablename__ = "transactions"
+    __table_args__ = (
+        # Importing the same external record twice must fail.
+        UniqueConstraint("user_id", "source", "external_id"),
+        Index(None, "user_id", "date"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    date: Mapped[dt.date]
+    counterparty_id: Mapped[int | None] = mapped_column(ForeignKey("counterparties.id"), index=True)
+    note: Mapped[str] = mapped_column(default="")
+    source: Mapped[str] = mapped_column(default="manual")
+    external_id: Mapped[str | None]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=func.current_timestamp())
+
+    postings: Mapped[list["Posting"]] = relationship(
+        cascade="all, delete-orphan", order_by="Posting.id"
+    )
+    tags: Mapped[list[Tag]] = relationship(secondary="transaction_tags", order_by="Tag.name")
+
+
+class Posting(Base):
+    __tablename__ = "postings"
+    __table_args__ = (
+        # SQLite would otherwise store a float in an integer column.
+        CheckConstraint("typeof(amount) = 'integer'", name="amount_is_integer"),
+        CheckConstraint("typeof(base_amount) = 'integer'", name="base_amount_is_integer"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    transaction_id: Mapped[int] = mapped_column(
+        ForeignKey("transactions.id", ondelete="CASCADE"), index=True
+    )
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), index=True)
+    amount: Mapped[int]
+    currency: Mapped[str] = mapped_column(String(3))
+    # Value in UAH on the transaction date.
+    base_amount: Mapped[int]
+    # Who the spending was for.
+    person_id: Mapped[int | None] = mapped_column(ForeignKey("people.id"), index=True)

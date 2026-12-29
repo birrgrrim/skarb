@@ -38,7 +38,7 @@ Aligned with [BeanBrain](https://github.com/birrgrrim/beanbrain), a sibling proj
 
 - **Static frontend build** (`adapter-static` in SPA mode) instead of `adapter-node`: one process to run instead of two, and no need for server rendering.
 - **Generated API types** instead of hand-written ones.
-- **Own ports**, from a range reserved for personal projects (42000-42999): production 42010, development 42011 (API) and 42012 (UI).
+- **Own ports**: production 8010, next to BeanBrain on the server. Development uses 42011 (API) and 42012 (UI), away from the ports common on a work laptop.
 - **Python package named `skarb`, not `app`,** so processes are distinguishable. BeanBrain's `make prod-stop` matches `uvicorn app.main:app` by name.
 - **Deployment files in git** (no secrets), so the setup can be rebuilt from the repository.
 - **Backup before every migration**, since this is financial data.
@@ -68,10 +68,12 @@ Machine-specific notes live in `docs/local/`, which is not tracked.
 ## Core data model
 
 - `users`
-- `accounts`: `user_id`, type (asset, liability, income, expense, equity), currency. Categories are income and expense accounts.
+- `people`: household members. A person is not a login: accounts have a holder, and spending can be for someone.
+- `accounts`: `user_id`, type (asset, liability, income, expense, equity), currency, institution, holder, business flag. Categories are income and expense accounts.
 - `transactions`: `user_id`, date, payee, note, source, external id (for deduplication)
-- `postings`: transaction, account, amount, UAH amount
+- `postings`: transaction, account, amount, UAH amount, optional person the spending was for
 - `tags`, `transaction_tags`
+- `counterparties`: clients and payees; FOP income links to one
 - `fx_rates`: date, currency, NBU rate
 - `loans`: linked liability account, principal, rate, schedule terms; also covers money lent to others
 - `securities`, `trades`, `prices`
