@@ -2834,6 +2834,303 @@
         }
       }
     },
+    "/api/drafts": {
+      "get": {
+        "tags": [
+          "drafts"
+        ],
+        "summary": "List Drafts",
+        "operationId": "list_drafts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DraftRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Drafts"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/drafts/confirm": {
+      "post": {
+        "tags": [
+          "drafts"
+        ],
+        "summary": "Confirm Drafts",
+        "description": "Record several drafts as proposed: all of them or none.",
+        "operationId": "confirm_drafts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftSelection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/drafts/{draft_id}/confirm": {
+      "post": {
+        "tags": [
+          "drafts"
+        ],
+        "summary": "Confirm Draft",
+        "description": "Record a draft the way the owner edited it.",
+        "operationId": "confirm_draft",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Expense"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Income"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Transfer"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "expense": "#/components/schemas/Expense",
+                    "income": "#/components/schemas/Income",
+                    "transfer": "#/components/schemas/Transfer"
+                  }
+                },
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/drafts/{draft_id}": {
+      "delete": {
+        "tags": [
+          "drafts"
+        ],
+        "summary": "Delete Draft",
+        "operationId": "delete_draft",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/reports/summary": {
       "get": {
         "tags": [
@@ -3383,6 +3680,88 @@
         }
       }
     },
+    "/api/access-tokens/{token_id}/rights": {
+      "put": {
+        "tags": [
+          "access tokens"
+        ],
+        "summary": "Set Access Token Rights",
+        "operationId": "set_access_token_rights",
+        "parameters": [
+          {
+            "name": "token_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Token Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessTokenRights"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokenRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/access-tokens/{token_id}": {
       "delete": {
         "tags": [
@@ -3458,6 +3837,12 @@
             "maxLength": 100,
             "minLength": 1,
             "title": "Name"
+          },
+          "can_draft": {
+            "type": "boolean",
+            "title": "Can Draft",
+            "description": "May propose operations, not only read",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -3482,6 +3867,10 @@
             "format": "date",
             "title": "Created"
           },
+          "can_draft": {
+            "type": "boolean",
+            "title": "Can Draft"
+          },
           "key": {
             "type": "string",
             "title": "Key",
@@ -3493,6 +3882,7 @@
           "id",
           "name",
           "created",
+          "can_draft",
           "key"
         ],
         "title": "AccessTokenCreated"
@@ -3511,15 +3901,34 @@
             "type": "string",
             "format": "date",
             "title": "Created"
+          },
+          "can_draft": {
+            "type": "boolean",
+            "title": "Can Draft"
           }
         },
         "type": "object",
         "required": [
           "id",
           "name",
-          "created"
+          "created",
+          "can_draft"
         ],
         "title": "AccessTokenRead"
+      },
+      "AccessTokenRights": {
+        "properties": {
+          "can_draft": {
+            "type": "boolean",
+            "title": "Can Draft"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "can_draft"
+        ],
+        "title": "AccessTokenRights"
       },
       "AccountCreate": {
         "properties": {
@@ -4005,6 +4414,118 @@
         "type": "object",
         "title": "CategoryUpdate",
         "description": "Only the fields that are present are changed. A null parent means the top level."
+      },
+      "DraftRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author",
+            "description": "Name of the access key"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "counterparty_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty Id"
+          },
+          "counterparty": {
+            "type": "string",
+            "title": "Counterparty",
+            "description": "A new name, not in the directory yet"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Tag Ids"
+          },
+          "postings": {
+            "items": {
+              "$ref": "#/components/schemas/PostingRead"
+            },
+            "type": "array",
+            "title": "Postings",
+            "description": "What would be recorded"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question",
+            "description": "What the assistant is not sure about"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem",
+            "description": "Why it cannot be recorded"
+          },
+          "similar": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionRead"
+            },
+            "type": "array",
+            "title": "Similar",
+            "description": "Recorded already, possibly the same"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "author",
+          "date",
+          "counterparty_id",
+          "counterparty",
+          "note",
+          "tag_ids",
+          "postings",
+          "question",
+          "problem",
+          "similar"
+        ],
+        "title": "DraftRead"
+      },
+      "DraftSelection": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "DraftSelection"
       },
       "EntryRead": {
         "properties": {

@@ -1,18 +1,21 @@
 <script lang="ts">
 	import {
+		confirmDraft,
 		createCounterparty,
 		createTransaction,
+		deleteDraft,
 		deleteTransaction,
 		listTransactions,
 		updateTransaction,
+		type DraftRead,
 		type TransactionRead
 	} from '#lib/api/index.js';
 	import { books } from '#lib/books.svelte.js';
 	import AccountSelect from '#lib/components/AccountSelect.svelte';
 	import CategorySelect from '#lib/components/CategorySelect.svelte';
 	import Dialog from '#lib/components/Dialog.svelte';
-	import { toIsoDate } from '#lib/format.js';
-	import { t } from '#lib/i18n.svelte.js';
+	import { formatDay, toIsoDate } from '#lib/format.js';
+	import { i18n, t } from '#lib/i18n.svelte.js';
 	import { unwrap } from '#lib/request.js';
 	import {
 		CORRECTION_SOURCE,
@@ -26,11 +29,13 @@
 	} from '#lib/transaction.js';
 
 	interface Props {
-		transaction: TransactionRead | null;
+		transaction?: TransactionRead | null;
+		/** Saving a draft records it. */
+		draft?: DraftRead;
 		onclose: () => void;
 		onsaved: () => void;
 	}
-	let { transaction, onclose, onsaved }: Props = $props();
+	let { transaction = null, draft, onclose, onsaved }: Props = $props();
 
 	const LAST_ACCOUNT_KEY = 'skarb.lastAccount';
 	const CURRENCIES = ['UAH', 'USD', 'EUR', 'GBP', 'PLN', 'CHF', 'CZK', 'JPY'];
@@ -38,10 +43,11 @@
 
 	function initialForm(): FormState | null {
 		if (transaction?.source === CORRECTION_SOURCE) return null;
-		if (transaction) {
-			const summary = summarize(transaction, books.accountById, books.categoryById);
-			const name = books.counterpartyById.get(transaction.counterparty_id ?? -1)?.name ?? '';
-			return formFromTransaction(transaction, summary, name);
+		const entry = draft ?? transaction;
+		if (entry) {
+			const summary = summarize(entry, books.accountById, books.categoryById);
+			const name = books.counterpartyById.get(entry.counterparty_id ?? -1)?.name;
+			return formFromTransaction(entry, summary, name ?? draft?.counterparty ?? '');
 		}
 		const active = books.accounts.filter((a) => !a.archived);
 		const last = Number(localStorage.getItem(LAST_ACCOUNT_KEY));
@@ -62,6 +68,15 @@
 	let foreign = $derived(lineCurrency === 'UAH' ? otherCurrency : lineCurrency);
 	let hasRate = $derived(!!foreign && foreign !== 'UAH' && (!isExchange || [otherCurrency, lineCurrency].includes('UAH')));
 	let operation = $derived(form && operationFromForm(form, books.accountById, null));
+
+	const describe = (entry: TransactionRead) =>
+		[
+			formatDay(entry.date, i18n.language),
+			books.counterpartyById.get(entry.counterparty_id ?? -1)?.name,
+			entry.note
+		]
+			.filter(Boolean)
+			.join(' · ');
 
 	function changeKind(kind: Kind) {
 		if (!form || form.kind === kind) return;
@@ -133,6 +148,10 @@
 			const id = await counterpartyId(form.counterparty);
 			const body = operationFromForm(form, books.accountById, id);
 			if (!body) return;
+			if (draft) {
+				await unwrap(confirmDraft({ path: { draft_id: draft.id }, body }));
+				return;
+			}
 			await unwrap(
 				transaction
 					? updateTransaction({ path: { transaction_id: transaction.id }, body })
@@ -143,18 +162,34 @@
 	}
 
 	function remove() {
-		if (!transaction) return;
 		if (!confirming) {
 			confirming = true;
 			return;
 		}
-		const path = { transaction_id: transaction.id };
-		run(() => unwrap(deleteTransaction({ path })));
+		if (draft) {
+			const path = { draft_id: draft.id };
+			run(() => unwrap(deleteDraft({ path })));
+		} else if (transaction) {
+			const path = { transaction_id: transaction.id };
+			run(() => unwrap(deleteTransaction({ path })));
+		}
 	}
 </script>
 
-<Dialog title={t(transaction ? 'edit' : 'add')} {onclose}>
+<Dialog title={t(draft ? 'draft' : transaction ? 'edit' : 'add')} {onclose}>
 	<form onsubmit={save} class="space-y-4">
+		{#if draft?.question}<p class="rounded border border-line bg-page p-3">{draft.question}</p>{/if}
+		{#if draft?.problem}<p class="text-danger">{draft.problem}</p>{/if}
+		{#if draft?.similar.length}
+			<div>
+				<p class="label">{t('draftSimilar')}</p>
+				<ul class="card divide-y divide-line px-3 text-sm">
+					{#each draft.similar as entry (entry.id)}
+						<li class="py-2">{describe(entry)}</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
 		{#if form}
 			<div class="grid grid-cols-3 gap-1 rounded-lg border border-line p-1">
 				{#each KINDS as kind (kind)}
@@ -179,7 +214,7 @@
 							autocomplete="off"
 							placeholder="0,00"
 							aria-label={t('amount')}
-							autofocus={index === 0 && !transaction}
+							autofocus={index === 0 && !transaction && !draft}
 							bind:value={line.amount}
 						/>
 						{#if index === 0 && !isTransfer}
@@ -289,18 +324,18 @@
 					</div>
 				</fieldset>
 			{/if}
-		{:else}
+		{:else if !draft?.problem}
 			<p>{t(transaction?.source === CORRECTION_SOURCE ? 'correctionHelp' : 'readOnly')}</p>
 		{/if}
 
 		{#if problem}<p role="alert" class="text-danger">{problem}</p>{/if}
 		<div class="flex gap-2 border-t border-line pt-4">
-			{#if transaction}
+			{#if transaction || draft}
 				<button type="button" class="button text-danger!" disabled={busy} onclick={remove}>
 					{t(confirming ? 'deleteConfirm' : 'delete')}
 				</button>
 			{/if}
-			{#if form}<button class="button-primary ml-auto min-w-32" disabled={busy || !operation}>{t('save')}</button>{/if}
+			{#if form}<button class="button-primary ml-auto min-w-32" disabled={busy || !operation}>{t(draft ? 'confirm' : 'save')}</button>{/if}
 		</div>
 	</form>
 </Dialog>

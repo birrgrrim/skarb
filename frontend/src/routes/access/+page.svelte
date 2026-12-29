@@ -3,6 +3,7 @@
 		createAccessToken,
 		listAccessTokens,
 		revokeAccessToken,
+		setAccessTokenRights,
 		type AccessTokenCreated,
 		type AccessTokenRead
 	} from '#lib/api/index.js';
@@ -13,6 +14,7 @@
 	let keys = $state.raw<AccessTokenRead[]>([]);
 	let created = $state.raw<AccessTokenCreated | null>(null);
 	let name = $state('');
+	let canDraft = $state(true);
 	let problem = $state('');
 	let copied = $state(false);
 	let revoking = $state<number | null>(null);
@@ -38,11 +40,16 @@
 	function create(event: SubmitEvent) {
 		event.preventDefault();
 		attempt(async () => {
-			created = await unwrap(createAccessToken({ body: { name } }));
+			created = await unwrap(createAccessToken({ body: { name, can_draft: canDraft } }));
 			copied = false;
 			name = '';
 		});
 	}
+
+	const allowDrafts = (key: AccessTokenRead) =>
+		attempt(() =>
+			unwrap(setAccessTokenRights({ path: { token_id: key.id }, body: { can_draft: !key.can_draft } }))
+		);
 
 	function revoke(id: number) {
 		if (revoking !== id) {
@@ -73,6 +80,8 @@
 		<p>{t('accessCommand')}</p>
 		<code class="block rounded border border-line bg-page p-3 text-sm break-all">{command}</code>
 		<button type="button" class="button-primary" onclick={copy}>{copied ? t('copied') : t('copy')}</button>
+		<p class="text-sm text-muted">{t('accessOther')}</p>
+		<code class="block rounded border border-line bg-page p-3 text-sm break-all">{location.origin}/mcp<br />Authorization: Bearer {created.key}</code>
 	</section>
 {/if}
 
@@ -81,17 +90,25 @@
 		<span class="label">{t('accessName')}</span>
 		<input class="field" required maxlength="100" bind:value={name} />
 	</label>
+	<label class="flex min-h-11 items-center gap-2">
+		<input type="checkbox" class="size-5" bind:checked={canDraft} />
+		{t('accessDrafts')}
+	</label>
 	<button class="button-primary" disabled={!name.trim()}>{t('accessCreate')}</button>
 </form>
 
 {#if keys.length}
 	<ul class="card divide-y divide-line">
 		{#each keys as key (key.id)}
-			<li class="flex items-center justify-between gap-3 px-4 py-2">
+			<li class="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
 				<div>
 					<p class="font-medium">{key.name}</p>
 					<p class="text-sm text-muted">{formatDayWithYear(key.created, i18n.language)}</p>
 				</div>
+				<label class="flex min-h-11 sm:ml-auto items-center gap-2 text-sm">
+					<input type="checkbox" class="size-5" checked={key.can_draft} onchange={() => allowDrafts(key)} />
+					{t('accessDrafts')}
+				</label>
 				<button type="button" class="button text-danger" onclick={() => revoke(key.id)}>
 					{revoking === key.id ? t('accessRevokeConfirm') : t('accessRevoke')}
 				</button>

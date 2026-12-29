@@ -17,13 +17,16 @@ type Categories = ReadonlyMap<number, CategoryRead>;
 /** Written by a balance check, not by the user. */
 export const CORRECTION_SOURCE = 'balance-check';
 
+/** Anything with postings: a recorded transaction or a draft of one. */
+export type Entry = Pick<TransactionRead, 'date' | 'counterparty_id' | 'note' | 'tag_ids' | 'postings'>;
+
 export type Summary =
 	| { kind: 'expense' | 'income'; money: PostingRead; lines: PostingRead[] }
 	| { kind: 'transfer'; from: PostingRead; to: PostingRead; fee?: PostingRead }
 	| { kind: 'other'; money?: PostingRead };
 
 export function summarize(
-	transaction: TransactionRead,
+	transaction: Pick<Entry, 'postings'>,
 	accounts: Accounts,
 	categories: Categories
 ): Summary {
@@ -94,7 +97,7 @@ export function emptyForm(date: string, account: AccountRead | undefined): FormS
 
 /** Null when the transaction has a shape the form cannot represent. */
 export function formFromTransaction(
-	transaction: TransactionRead,
+	transaction: Entry,
 	summary: Summary,
 	counterparty: string
 ): FormState | null {

@@ -39,7 +39,19 @@ class TransactionPage(BaseModel):
     earned_uah: Decimal
 
 
-def _read(transaction: Transaction) -> TransactionRead:
+def read_posting(
+    account_id: int, amount: Money, base_amount: int, person_id: int | None
+) -> PostingRead:
+    return PostingRead(
+        account_id=account_id,
+        amount=amount.to_decimal(),
+        currency=amount.currency,
+        amount_uah=Money(base_amount, BASE_CURRENCY).to_decimal(),
+        person_id=person_id,
+    )
+
+
+def read_transaction(transaction: Transaction) -> TransactionRead:
     return TransactionRead(
         id=transaction.id,
         date=transaction.date,
@@ -48,12 +60,11 @@ def _read(transaction: Transaction) -> TransactionRead:
         tag_ids=[tag.id for tag in transaction.tags],
         source=transaction.source,
         postings=[
-            PostingRead(
-                account_id=posting.account_id,
-                amount=Money(posting.amount, posting.currency).to_decimal(),
-                currency=posting.currency,
-                amount_uah=Money(posting.base_amount, BASE_CURRENCY).to_decimal(),
-                person_id=posting.person_id,
+            read_posting(
+                posting.account_id,
+                Money(posting.amount, posting.currency),
+                posting.base_amount,
+                posting.person_id,
             )
             for posting in transaction.postings
         ],
@@ -89,7 +100,7 @@ def list_transactions(
     )
     page = search.find_transactions(session, user_id, filters, limit=limit, offset=offset)
     return TransactionPage(
-        items=[_read(row) for row in page.items],
+        items=[read_transaction(row) for row in page.items],
         total=page.total,
         spent_uah=Money(page.spent, BASE_CURRENCY).to_decimal(),
         earned_uah=Money(page.earned, BASE_CURRENCY).to_decimal(),
@@ -98,19 +109,19 @@ def list_transactions(
 
 @router.get("/{transaction_id}")
 def get_transaction(session: SessionDep, user_id: UserId, transaction_id: int) -> TransactionRead:
-    return _read(ledger.get_transaction(session, user_id, transaction_id))
+    return read_transaction(ledger.get_transaction(session, user_id, transaction_id))
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_transaction(session: SessionDep, user_id: UserId, body: Operation) -> TransactionRead:
-    return _read(entries.record(session, user_id, body))
+    return read_transaction(entries.record(session, user_id, body))
 
 
 @router.put("/{transaction_id}")
 def update_transaction(
     session: SessionDep, user_id: UserId, transaction_id: int, body: Operation
 ) -> TransactionRead:
-    return _read(entries.change(session, user_id, transaction_id, body))
+    return read_transaction(entries.change(session, user_id, transaction_id, body))
 
 
 @router.delete("/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT)

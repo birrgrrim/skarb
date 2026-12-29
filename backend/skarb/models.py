@@ -77,7 +77,7 @@ class LoginSession(Base):
 
 
 class AccessToken(Base):
-    """A key for a program that reads the books through MCP. Holds only its hash."""
+    """A key for a program that uses the books through MCP. Holds only its hash."""
 
     __tablename__ = "access_tokens"
 
@@ -85,6 +85,8 @@ class AccessToken(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     name: Mapped[str]
     token_hash: Mapped[str] = mapped_column(unique=True)
+    # Without it the key only reads.
+    can_draft: Mapped[bool] = mapped_column(default=False, server_default=false())
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.current_timestamp())
 
 
@@ -166,6 +168,26 @@ class TransactionTag(Base):
     tag_id: Mapped[int] = mapped_column(
         ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True, index=True
     )
+
+
+class Draft(Base):
+    """An operation proposed by an assistant, waiting for the owner. See skarb.drafts."""
+
+    __tablename__ = "drafts"
+    __table_args__ = (UniqueConstraint("user_id", "external_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    # Name of the access key.
+    author: Mapped[str]
+    # JSON of skarb.operations.Operation.
+    operation: Mapped[str]
+    date: Mapped[dt.date]
+    # A name that is not in the directory yet. It is added there on confirmation.
+    counterparty: Mapped[str] = mapped_column(default="")
+    external_id: Mapped[str | None]
+    question: Mapped[str] = mapped_column(default="")
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=func.current_timestamp())
 
 
 class Transaction(Base):

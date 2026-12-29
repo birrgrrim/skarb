@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ArchiveAccountData, ArchiveAccountErrors, ArchiveAccountResponses, ArchiveCategoryData, ArchiveCategoryErrors, ArchiveCategoryResponses, CreateAccessTokenData, CreateAccessTokenErrors, CreateAccessTokenResponses, CreateAccountData, CreateAccountErrors, CreateAccountResponses, CreateCategoryData, CreateCategoryErrors, CreateCategoryResponses, CreateCounterpartyData, CreateCounterpartyErrors, CreateCounterpartyResponses, CreateDefaultCategoriesData, CreateDefaultCategoriesErrors, CreateDefaultCategoriesResponses, CreatePersonData, CreatePersonErrors, CreatePersonResponses, CreateTagData, CreateTagErrors, CreateTagResponses, CreateTransactionData, CreateTransactionErrors, CreateTransactionResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteBalanceCheckData, DeleteBalanceCheckErrors, DeleteBalanceCheckResponses, DeleteCounterpartyData, DeleteCounterpartyErrors, DeleteCounterpartyResponses, DeletePersonData, DeletePersonErrors, DeletePersonResponses, DeleteTagData, DeleteTagErrors, DeleteTagResponses, DeleteTransactionData, DeleteTransactionErrors, DeleteTransactionResponses, GetBackupsData, GetBackupsErrors, GetBackupsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetMonthsData, GetMonthsErrors, GetMonthsResponses, GetSummaryData, GetSummaryErrors, GetSummaryResponses, GetTaxesData, GetTaxesErrors, GetTaxesResponses, GetTransactionData, GetTransactionErrors, GetTransactionResponses, ListAccessTokensData, ListAccessTokensErrors, ListAccessTokensResponses, ListAccountsData, ListAccountsErrors, ListAccountsResponses, ListBalanceChecksData, ListBalanceChecksErrors, ListBalanceChecksResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListCounterpartiesData, ListCounterpartiesErrors, ListCounterpartiesResponses, ListPeopleData, ListPeopleErrors, ListPeopleResponses, ListTagsData, ListTagsErrors, ListTagsResponses, ListTransactionsData, ListTransactionsErrors, ListTransactionsResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MergeCategoryData, MergeCategoryErrors, MergeCategoryResponses, RenameCounterpartyData, RenameCounterpartyErrors, RenameCounterpartyResponses, RenamePersonData, RenamePersonErrors, RenamePersonResponses, RenameTagData, RenameTagErrors, RenameTagResponses, RestoreAccountData, RestoreAccountErrors, RestoreAccountResponses, RestoreCategoryData, RestoreCategoryErrors, RestoreCategoryResponses, RevokeAccessTokenData, RevokeAccessTokenErrors, RevokeAccessTokenResponses, SetBalanceData, SetBalanceErrors, SetBalanceResponses, SetTagReimbursedData, SetTagReimbursedErrors, SetTagReimbursedResponses, SettleTaxesData, SettleTaxesErrors, SettleTaxesResponses, UpdateAccountData, UpdateAccountErrors, UpdateAccountResponses, UpdateCategoryData, UpdateCategoryErrors, UpdateCategoryResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
+import type { ArchiveAccountData, ArchiveAccountErrors, ArchiveAccountResponses, ArchiveCategoryData, ArchiveCategoryErrors, ArchiveCategoryResponses, ConfirmDraftData, ConfirmDraftErrors, ConfirmDraftResponses, ConfirmDraftsData, ConfirmDraftsErrors, ConfirmDraftsResponses, CreateAccessTokenData, CreateAccessTokenErrors, CreateAccessTokenResponses, CreateAccountData, CreateAccountErrors, CreateAccountResponses, CreateCategoryData, CreateCategoryErrors, CreateCategoryResponses, CreateCounterpartyData, CreateCounterpartyErrors, CreateCounterpartyResponses, CreateDefaultCategoriesData, CreateDefaultCategoriesErrors, CreateDefaultCategoriesResponses, CreatePersonData, CreatePersonErrors, CreatePersonResponses, CreateTagData, CreateTagErrors, CreateTagResponses, CreateTransactionData, CreateTransactionErrors, CreateTransactionResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteBalanceCheckData, DeleteBalanceCheckErrors, DeleteBalanceCheckResponses, DeleteCounterpartyData, DeleteCounterpartyErrors, DeleteCounterpartyResponses, DeleteDraftData, DeleteDraftErrors, DeleteDraftResponses, DeletePersonData, DeletePersonErrors, DeletePersonResponses, DeleteTagData, DeleteTagErrors, DeleteTagResponses, DeleteTransactionData, DeleteTransactionErrors, DeleteTransactionResponses, GetBackupsData, GetBackupsErrors, GetBackupsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetMonthsData, GetMonthsErrors, GetMonthsResponses, GetSummaryData, GetSummaryErrors, GetSummaryResponses, GetTaxesData, GetTaxesErrors, GetTaxesResponses, GetTransactionData, GetTransactionErrors, GetTransactionResponses, ListAccessTokensData, ListAccessTokensErrors, ListAccessTokensResponses, ListAccountsData, ListAccountsErrors, ListAccountsResponses, ListBalanceChecksData, ListBalanceChecksErrors, ListBalanceChecksResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListCounterpartiesData, ListCounterpartiesErrors, ListCounterpartiesResponses, ListDraftsData, ListDraftsErrors, ListDraftsResponses, ListPeopleData, ListPeopleErrors, ListPeopleResponses, ListTagsData, ListTagsErrors, ListTagsResponses, ListTransactionsData, ListTransactionsErrors, ListTransactionsResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MergeCategoryData, MergeCategoryErrors, MergeCategoryResponses, RenameCounterpartyData, RenameCounterpartyErrors, RenameCounterpartyResponses, RenamePersonData, RenamePersonErrors, RenamePersonResponses, RenameTagData, RenameTagErrors, RenameTagResponses, RestoreAccountData, RestoreAccountErrors, RestoreAccountResponses, RestoreCategoryData, RestoreCategoryErrors, RestoreCategoryResponses, RevokeAccessTokenData, RevokeAccessTokenErrors, RevokeAccessTokenResponses, SetAccessTokenRightsData, SetAccessTokenRightsErrors, SetAccessTokenRightsResponses, SetBalanceData, SetBalanceErrors, SetBalanceResponses, SetTagReimbursedData, SetTagReimbursedErrors, SetTagReimbursedResponses, SettleTaxesData, SettleTaxesErrors, SettleTaxesResponses, UpdateAccountData, UpdateAccountErrors, UpdateAccountResponses, UpdateCategoryData, UpdateCategoryErrors, UpdateCategoryResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -325,6 +325,44 @@ export const updateTransaction = <ThrowOnError extends boolean = false>(options:
 });
 
 /**
+ * List Drafts
+ */
+export const listDrafts = <ThrowOnError extends boolean = false>(options?: Options<ListDraftsData, ThrowOnError>): RequestResult<ListDraftsResponses, ListDraftsErrors, ThrowOnError> => (options?.client ?? client).get<ListDraftsResponses, ListDraftsErrors, ThrowOnError>({ url: '/api/drafts', ...options });
+
+/**
+ * Confirm Drafts
+ *
+ * Record several drafts as proposed: all of them or none.
+ */
+export const confirmDrafts = <ThrowOnError extends boolean = false>(options: Options<ConfirmDraftsData, ThrowOnError>): RequestResult<ConfirmDraftsResponses, ConfirmDraftsErrors, ThrowOnError> => (options.client ?? client).post<ConfirmDraftsResponses, ConfirmDraftsErrors, ThrowOnError>({
+    url: '/api/drafts/confirm',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Confirm Draft
+ *
+ * Record a draft the way the owner edited it.
+ */
+export const confirmDraft = <ThrowOnError extends boolean = false>(options: Options<ConfirmDraftData, ThrowOnError>): RequestResult<ConfirmDraftResponses, ConfirmDraftErrors, ThrowOnError> => (options.client ?? client).post<ConfirmDraftResponses, ConfirmDraftErrors, ThrowOnError>({
+    url: '/api/drafts/{draft_id}/confirm',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Draft
+ */
+export const deleteDraft = <ThrowOnError extends boolean = false>(options: Options<DeleteDraftData, ThrowOnError>): RequestResult<DeleteDraftResponses, DeleteDraftErrors, ThrowOnError> => (options.client ?? client).delete<DeleteDraftResponses, DeleteDraftErrors, ThrowOnError>({ url: '/api/drafts/{draft_id}', ...options });
+
+/**
  * Get Summary
  */
 export const getSummary = <ThrowOnError extends boolean = false>(options: Options<GetSummaryData, ThrowOnError>): RequestResult<GetSummaryResponses, GetSummaryErrors, ThrowOnError> => (options.client ?? client).get<GetSummaryResponses, GetSummaryErrors, ThrowOnError>({ url: '/api/reports/summary', ...options });
@@ -366,6 +404,18 @@ export const listAccessTokens = <ThrowOnError extends boolean = false>(options?:
  */
 export const createAccessToken = <ThrowOnError extends boolean = false>(options: Options<CreateAccessTokenData, ThrowOnError>): RequestResult<CreateAccessTokenResponses, CreateAccessTokenErrors, ThrowOnError> => (options.client ?? client).post<CreateAccessTokenResponses, CreateAccessTokenErrors, ThrowOnError>({
     url: '/api/access-tokens',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Set Access Token Rights
+ */
+export const setAccessTokenRights = <ThrowOnError extends boolean = false>(options: Options<SetAccessTokenRightsData, ThrowOnError>): RequestResult<SetAccessTokenRightsResponses, SetAccessTokenRightsErrors, ThrowOnError> => (options.client ?? client).put<SetAccessTokenRightsResponses, SetAccessTokenRightsErrors, ThrowOnError>({
+    url: '/api/access-tokens/{token_id}/rights',
     ...options,
     headers: {
         'Content-Type': 'application/json',
