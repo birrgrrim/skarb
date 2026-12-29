@@ -23,13 +23,18 @@
 
 	const today = toIsoDate(new Date());
 	let date = $state(today);
-	let input = $state('');
 	let categoryId = $state<number | null>(null);
 	let busy = $state(false);
 	let problem = $state('');
 	let checks = $state.raw<BalanceCheckRead[]>([]);
 
 	let isDebt = $derived(account.type === 'liability');
+	// Most checks only confirm what is recorded. That is known for today, not for a past day.
+	let recorded = $derived(
+		date === today ? (isDebt ? negate(account.balance) : account.balance).replace('.', ',') : ''
+	);
+	let typed = $state<string | null>(null);
+	let input = $derived(typed ?? recorded);
 	let path = $derived({ account_id: account.id });
 	// People type a debt as a positive number. It is stored as a negative balance.
 	let balance = $derived.by(() => {
@@ -88,7 +93,8 @@
 				autocomplete="off"
 				placeholder="0,00"
 				autofocus
-				bind:value={input}
+				onfocus={(event) => event.currentTarget.select()}
+				bind:value={() => input, (value) => (typed = value)}
 			/>
 		</label>
 		<p class="text-sm text-muted">{t('byRecords')}: {show(account.balance)}</p>
