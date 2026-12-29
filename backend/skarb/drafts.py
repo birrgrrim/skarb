@@ -31,6 +31,8 @@ class Proposal:
     counterparty: str = ""
     external_id: str = ""
     question: str = ""
+    # A recorded transaction to replace.
+    transaction_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -40,11 +42,17 @@ class DraftView:
     data: TransactionData | None
     problem: str | None
     similar: list[Transaction]
+    # What is recorded now, if the draft would replace it.
+    current: Transaction | None = None
 
 
 def propose(session: Session, user_id: int, author: str, proposal: Proposal) -> Draft | None:
     """Returns None if a record with this external ID is already recorded or proposed."""
     operation = proposal.operation
+    if proposal.transaction_id is not None:
+        if proposal.external_id:
+            raise DomainError("A recorded transaction keeps its external ID")
+        operation = _keep_unmentioned(session, user_id, proposal.transaction_id, operation)
     # The same ID may mean different things in different banks.
     external_id = (
         f"{_account_id(operation)}:{proposal.external_id}" if proposal.external_id else None
@@ -65,6 +73,7 @@ def propose(session: Session, user_id: int, author: str, proposal: Proposal) -> 
     draft = Draft(
         user_id=user_id,
         author=author,
+        transaction_id=proposal.transaction_id,
         operation=_operation.dump_json(operation).decode(),
         date=operation.date,
         counterparty=name,
@@ -82,11 +91,13 @@ def list_drafts(session: Session, user_id: int) -> list[DraftView]:
 
 
 def view(session: Session, draft: Draft) -> DraftView:
+    current = session.get(Transaction, draft.transaction_id) if draft.transaction_id else None
     try:
         data = _check(session, draft.user_id, _stored_operation(draft))
     except DomainError as error:
-        return DraftView(draft, None, str(error), [])
-    return DraftView(draft, data, None, _find_similar(session, draft.user_id, data))
+        return DraftView(draft, None, str(error), [], current)
+    similar = [] if current else _find_similar(session, draft.user_id, data)
+    return DraftView(draft, data, None, similar, current)
 
 
 def confirm(
@@ -102,9 +113,12 @@ def confirm(
                 session, Counterparty, user_id, draft.counterparty
             )
             operation = operation.model_copy(update={"counterparty_id": shop.id})
-    transaction = entries.record(
-        session, user_id, operation, source=SOURCE, external_id=draft.external_id
-    )
+    if draft.transaction_id is not None:
+        transaction = entries.change(session, user_id, draft.transaction_id, operation)
+    else:
+        transaction = entries.record(
+            session, user_id, operation, source=SOURCE, external_id=draft.external_id
+        )
     session.delete(draft)
     session.flush()
     return transaction
@@ -124,6 +138,23 @@ def confirm_all(session: Session, user_id: int, draft_ids: Sequence[int]) -> Non
 def delete(session: Session, user_id: int, draft_id: int) -> None:
     session.delete(_get(session, user_id, draft_id))
     session.flush()
+
+
+def _keep_unmentioned(
+    session: Session, user_id: int, transaction_id: int, operation: Operation
+) -> Operation:
+    """A correction of the amount must not silently drop the shop, the note or the tags."""
+    transaction = entries.get_changeable(session, user_id, transaction_id)
+    pending = select(Draft.id).where(Draft.transaction_id == transaction_id)
+    if (draft_id := session.scalar(pending)) is not None:
+        raise DomainError(f"Draft {draft_id} already changes this transaction. Withdraw it first")
+    recorded = {
+        "counterparty_id": transaction.counterparty_id,
+        "note": transaction.note,
+        "tag_ids": [tag.id for tag in transaction.tags],
+    }
+    missing = {k: v for k, v in recorded.items() if k not in operation.model_fields_set}
+    return operation.model_copy(update=missing)
 
 
 def _get(session: Session, user_id: int, draft_id: int) -> Draft:

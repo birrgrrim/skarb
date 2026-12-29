@@ -475,6 +475,10 @@ export type DraftRead = {
      */
     problem: string | null;
     /**
+     * What is recorded now, if this is a correction
+     */
+    replaces: TransactionRead | null;
+    /**
      * Similar
      *
      * Recorded already, possibly the same
@@ -581,6 +585,23 @@ export type Expense = {
 };
 
 /**
+ * Fee
+ */
+export type Fee = {
+    /**
+     * Category Id
+     */
+    category_id: number;
+    amount: Amount;
+    /**
+     * Person Id
+     *
+     * Who it was for
+     */
+    person_id?: number | null;
+};
+
+/**
  * HTTPValidationError
  */
 export type HttpValidationError = {
@@ -664,7 +685,10 @@ export type Line = {
      * Category Id
      */
     category_id: number;
-    amount: Amount;
+    /**
+     * Negative for a part that was deducted. The total must be positive
+     */
+    amount: SignedAmount;
     /**
      * Person Id
      *
@@ -784,6 +808,8 @@ export type ReportSummary = {
      */
     people: Array<PersonTotal>;
 };
+
+export type SignedAmount = number | string;
 
 /**
  * TaxDue
@@ -1056,7 +1082,7 @@ export type Transfer = {
     /**
      * Charged on top, in the source currency
      */
-    fee?: Line | null;
+    fee?: Fee | null;
 };
 
 /**

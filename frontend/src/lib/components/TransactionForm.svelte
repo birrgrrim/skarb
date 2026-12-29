@@ -179,6 +179,7 @@
 <Dialog title={t(draft ? 'draft' : transaction ? 'edit' : 'add')} {onclose}>
 	<form onsubmit={save} class="space-y-4">
 		{#if draft?.question}<p class="rounded border border-line bg-page p-3">{draft.question}</p>{/if}
+		{#if draft?.replaces}<p class="text-sm text-muted">{t('draftReplaces')}</p>{/if}
 		{#if draft?.problem}<p class="text-danger">{draft.problem}</p>{/if}
 		{#if draft?.similar.length}
 			<div>
@@ -210,7 +211,7 @@
 						<!-- svelte-ignore a11y_autofocus -->
 						<input
 							class="field text-2xl! font-semibold tabular-nums"
-							inputmode="decimal"
+							inputmode={form.lines.length > 1 ? 'text' : 'decimal'}
 							autocomplete="off"
 							placeholder="0,00"
 							aria-label={t('amount')}
@@ -241,6 +242,7 @@
 			{/each}
 			{#if !isTransfer}
 				<button type="button" class="link text-sm" onclick={() => form?.lines.push(emptyLine())}>+ {t('addLine')}</button>
+				{#if form.lines.length > 1}<p class="text-sm text-muted">{t('deductedHint')}</p>{/if}
 			{/if}
 
 			<div class="grid gap-3 sm:grid-cols-2">

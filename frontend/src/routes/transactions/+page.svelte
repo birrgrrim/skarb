@@ -9,12 +9,12 @@
 	import TransactionForm from '#lib/components/TransactionForm.svelte';
 	import TransactionRow from '#lib/components/TransactionRow.svelte';
 	import { view } from '#lib/currency.svelte.js';
-	import { formatDay, formatDayWithYear, formatMoney, toIsoDate } from '#lib/format.js';
+	import { formatMoney, formatShortDay, toIsoDate } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
 	import { parsePeriod, periodOf, periodRange } from '#lib/period.js';
 	import { unwrap } from '#lib/request.js';
 
-	const PAGE_SIZE = 100;
+	const PAGE_SIZE = 200;
 	const ALL = 'all';
 
 	// Filters live in the address, so they survive a reload and the back button.
@@ -73,7 +73,7 @@
 		load();
 	});
 
-	let days = $derived(Object.entries(Object.groupBy(result?.items ?? [], (item) => item.date)));
+	const startsDay = (index: number) => result?.items[index].date !== result?.items[index - 1]?.date;
 
 	let searchTimer: ReturnType<typeof setTimeout>;
 	function search(event: Event & { currentTarget: HTMLInputElement }) {
@@ -119,38 +119,42 @@
 {:else if !result}
 	<p class="text-muted">{t('loading')}</p>
 {:else}
-	<dl class="card mb-6 flex flex-wrap gap-x-10 gap-y-2 p-4 tabular-nums">
-		<div>
+	<dl class="card mb-3 flex flex-wrap items-baseline gap-x-6 gap-y-1 px-3 py-2 tabular-nums">
+		<div class="flex items-baseline gap-2">
 			<dt class="text-sm text-muted">{t('spent')}</dt>
-			<dd class="text-xl font-semibold">{formatMoney(result.spent, result.currency, i18n.language, { whole: true })}</dd>
+			<dd class="font-semibold">{formatMoney(result.spent, result.currency, i18n.language, { whole: true })}</dd>
 		</div>
-		<div>
+		<div class="flex items-baseline gap-2">
 			<dt class="text-sm text-muted">{t('earned')}</dt>
-			<dd class="text-xl font-semibold text-income">{formatMoney(result.earned, result.currency, i18n.language, { whole: true })}</dd>
+			<dd class="font-semibold text-income">{formatMoney(result.earned, result.currency, i18n.language, { whole: true })}</dd>
 		</div>
-		<div>
+		<div class="flex items-baseline gap-2">
 			<dt class="text-sm text-muted">{t('count')}</dt>
-			<dd class="text-xl font-semibold">{result.total}</dd>
+			<dd class="font-semibold">{result.total}</dd>
 		</div>
 		{#if filtered}
-			<button type="button" class="link ml-auto min-h-11" onclick={() => setFilters({ q: null, account: null, category: null, person: null, own: null })}>{t('clearFilters')}</button>
+			<button type="button" class="link ml-auto text-sm" onclick={() => setFilters({ q: null, account: null, category: null, person: null, own: null })}>{t('clearFilters')}</button>
 		{/if}
 	</dl>
 
-	{#each days as [date, items] (date)}
-		<section class="mb-5">
-			<h2 class="mb-2 text-sm font-medium text-muted">
-				{month === ALL ? formatDayWithYear(date, i18n.language) : formatDay(date, i18n.language)}
-			</h2>
-			<div class="card divide-y divide-line overflow-hidden">
-				{#each items ?? [] as transaction (transaction.id)}
-					<TransactionRow {transaction} onclick={() => (editing = transaction)} />
-				{/each}
+	{#if result.items.length}
+		<div class="card mb-5 overflow-hidden">
+			<div class="flex gap-3 border-b border-line px-3 py-1.5 text-xs text-muted max-sm:hidden" aria-hidden="true">
+				<span class="w-16">{t('date')}</span>
+				<span class="w-44">{t('category')}</span>
+				<span class="flex-1">{t('details')}</span>
+				<span class="w-40">{t('account')}</span>
+				<span class="w-28 text-right">{t('amount')}</span>
 			</div>
-		</section>
+			{#each result.items as transaction, index (transaction.id)}
+				<div class={index && startsDay(index) ? 'border-t border-line' : ''}>
+					<TransactionRow day={startsDay(index) ? formatShortDay(transaction.date, i18n.language) : ''} {transaction} onclick={() => (editing = transaction)} />
+				</div>
+			{/each}
+		</div>
 	{:else}
 		<p class="py-10 text-center text-muted">{t('nothingFound')}</p>
-	{/each}
+	{/if}
 	{#if result.items.length < result.total}
 		<button type="button" class="button w-full" onclick={() => load(result?.items.length)}>{t('showMore')}</button>
 	{/if}

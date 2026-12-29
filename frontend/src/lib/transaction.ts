@@ -7,7 +7,7 @@ import type {
 	PostingRead,
 	TransactionRead
 } from '#lib/api/index.js';
-import { absolute, isNegative, parseAmount } from '#lib/format.js';
+import { absolute, isNegative, negate, parseAmount, parseBalance } from '#lib/format.js';
 
 export type Operation = CreateTransactionData['body'];
 export type Kind = Operation['kind'];
@@ -133,7 +133,8 @@ export function formFromTransaction(
 		currency: lines[0].currency,
 		lines: lines.map((line) => ({
 			categoryId: line.account_id,
-			amount: absolute(line.amount),
+			// One part can be deducted from the others.
+			amount: summary.kind === 'income' ? negate(line.amount) : line.amount,
 			personId: line.person_id
 		})),
 		otherAmount: sameCurrency ? '' : absolute(money.amount),
@@ -202,8 +203,8 @@ export function operationFromForm(
 
 	const lines = [];
 	for (const line of form.lines) {
-		const amount = parseAmount(line.amount);
-		if (line.categoryId === null || !amount) return null;
+		const amount = parseBalance(line.amount);
+		if (line.categoryId === null || !amount || amount === '0') return null;
 		lines.push({ category_id: line.categoryId, amount, person_id: line.personId });
 	}
 	const exchange = form.currency !== account.currency;

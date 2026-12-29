@@ -52,6 +52,13 @@ function roundTrip(...postings: PostingRead[]) {
 }
 
 describe('saving an unchanged transaction', () => {
+	it('keeps a deducted part', () => {
+		const expense = roundTrip(posting(1, '-90.00'), posting(10, '120.00'), posting(11, '-30.00'));
+		expect(expense).toMatchObject({ lines: [{ amount: '120.00' }, { amount: '-30.00' }] });
+		const income = roundTrip(posting(1, '90.00'), posting(12, '-120.00'), posting(12, '30.00'));
+		expect(income).toMatchObject({ lines: [{ amount: '120.00' }, { amount: '-30.00' }] });
+	});
+
 	it('keeps a split expense', () => {
 		const result = roundTrip(posting(1, '-30.50'), posting(10, '20.50'), posting(11, '10.00'));
 		expect(result).toMatchObject({

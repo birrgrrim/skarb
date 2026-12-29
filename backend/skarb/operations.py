@@ -20,6 +20,7 @@ from skarb.money import BASE_CURRENCY, Money, allocate
 from skarb.rates import to_base
 
 type Amount = Annotated[Decimal, Field(gt=0, max_digits=18)]
+type SignedAmount = Annotated[Decimal, Field(max_digits=18)]
 type Rate = Annotated[Decimal, Field(gt=0, max_digits=18)]
 
 
@@ -27,9 +28,17 @@ class Command(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class Line(Command):
+class Fee(Command):
     category_id: int
     amount: Amount
+    person_id: int | None = Field(None, description="Who it was for")
+
+
+class Line(Command):
+    category_id: int
+    amount: SignedAmount = Field(
+        description="Negative for a part that was deducted. The total must be positive"
+    )
     person_id: int | None = Field(None, description="Who it was for")
 
 
@@ -72,7 +81,7 @@ class Transfer(OperationBase):
     received_amount: Amount | None = Field(
         None, description="What arrives, in the target currency, if it is different"
     )
-    fee: Line | None = Field(None, description="Charged on top, in the source currency")
+    fee: Fee | None = Field(None, description="Charged on top, in the source currency")
 
 
 type Operation = Annotated[Expense | Income | Transfer, Field(discriminator="kind")]
@@ -102,6 +111,8 @@ def _categorized_postings(
         _check_category(session, user_id, line.category_id, kind)
     amounts = [_money(line.amount, currency) for line in operation.lines]
     total = Money(sum(amount.minor for amount in amounts), currency)
+    if total.minor <= 0:
+        raise DomainError("The total must be positive")
 
     if currency == account_currency:
         if operation.account_amount is not None:

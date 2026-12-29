@@ -234,10 +234,12 @@ def test_invalid_operations_explain_the_problem(
     assert message in setup.post({"lines": lines, **make_body(setup)}, 400)["detail"]
 
 
-@pytest.mark.parametrize("amount", ["0", "-5", "abc"])
-def test_malformed_amounts_are_rejected(setup: Setup, amount: str) -> None:
-    lines = [{"category_id": setup.food, "amount": amount}]
-    setup.post({"kind": "expense", "account_id": setup.uah, "lines": lines}, 422)
+@pytest.mark.parametrize(
+    ("amounts", "status"), [(["abc"], 422), (["0"], 400), (["-5"], 400), (["5", "-5"], 400)]
+)
+def test_wrong_amounts_are_rejected(setup: Setup, amounts: list[str], status: int) -> None:
+    lines = [{"category_id": setup.food, "amount": amount} for amount in amounts]
+    setup.post({"kind": "expense", "account_id": setup.uah, "lines": lines}, status)
 
 
 def test_missing_rate_is_explained(setup: Setup) -> None:
