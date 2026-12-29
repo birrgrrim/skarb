@@ -44,3 +44,5 @@ def get_user_id(
 
 
 UserId = Annotated[int, Depends(get_user_id)]
+
+REIMBURSED = "Include expenses that someone else pays back"

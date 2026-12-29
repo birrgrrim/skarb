@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, Field
 
 from skarb import entries, ledger, search
-from skarb.api.deps import ERROR_RESPONSES, SessionDep, UserId
+from skarb.api.deps import ERROR_RESPONSES, REIMBURSED, SessionDep, UserId
 from skarb.models import Transaction
 from skarb.money import BASE_CURRENCY, Money
 from skarb.operations import Operation
@@ -71,6 +71,7 @@ def list_transactions(
     person_id: int | None = None,
     counterparty_id: int | None = None,
     tag_id: int | None = None,
+    reimbursed: Annotated[bool, Query(description=REIMBURSED)] = True,
     text: Annotated[str, Query(description="Words from the note or counterparty")] = "",
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
@@ -83,6 +84,7 @@ def list_transactions(
         person_id=person_id,
         counterparty_id=counterparty_id,
         tag_id=tag_id,
+        reimbursed=reimbursed,
         text=text,
     )
     page = search.find_transactions(session, user_id, filters, limit=limit, offset=offset)

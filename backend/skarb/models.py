@@ -17,6 +17,7 @@ from sqlalchemy import (
     String,
     TypeDecorator,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -140,6 +141,8 @@ class Tag(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     name: Mapped[str]
+    # Someone else pays these expenses back, so they can be left out of reports.
+    is_reimbursed: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class TransactionTag(Base):

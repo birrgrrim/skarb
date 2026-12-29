@@ -32,6 +32,11 @@
 	let current = $state.raw<ReportSummary | null>(null);
 	let previous = $state.raw<ReportSummary | null>(null);
 	let months = $state.raw<MonthTotal[]>([]);
+	const REIMBURSED_KEY = 'skarb.showReimbursed';
+	// Without such a tag there is nothing to hide, and no switch to show.
+	let canHide = $derived(books.tags.some((tag) => tag.is_reimbursed));
+	let showReimbursed = $state(localStorage.getItem(REIMBURSED_KEY) === 'yes');
+	let reimbursed = $derived(!canHide || showReimbursed);
 	let trendCategory = $state<number | null>(null);
 	let problem = $state('');
 	let latestRequest = 0;
@@ -39,12 +44,12 @@
 	async function load() {
 		const request = ++latestRequest;
 		const summary = (dates: { from: string; to: string }) =>
-			unwrap(getSummary({ query: { date_from: dates.from, date_to: dates.to } }));
+			unwrap(getSummary({ query: { date_from: dates.from, date_to: dates.to, reimbursed } }));
 		try {
 			const [now, then, trend] = await Promise.all([
 				summary(range),
 				summary(before),
-				unwrap(getMonths({ query: { last: range.to, category_id: trendCategory } }))
+				unwrap(getMonths({ query: { last: range.to, category_id: trendCategory, reimbursed } }))
 			]);
 			if (request !== latestRequest) return;
 			current = now;
@@ -66,7 +71,7 @@
 	let left = $derived(current ? addMoney(current.earned_uah, negate(current.spent_uah)) : '0.00');
 	let change = $derived(current && previous ? addMoney(current.spent_uah, negate(previous.spent_uah)) : '0.00');
 	const name = (id: number) => books.categoryById.get(id)?.name ?? '';
-	const listLink = (filter: string) => `/transactions?month=${period}&${filter}`;
+	const listLink = (filter: string) => `/transactions?month=${period}&${filter}${reimbursed ? '' : '&own=1'}`;
 </script>
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -84,6 +89,17 @@
 		{/each}
 	</div>
 </div>
+
+{#if canHide}
+	<label class="mb-4 flex min-h-9 w-fit cursor-pointer items-center gap-2 text-sm">
+		<input
+			class="size-4 accent-accent"
+			type="checkbox"
+			bind:checked={() => !showReimbursed, (hide) => { showReimbursed = !hide; localStorage.setItem(REIMBURSED_KEY, hide ? 'no' : 'yes'); }}
+		/>
+		{t('withoutReimbursed')}
+	</label>
+{/if}
 
 {#if problem}
 	<p role="alert" class="mb-4 text-danger">{problem}</p>

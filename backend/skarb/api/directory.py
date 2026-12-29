@@ -1,7 +1,7 @@
 """The same four endpoints for each simple named list."""
 
 from fastapi import APIRouter, status
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from skarb import directory
 from skarb.api.deps import ERROR_RESPONSES, SessionDep, UserId
@@ -19,6 +19,15 @@ class EntryRead(BaseModel):
 
     id: int
     name: str
+    is_reimbursed: bool = Field(
+        False, description="Only for tags: someone else pays these expenses back"
+    )
+
+
+class Reimbursed(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_reimbursed: bool
 
 
 def _router[T: (Person, Counterparty, Tag)](
@@ -52,3 +61,11 @@ def _router[T: (Person, Counterparty, Tag)](
 people_router = _router(Person, "person", "people")
 counterparties_router = _router(Counterparty, "counterparty", "counterparties")
 tags_router = _router(Tag, "tag", "tags")
+
+
+@tags_router.put("/{entry_id}/reimbursed")
+def set_tag_reimbursed(
+    session: SessionDep, user_id: UserId, entry_id: int, body: Reimbursed
+) -> EntryRead:
+    tag = directory.set_reimbursed(session, user_id, entry_id, body.is_reimbursed)
+    return EntryRead.model_validate(tag)

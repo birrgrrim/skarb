@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
 from skarb import reports
-from skarb.api.deps import ERROR_RESPONSES, SessionDep, UserId
+from skarb.api.deps import ERROR_RESPONSES, REIMBURSED, SessionDep, UserId
 from skarb.money import BASE_CURRENCY, Money
 
 router = APIRouter(prefix="/reports", tags=["reports"], responses=ERROR_RESPONSES)
@@ -44,9 +44,13 @@ def _uah(minor: int) -> Decimal:
 
 @router.get("/summary")
 def get_summary(
-    session: SessionDep, user_id: UserId, date_from: dt.date, date_to: dt.date
+    session: SessionDep,
+    user_id: UserId,
+    date_from: dt.date,
+    date_to: dt.date,
+    reimbursed: Annotated[bool, Query(description=REIMBURSED)] = True,
 ) -> ReportSummary:
-    summary = reports.summarize(session, user_id, date_from, date_to)
+    summary = reports.summarize(session, user_id, date_from, date_to, reimbursed=reimbursed)
     return ReportSummary(
         spent_uah=_uah(summary.spent),
         earned_uah=_uah(summary.earned),
@@ -72,8 +76,9 @@ def get_months(
     last: Annotated[dt.date, Query(description="Any day of the last month")],
     months: Annotated[int, Query(ge=1, le=60)] = 12,
     category_id: Annotated[int | None, Query(description="Includes its subcategories")] = None,
+    reimbursed: Annotated[bool, Query(description=REIMBURSED)] = True,
 ) -> list[MonthTotal]:
-    rows = reports.by_month(session, user_id, last, months, category_id)
+    rows = reports.by_month(session, user_id, last, months, category_id, reimbursed=reimbursed)
     return [
         MonthTotal(month=row.month, spent_uah=_uah(row.spent), earned_uah=_uah(row.earned))
         for row in rows

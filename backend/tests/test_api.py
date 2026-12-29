@@ -328,7 +328,7 @@ def test_directory(setup: Setup) -> None:
     client = setup.client
     assert client.post("/api/people", json={"name": "child"}).status_code == 400
     renamed = client.put(f"/api/people/{setup.child}", json={"name": " Kid "})
-    assert renamed.json() == {"id": setup.child, "name": "Kid"}
+    assert renamed.json() == {"id": setup.child, "name": "Kid", "is_reimbursed": False}
 
     client.patch(f"/api/accounts/{setup.uah}", json={"holder_id": setup.child})
     assert "in use" in client.delete(f"/api/people/{setup.child}").json()["detail"]
@@ -623,6 +623,30 @@ def test_report_months(setup: Setup) -> None:
     assert months(months=1, category_id=setup.food) == [("2026-01-01", "30.00")]
     assert len(months()) == 12
     assert months(last="2026-03-05", months=2) == [("2026-02-01", "0.00"), ("2026-03-01", "0.00")]
+
+
+def test_reimbursed_expenses(setup: Setup) -> None:
+    client = setup.client
+    tag = create(client, "tags", name="Employer")
+    lines = [{"category_id": setup.fees, "amount": "7"}]
+    body = {"kind": "expense", "account_id": setup.uah, "lines": lines, "tag_ids": [tag]}
+    setup.post(body)
+    spend(setup, "10", DAY)
+
+    def spent(**params: Any) -> list[str]:
+        period = {"date_from": DAY, "date_to": DAY, **params}
+        summary = client.get("/api/reports/summary", params=period).json()
+        listed = client.get("/api/transactions", params=period).json()
+        months = client.get("/api/reports/months", params={"last": DAY, **params}).json()
+        return [summary["spent_uah"], listed["spent_uah"], months[-1]["spent_uah"]]
+
+    # An ordinary tag changes nothing.
+    assert spent(reimbursed=False) == ["17.00"] * 3
+    response = client.put(f"/api/tags/{tag}/reimbursed", json={"is_reimbursed": True})
+    assert response.json() == {"id": tag, "name": "Employer", "is_reimbursed": True}
+    assert spent(reimbursed=False) == ["10.00"] * 3
+    assert spent() == ["17.00"] * 3
+    assert client.put("/api/tags/99/reimbursed", json={"is_reimbursed": True}).status_code == 404
 
 
 def test_taxes(setup: Setup) -> None:

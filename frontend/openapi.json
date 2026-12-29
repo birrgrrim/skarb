@@ -2207,6 +2207,88 @@
         }
       }
     },
+    "/api/tags/{entry_id}/reimbursed": {
+      "put": {
+        "tags": [
+          "tags"
+        ],
+        "summary": "Set Tag Reimbursed",
+        "operationId": "set_tag_reimbursed",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reimbursed"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/transactions": {
       "get": {
         "tags": [
@@ -2327,6 +2409,18 @@
               ],
               "title": "Tag Id"
             }
+          },
+          {
+            "name": "reimbursed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include expenses that someone else pays back",
+              "default": true,
+              "title": "Reimbursed"
+            },
+            "description": "Include expenses that someone else pays back"
           },
           {
             "name": "text",
@@ -2767,6 +2861,18 @@
               "format": "date",
               "title": "Date To"
             }
+          },
+          {
+            "name": "reimbursed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include expenses that someone else pays back",
+              "default": true,
+              "title": "Reimbursed"
+            },
+            "description": "Include expenses that someone else pays back"
           }
         ],
         "responses": {
@@ -2872,6 +2978,18 @@
               "title": "Category Id"
             },
             "description": "Includes its subcategories"
+          },
+          {
+            "name": "reimbursed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include expenses that someone else pays back",
+              "default": true,
+              "title": "Reimbursed"
+            },
+            "description": "Include expenses that someone else pays back"
           }
         ],
         "responses": {
@@ -3521,6 +3639,12 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "is_reimbursed": {
+            "type": "boolean",
+            "title": "Is Reimbursed",
+            "description": "Only for tags: someone else pays these expenses back",
+            "default": false
           }
         },
         "type": "object",
@@ -3934,6 +4058,20 @@
             "type": "string"
           }
         ]
+      },
+      "Reimbursed": {
+        "properties": {
+          "is_reimbursed": {
+            "type": "boolean",
+            "title": "Is Reimbursed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "is_reimbursed"
+        ],
+        "title": "Reimbursed"
       },
       "ReportSummary": {
         "properties": {
