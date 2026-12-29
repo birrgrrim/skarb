@@ -1,9 +1,12 @@
-.PHONY: setup dev format check test build api-types
+.PHONY: setup password dev format check test build api-types
 
 setup: ## Install dependencies and git hooks
 	cd backend && uv sync
 	cd frontend && npm ci
 	backend/.venv/bin/pre-commit install
+
+password: ## Set the login password and sign out every device
+	cd backend && uv run python -m skarb.password
 
 dev: ## Run the API on :42011 and the UI on :42012
 	scripts/dev.sh

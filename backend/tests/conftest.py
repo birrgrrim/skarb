@@ -5,6 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from skarb.api.deps import SESSION_COOKIE
+from skarb.auth import start_session
 from skarb.config import Settings
 from skarb.database import create_db_engine
 from skarb.main import create_app
@@ -21,9 +23,18 @@ def settings(tmp_path: Path) -> Settings:
 
 
 @pytest.fixture
-def client(settings: Settings) -> Iterator[TestClient]:
+def anonymous(settings: Settings) -> Iterator[TestClient]:
     with TestClient(create_app(settings)) as client:
         yield client
+
+
+@pytest.fixture
+def client(anonymous: TestClient) -> TestClient:
+    """Logged in."""
+    state = anonymous.app.state  # type: ignore[attr-defined]
+    with Session(state.engine) as session, session.begin():
+        anonymous.cookies.set(SESSION_COOKIE, start_session(session, state.owner_id))
+    return anonymous
 
 
 @pytest.fixture

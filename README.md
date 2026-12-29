@@ -4,7 +4,7 @@
 
 Self-hosted personal finance tracker: income, expenses, investments, debts and Ukrainian FOP taxes, with reports and an MCP server for deeper analysis.
 
-**Status:** early development. Only the project skeleton exists. See the [plan](docs/PLAN.md) and [milestones](https://github.com/birrgrrim/skarb/milestones).
+**Status:** early development. Accounts, transactions and balance checks work; reports do not exist yet. See the [plan](docs/PLAN.md) and [milestones](https://github.com/birrgrrim/skarb/milestones).
 
 ## Stack
 
@@ -16,6 +16,7 @@ Requires [uv](https://docs.astral.sh/uv/) and Node.js 24. uv installs the right 
 
 ```bash
 make setup    # install dependencies and git hooks
+make password # choose the login password
 make dev      # API on http://localhost:42011, UI on http://localhost:42012
 ```
 

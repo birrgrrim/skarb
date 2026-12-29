@@ -3,9 +3,13 @@
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Cookie, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+
+from skarb import auth
+
+SESSION_COOKIE = "skarb_session"
 
 
 class ErrorMessage(BaseModel):
@@ -14,6 +18,7 @@ class ErrorMessage(BaseModel):
 
 ERROR_RESPONSES: dict[int | str, dict[str, object]] = {
     400: {"model": ErrorMessage, "description": "The request breaks a rule"},
+    401: {"model": ErrorMessage, "description": "Not logged in"},
     404: {"model": ErrorMessage, "description": "Not found"},
 }
 
@@ -23,12 +28,19 @@ def get_session(request: Request) -> Iterator[Session]:
         yield session
 
 
-def get_user_id(request: Request) -> int:
-    user_id: int = request.app.state.owner_id
-    return user_id
-
-
 # With "function" scope the commit happens before the response is sent, so a client never
 # sees success for a failed commit, and its next request sees the change.
 SessionDep = Annotated[Session, Depends(get_session, scope="function")]
+
+
+def get_user_id(
+    session: SessionDep,
+    token: Annotated[str | None, Cookie(alias=SESSION_COOKIE, include_in_schema=False)] = None,
+) -> int:
+    user_id = auth.find_user_id(session, token) if token else None
+    if user_id is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Log in first")
+    return user_id
+
+
 UserId = Annotated[int, Depends(get_user_id)]

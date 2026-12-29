@@ -8,6 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from skarb.api.deps import SESSION_COOKIE
+from skarb.auth import start_session
 from skarb.models import FxRate, User
 from skarb.rates import KYIV
 
@@ -360,8 +362,10 @@ def test_failed_request_changes_nothing(setup: Setup) -> None:
 
 def test_other_users_data_is_not_used(setup: Setup) -> None:
     with Session(setup.client.app.state.engine) as session, session.begin():  # type: ignore[attr-defined]
-        session.add(User(name="other"))
-    setup.client.app.state.owner_id = 2  # type: ignore[attr-defined]
+        other = User(name="other")
+        session.add(other)
+        session.flush()
+        setup.client.cookies.set(SESSION_COOKIE, start_session(session, other.id))
 
     for path in ("accounts", "categories", "people"):
         assert setup.client.get(f"/api/{path}").json() == []
