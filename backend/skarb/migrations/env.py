@@ -2,6 +2,7 @@ from pathlib import Path
 
 from alembic import context
 
+import skarb.models  # noqa: F401  Registers the tables on Base.metadata.
 from skarb.config import Settings
 from skarb.database import Base, create_db_engine
 from skarb.files import ensure_private_dir, ensure_private_file

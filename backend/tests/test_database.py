@@ -4,6 +4,7 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
+from alembic import command
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
@@ -12,6 +13,11 @@ from skarb.backup import backup_database
 from skarb.config import Settings
 from skarb.database import create_db_engine
 from skarb.migrate import current_revision, upgrade_database
+
+
+def read_schema(path: Path) -> list[tuple[str, str]]:
+    with closing(sqlite3.connect(path)) as connection:
+        return connection.execute("SELECT name, sql FROM sqlite_master ORDER BY name").fetchall()
 
 
 def mode(path: Path) -> int:
@@ -49,7 +55,8 @@ def test_schema_changes_roll_back(tmp_path: Path) -> None:
 def test_new_database_is_migrated_private_and_not_backed_up(settings: Settings) -> None:
     upgrade_database(settings)
 
-    assert current_revision(settings.database_path) == "0001"
+    head = migrate.head_revision(migrate.alembic_config(settings.database_path))
+    assert current_revision(settings.database_path) == head
     assert mode(settings.data_dir) == 0o700
     assert mode(settings.database_path) == 0o600
     assert not settings.backup_dir.exists()
@@ -90,8 +97,8 @@ def test_backup_includes_uncheckpointed_wal(tmp_path: Path) -> None:
 BROKEN_MIGRATION = """
 from alembic import op
 
-revision = "0002"
-down_revision = "0001"
+revision = "broken"
+down_revision = "{head}"
 
 
 def upgrade() -> None:
@@ -105,15 +112,21 @@ def test_migration_that_breaks_foreign_keys_is_rolled_back(
     settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     upgrade_database(settings)
+    head = current_revision(settings.database_path)
+    schema = read_schema(settings.database_path)
     broken = tmp_path / "migrations"
     shutil.copytree(migrate.MIGRATIONS_DIR, broken)
-    (broken / "versions" / "0002_broken.py").write_text(BROKEN_MIGRATION)
+    (broken / "versions" / "broken.py").write_text(BROKEN_MIGRATION.format(head=head))
     monkeypatch.setattr(migrate, "MIGRATIONS_DIR", broken)
 
     with pytest.raises(RuntimeError, match="broke foreign keys"):
         upgrade_database(settings)
 
-    assert current_revision(settings.database_path) == "0001"
-    with closing(sqlite3.connect(settings.database_path)) as connection:
-        tables = connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
-        assert tables.fetchall() == [("alembic_version",)]
+    assert current_revision(settings.database_path) == head
+    assert read_schema(settings.database_path) == schema
+
+
+def test_migrations_match_the_models(settings: Settings) -> None:
+    upgrade_database(settings)
+
+    command.check(migrate.alembic_config(settings.database_path))
