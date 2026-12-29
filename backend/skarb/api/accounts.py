@@ -6,9 +6,9 @@ from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from skarb import accounts
+from skarb import accounts, balances
 from skarb.api.deps import ERROR_RESPONSES, SessionDep, UserId
-from skarb.models import Account, AccountType
+from skarb.models import Account, AccountType, BalanceCheck
 from skarb.money import Money
 from skarb.rates import KYIV
 
@@ -50,9 +50,28 @@ class AccountRead(BaseModel):
     archived: bool
     balance: Decimal = Field(description="Negative for a debt")
     balance_uah: Decimal | None = Field(description="At today's rate, if it is known")
+    last_checked: dt.date | None = Field(description="When the real balance was last entered")
 
 
-def _read(session: Session, account: Account, balance: int) -> AccountRead:
+class BalanceCheckWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    balance: Decimal = Field(max_digits=18, description="Negative for a debt")
+    category_id: int | None = Field(
+        None, description="Count the difference here. Otherwise it only corrects the balance"
+    )
+
+
+class BalanceCheckRead(BaseModel):
+    date: dt.date
+    balance: Decimal
+    difference: Decimal = Field(description="The part no transaction explains")
+    category_id: int | None
+
+
+def _read(
+    session: Session, account: Account, balance: int, last_checked: dt.date | None
+) -> AccountRead:
     assert account.currency is not None  # noqa: S101
     money = Money(balance, account.currency)
     value = accounts.value_in_uah(session, money, dt.datetime.now(KYIV).date())
@@ -67,20 +86,38 @@ def _read(session: Session, account: Account, balance: int) -> AccountRead:
         archived=account.archived_at is not None,
         balance=money.to_decimal(),
         balance_uah=value.to_decimal() if value else None,
+        last_checked=last_checked,
     )
 
 
 def _read_one(session: Session, user_id: int, account: Account) -> AccountRead:
-    return _read(session, account, accounts.account_balances(session, user_id).get(account.id, 0))
+    return _read(
+        session,
+        account,
+        accounts.account_balances(session, user_id).get(account.id, 0),
+        balances.last_check_dates(session, user_id).get(account.id),
+    )
+
+
+def _read_check(check: BalanceCheck) -> BalanceCheckRead:
+    currency = check.account.currency
+    assert currency is not None  # noqa: S101
+    return BalanceCheckRead(
+        date=check.date,
+        balance=Money(check.amount, currency).to_decimal(),
+        difference=Money(balances.difference(check), currency).to_decimal(),
+        category_id=check.category_id,
+    )
 
 
 @router.get("")
 def list_accounts(
     session: SessionDep, user_id: UserId, include_archived: Annotated[bool, Query()] = False
 ) -> list[AccountRead]:
-    balances = accounts.account_balances(session, user_id)
+    totals = accounts.account_balances(session, user_id)
+    checked = balances.last_check_dates(session, user_id)
     rows = accounts.list_accounts(session, user_id, include_archived=include_archived)
-    return [_read(session, row, balances.get(row.id, 0)) for row in rows]
+    return [_read(session, row, totals.get(row.id, 0), checked.get(row.id)) for row in rows]
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -116,3 +153,25 @@ def restore_account(session: SessionDep, user_id: UserId, account_id: int) -> Ac
 @router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_account(session: SessionDep, user_id: UserId, account_id: int) -> None:
     accounts.delete_account(session, user_id, account_id)
+
+
+@router.get("/{account_id}/balance-checks")
+def list_balance_checks(
+    session: SessionDep, user_id: UserId, account_id: int
+) -> list[BalanceCheckRead]:
+    return [_read_check(row) for row in balances.list_checks(session, user_id, account_id)]
+
+
+@router.put("/{account_id}/balance-checks/{date}")
+def set_balance(
+    session: SessionDep, user_id: UserId, account_id: int, date: dt.date, body: BalanceCheckWrite
+) -> BalanceCheckRead:
+    check = balances.set_balance(session, user_id, account_id, date, body.balance, body.category_id)
+    return _read_check(check)
+
+
+@router.delete("/{account_id}/balance-checks/{date}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_balance_check(
+    session: SessionDep, user_id: UserId, account_id: int, date: dt.date
+) -> None:
+    balances.delete_check(session, user_id, account_id, date)

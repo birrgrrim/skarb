@@ -65,7 +65,22 @@ const en = {
 	businessAccount: 'Used for business (FOP)',
 	archive: 'Archive',
 	noAccounts: 'No accounts yet',
-	noRate: 'no rate'
+	noRate: 'no rate',
+	check: 'Check balance',
+	checked: 'checked {date}',
+	neverChecked: 'not checked',
+	approximate: 'Approximate. Accounts not checked yet: {count}',
+	checkHelp: 'Enter what the account really holds. Skarb records the difference by itself, and it shrinks if you add missing transactions later.',
+	realBalance: 'Real balance',
+	realDebt: 'Debt right now',
+	byRecords: 'According to the records today',
+	asOf: 'At the end of',
+	countDifference: 'Count the difference as',
+	doNotCount: 'Nothing, balance only',
+	previousChecks: 'Previous checks',
+	unexplained: 'unexplained',
+	balanceCorrection: 'Balance correction',
+	correctionHelp: 'This corrects the balance of an account. To change it, check the balance again on the Accounts page. Deleting it removes that check.'
 };
 
 export type Key = keyof typeof en;
@@ -137,7 +152,22 @@ const uk: Record<Key, string> = {
 	businessAccount: 'Рахунок ФОП',
 	archive: 'В архів',
 	noAccounts: 'Рахунків ще немає',
-	noRate: 'немає курсу'
+	noRate: 'немає курсу',
+	check: 'Звірити',
+	checked: 'звірено {date}',
+	neverChecked: 'не звірено',
+	approximate: 'Приблизно. Ще не звірено рахунків: {count}',
+	checkHelp: 'Введи, скільки там насправді. Різницю Skarb запише сам, а якщо потім додати пропущені операції, вона зменшиться.',
+	realBalance: 'Насправді на рахунку',
+	realDebt: 'Борг зараз',
+	byRecords: 'За записами на сьогодні',
+	asOf: 'На кінець дня',
+	countDifference: 'Рахувати різницю як',
+	doNotCount: 'Ніяк, лише баланс',
+	previousChecks: 'Попередні звірки',
+	unexplained: 'невідстежено',
+	balanceCorrection: 'Виправлення балансу',
+	correctionHelp: 'Це виправлення балансу рахунку. Щоб його змінити, звір баланс ще раз на сторінці рахунків. Якщо видалити його, зникне й та звірка.'
 };
 
 export type Language = 'en' | 'uk';

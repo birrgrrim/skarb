@@ -3,7 +3,7 @@
 	import { books } from '#lib/books.svelte.js';
 	import { absolute, formatMoney } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
-	import { summarize } from '#lib/transaction.js';
+	import { CORRECTION_SOURCE, summarize } from '#lib/transaction.js';
 
 	let { transaction, onclick }: { transaction: TransactionRead; onclick: () => void } = $props();
 
@@ -12,6 +12,7 @@
 		books.accountById.get(posting?.account_id ?? -1)?.name ?? t('unknownAccount');
 
 	let title = $derived.by(() => {
+		if (transaction.source === CORRECTION_SOURCE) return t('balanceCorrection');
 		if (summary.kind === 'transfer') return `${accountName(summary.from)} → ${accountName(summary.to)}`;
 		if (summary.kind === 'other') return transaction.note || accountName(summary.money);
 		const names = summary.lines.map((line) => books.categoryById.get(line.account_id)?.name);

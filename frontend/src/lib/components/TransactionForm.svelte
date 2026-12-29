@@ -15,6 +15,7 @@
 	import { t } from '#lib/i18n.svelte.js';
 	import { unwrap } from '#lib/request.js';
 	import {
+		CORRECTION_SOURCE,
 		emptyForm,
 		emptyLine,
 		formFromTransaction,
@@ -36,6 +37,7 @@
 	const KINDS: Kind[] = ['expense', 'income', 'transfer'];
 
 	function initialForm(): FormState | null {
+		if (transaction?.source === CORRECTION_SOURCE) return null;
 		if (transaction) {
 			const summary = summarize(transaction, books.accountById, books.categoryById);
 			const name = books.counterpartyById.get(transaction.counterparty_id ?? -1)?.name ?? '';
@@ -286,7 +288,7 @@
 				</fieldset>
 			{/if}
 		{:else}
-			<p>{t('readOnly')}</p>
+			<p>{t(transaction?.source === CORRECTION_SOURCE ? 'correctionHelp' : 'readOnly')}</p>
 		{/if}
 
 		{#if problem}<p role="alert" class="text-danger">{problem}</p>{/if}

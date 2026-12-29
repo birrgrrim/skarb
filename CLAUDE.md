@@ -18,6 +18,7 @@ Code, comments, documentation, commits, issues and pull requests are in English.
 - Write transactions only through `skarb.ledger`, which keeps postings summing to zero and checks ownership.
 - A positive posting is a debit: expenses and incoming money are positive; income, outgoing money and new debt are negative.
 - Spending on a credit card is an expense against a liability account. Paying the card off is a transfer, not an expense.
+- Record, change and delete everyday operations through `skarb.entries`. It also keeps balance checks (`skarb.balances`) true: a check is a fact, and its correction is recalculated from it.
 - Everyday operations are described in `skarb.operations`. A `rate` there always means UAH per one unit of the foreign currency.
 - Exchanges are recorded at the rate actually used, so a foreign account's UAH total can differ from its current value. That difference is the exchange gain or loss.
 - Raise `DomainError` or `NotFoundError` for mistakes the user can fix. The API turns them into 400 and 404.

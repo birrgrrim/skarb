@@ -2,7 +2,8 @@
 	import type { AccountRead } from '#lib/api/index.js';
 	import { books } from '#lib/books.svelte.js';
 	import AccountForm from '#lib/components/AccountForm.svelte';
-	import { formatMoney, isNegative } from '#lib/format.js';
+	import BalanceForm from '#lib/components/BalanceForm.svelte';
+	import { formatMoney, formatShortDay, isNegative } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
 
 	let active = $derived(books.accounts.filter((account) => !account.archived));
@@ -24,8 +25,11 @@
 	}
 
 	let editing = $state.raw<AccountRead | 'new' | null>(null);
+	let checking = $state.raw<AccountRead | null>(null);
+	let unchecked = $derived(active.filter((account) => !account.last_checked).length);
 	function saved() {
 		editing = null;
+		checking = null;
 		books.loadAccounts();
 	}
 </script>
@@ -34,6 +38,7 @@
 	<div>
 		<h1 class="text-sm text-muted">{t('netWorth')}</h1>
 		<p class="text-3xl font-semibold tabular-nums">{formatMoney(total(active), 'UAH', i18n.language, { whole: true })}</p>
+		{#if unchecked}<p class="text-sm text-muted">{t('approximate', { count: String(unchecked) })}</p>{/if}
 	</div>
 	<button type="button" class="button-primary" onclick={() => (editing = 'new')}>+ {t('addAccount')}</button>
 </div>
@@ -50,7 +55,16 @@
 						<div class="min-w-0 flex-1">
 							<a class="font-medium hover:underline" href="/?account={account.id}&month=all">{account.name}</a>
 							<p class="text-sm text-muted">
-								{[account.institution, account.is_business && t('business'), account.type === 'liability' && t('debt')].filter(Boolean).join(' · ')}
+								{[
+									account.institution,
+									account.is_business && t('business'),
+									account.type === 'liability' && t('debt'),
+									account.last_checked
+										? t('checked', { date: formatShortDay(account.last_checked, i18n.language) })
+										: t('neverChecked')
+								]
+									.filter(Boolean)
+									.join(' · ')}
 							</p>
 						</div>
 						<div class="text-right tabular-nums">
@@ -61,7 +75,10 @@
 								</p>
 							{/if}
 						</div>
-						<button type="button" class="link min-h-11 text-sm" aria-label="{t('edit')}: {account.name}" onclick={() => (editing = account)}>{t('edit')}</button>
+						<div class="flex flex-col items-end sm:flex-row sm:gap-4">
+							<button type="button" class="link min-h-9 text-sm sm:min-h-11" aria-label="{t('check')}: {account.name}" onclick={() => (checking = account)}>{t('check')}</button>
+							<button type="button" class="link min-h-9 text-sm sm:min-h-11" aria-label="{t('edit')}: {account.name}" onclick={() => (editing = account)}>{t('edit')}</button>
+						</div>
 					</li>
 				{/each}
 			</ul>
@@ -71,4 +88,7 @@
 
 {#if editing}
 	<AccountForm account={editing === 'new' ? null : editing} onclose={() => (editing = null)} onsaved={saved} />
+{/if}
+{#if checking}
+	<BalanceForm account={checking} onclose={() => (checking = null)} onsaved={saved} onchanged={() => books.loadAccounts()} />
 {/if}

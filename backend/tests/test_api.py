@@ -12,6 +12,8 @@ from skarb.models import FxRate, User
 from skarb.rates import KYIV
 
 DAY = "2026-01-15"
+BEFORE = "2026-01-10"
+AFTER = "2026-01-20"
 
 
 @dataclass
@@ -400,3 +402,171 @@ def test_totals_cover_all_matches(setup: Setup) -> None:
     assert totals(account_id=setup.uah) == ("35.00", "0.00")
     assert totals(person_id=setup.child) == ("30.00", "0.00")
     assert totals(text="nothing") == ("0.00", "0.00")
+
+
+def spend(setup: Setup, amount: str, date: str = DAY) -> int:
+    lines = [{"category_id": setup.fruit, "amount": amount}]
+    body = {"kind": "expense", "account_id": setup.uah, "lines": lines, "date": date}
+    entry_id: int = setup.post(body)["id"]
+    return entry_id
+
+
+def check(
+    setup: Setup,
+    balance: str,
+    date: str = DAY,
+    account: int | None = None,
+    expected: int = 200,
+    **body: Any,
+) -> dict[str, Any]:
+    url = f"/api/accounts/{account or setup.uah}/balance-checks/{date}"
+    response = setup.client.put(url, json={"balance": balance, **body})
+    assert response.status_code == expected, response.text
+    result: dict[str, Any] = response.json()
+    return result
+
+
+def differences(setup: Setup, account: int | None = None) -> dict[str, str]:
+    rows = setup.client.get(f"/api/accounts/{account or setup.uah}/balance-checks").json()
+    return {row["date"]: row["difference"] for row in rows}
+
+
+def totals(setup: Setup) -> tuple[str, str, int]:
+    page = setup.client.get("/api/transactions").json()
+    return page["spent_uah"], page["earned_uah"], page["total"]
+
+
+def test_check_corrects_the_balance_without_counting_as_spending(setup: Setup) -> None:
+    spend(setup, "30")
+    assert check(setup, "100")["difference"] == "130.00"
+    assert setup.balances()[setup.uah] == "100.00"
+    assert totals(setup) == ("30.00", "0.00", 2)
+    account = setup.client.get("/api/accounts").json()[0]
+    assert account["last_checked"] == DAY
+
+
+def test_difference_can_count_as_spending(setup: Setup) -> None:
+    check(setup, "100", BEFORE)
+    check(setup, "88", category_id=setup.fees)
+    assert setup.balances()[setup.uah] == "88.00"
+    assert totals(setup)[:2] == ("12.00", "0.00")
+
+
+def test_correct_balance_needs_no_correction(setup: Setup) -> None:
+    spend(setup, "30")
+    assert check(setup, "-30")["difference"] == "0.00"
+    assert totals(setup)[2] == 1
+
+
+def test_check_again_on_the_same_day_replaces_the_first(setup: Setup) -> None:
+    check(setup, "100")
+    check(setup, "70")
+    assert differences(setup) == {DAY: "70.00"}
+    assert check(setup, "0")["difference"] == "0.00"
+    assert totals(setup)[2] == 0
+
+
+def test_forgotten_transactions_shrink_the_correction(setup: Setup) -> None:
+    check(setup, "100", BEFORE)
+    check(setup, "60", AFTER)
+    forgotten = spend(setup, "25")
+    assert differences(setup) == {AFTER: "-15.00", BEFORE: "100.00"}
+    assert setup.balances()[setup.uah] == "60.00"
+
+    lines = [{"category_id": setup.fruit, "amount": "40"}]
+    body = {"kind": "expense", "account_id": setup.uah, "lines": lines, "date": DAY}
+    assert setup.client.put(f"/api/transactions/{forgotten}", json=body).status_code == 200
+    assert differences(setup)[AFTER] == "0.00"
+
+    # Moving it to another account affects both.
+    body["account_id"] = setup.credit
+    assert setup.client.put(f"/api/transactions/{forgotten}", json=body).status_code == 200
+    assert differences(setup)[AFTER] == "-40.00"
+
+    setup.client.delete(f"/api/transactions/{forgotten}")
+    assert differences(setup) == {AFTER: "-40.00", BEFORE: "100.00"}
+    assert setup.balances()[setup.uah] == "60.00"
+
+
+def test_opening_balance_entered_later_keeps_newer_checks_true(setup: Setup) -> None:
+    spend(setup, "30")
+    check(setup, "100", AFTER)
+    check(setup, "125", BEFORE)
+    assert differences(setup) == {AFTER: "5.00", BEFORE: "125.00"}
+    assert setup.balances()[setup.uah] == "100.00"
+
+
+def test_spending_after_a_check_changes_the_balance(setup: Setup) -> None:
+    today = dt.datetime.now(KYIV).date().isoformat()
+    spend(setup, "30", today)
+    check(setup, "100", today)
+    spend(setup, "10", today)
+    assert setup.balances()[setup.uah] == "90.00"
+    assert differences(setup) == {today: "130.00"}
+    check(setup, "90", today)
+    assert differences(setup) == {today: "130.00"}
+
+
+def test_foreign_and_credit_accounts(setup: Setup) -> None:
+    check(setup, "10", account=setup.usd)
+    check(setup, "-500", account=setup.credit)
+    assert setup.balances()[setup.usd] == "10.00"
+    assert setup.balances()[setup.credit] == "-500.00"
+    rows = setup.client.get("/api/transactions", params={"account_id": setup.usd}).json()["items"]
+    assert {p["amount_uah"] for p in rows[0]["postings"]} == {"425.00", "-425.00"}
+
+
+def test_correction_is_deleted_with_its_check(setup: Setup) -> None:
+    check(setup, "100", BEFORE)
+    check(setup, "60")
+    corrections = setup.client.get("/api/transactions").json()["items"]
+    body = {
+        "kind": "expense",
+        "date": DAY,
+        "account_id": setup.uah,
+        "lines": [{"category_id": setup.fees, "amount": "1"}],
+    }
+    url = f"/api/transactions/{corrections[0]['id']}"
+    assert setup.client.put(url, json=body).status_code == 400
+    assert setup.client.delete(url).status_code == 204
+    assert differences(setup) == {BEFORE: "100.00"}
+
+    url = f"/api/accounts/{setup.uah}/balance-checks/{BEFORE}"
+    assert setup.client.delete(url).status_code == 204
+    assert setup.client.delete(url).status_code == 404
+    assert totals(setup)[2] == 0
+
+
+def test_merging_a_category_keeps_the_check(setup: Setup) -> None:
+    check(setup, "-5", category_id=setup.fees)
+    url = f"/api/categories/{setup.fees}/merge"
+    response = setup.client.post(url, json={"target_id": setup.fruit})
+    assert response.status_code == 200, response.text
+    spend(setup, "2", BEFORE)
+    assert differences(setup) == {DAY: "-3.00"}
+    assert totals(setup)[:2] == ("5.00", "0.00")
+
+
+def test_account_with_only_a_zero_check_can_be_deleted(setup: Setup) -> None:
+    check(setup, "0")
+    assert setup.client.delete(f"/api/accounts/{setup.uah}").status_code == 204
+
+
+@pytest.mark.parametrize(
+    ("balance", "date", "category", "status"),
+    [
+        ("1.234", DAY, None, 400),
+        ("1", "2999-01-01", None, 400),
+        ("1", DAY, 9999, 404),
+        ("NaN", DAY, None, 422),
+    ],
+)
+def test_invalid_checks(
+    setup: Setup,
+    balance: str,
+    date: str,
+    category: int | None,
+    status: int,
+) -> None:
+    check(setup, balance, date, expected=status, category_id=category)
+    assert differences(setup) == {}

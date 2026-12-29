@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountRead, CategoryRead, PostingRead, TransactionRead } from '#lib/api/index.js';
-import { formatMoney, monthRange, parseAmount, shiftMonth } from '#lib/format.js';
+import { formatMoney, monthRange, negate, parseAmount, parseBalance, shiftMonth } from '#lib/format.js';
 import {
 	emptyForm,
 	formFromTransaction,
@@ -131,6 +131,18 @@ describe('formatting', () => {
 	it('parses what people type', () => {
 		expect(['1 234,56', '12.5', ',5', '7'].map(parseAmount)).toEqual(['1234.56', '12.5', '.5', '7']);
 		expect(['', '0', '-5', '1,2,3', '1e5'].map(parseAmount)).toEqual(Array(5).fill(null));
+	});
+
+	it('parses balances', () => {
+		expect(['1 234,56', '-5', '−0,5', '0', '0,00'].map(parseBalance)).toEqual([
+			'1234.56',
+			'-5',
+			'-0.5',
+			'0',
+			'0'
+		]);
+		expect(['', '-', '--5', 'abc'].map(parseBalance)).toEqual(Array(4).fill(null));
+		expect(['5', '-5', '0'].map(negate)).toEqual(['-5', '5', '0']);
 	});
 
 	it('formats without losing digits', () => {
