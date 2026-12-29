@@ -8,6 +8,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from skarb.errors import DomainError
 from skarb.ledger import (
     LedgerError,
     PostingData,
@@ -181,11 +182,11 @@ def test_data_of_another_user_is_out_of_reach(session: Session, books: Books) ->
         replace(valid, counterparty_id=other.counterparty),
         replace(valid, tag_ids=[other.tag]),
     ):
-        with pytest.raises(LedgerError, match="does not exist"):
+        with pytest.raises(DomainError, match="does not exist"):
             create_transaction(session, books.user, data)
-    with pytest.raises(LedgerError, match="does not exist"):
+    with pytest.raises(DomainError, match="does not exist"):
         update_transaction(session, books.user, foreign.id, valid)
-    with pytest.raises(LedgerError, match="does not exist"):
+    with pytest.raises(DomainError, match="does not exist"):
         delete_transaction(session, books.user, foreign.id)
 
 

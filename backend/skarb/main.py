@@ -5,15 +5,20 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
+from sqlalchemy.orm import Session
 
-from skarb import __version__, health
+from skarb import __version__
+from skarb.api import accounts, categories, directory, health, transactions
 from skarb.config import Settings
 from skarb.database import create_db_engine
+from skarb.errors import DomainError, NotFoundError
 from skarb.migrate import upgrade_database
 from skarb.rates import keep_rates_updated
 from skarb.spa import SpaStaticFiles
+from skarb.users import ensure_owner
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +40,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logger.info("Starting Skarb %s with data in %s", __version__, settings.data_dir)
         upgrade_database(settings)
         engine = app.state.engine = create_db_engine(settings.database_path)
+        with Session(engine) as session, session.begin():
+            app.state.owner_id = ensure_owner(session)
         rates_task = None
         if settings.sync_rates:
             # In the background, so that starting does not depend on the network.
@@ -57,8 +64,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     api = APIRouter(prefix="/api")
-    api.include_router(health.router)
+    for router in (
+        health.router,
+        accounts.router,
+        categories.router,
+        directory.people_router,
+        directory.counterparties_router,
+        directory.tags_router,
+        transactions.router,
+    ):
+        api.include_router(router)
     app.include_router(api)
+
+    @app.exception_handler(DomainError)
+    def show_domain_error(request: Request, error: DomainError) -> JSONResponse:
+        status = 404 if isinstance(error, NotFoundError) else 400
+        return JSONResponse({"detail": str(error)}, status_code=status)
 
     if settings.frontend_dir.is_dir():
         app.mount("/", SpaStaticFiles(directory=settings.frontend_dir, html=True))
