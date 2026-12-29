@@ -5,11 +5,11 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, Field
 
-from skarb import ledger, search
+from skarb import entries, ledger, search
 from skarb.api.deps import ERROR_RESPONSES, SessionDep, UserId
 from skarb.models import Transaction
 from skarb.money import BASE_CURRENCY, Money
-from skarb.operations import Operation, build_transaction
+from skarb.operations import Operation
 
 router = APIRouter(prefix="/transactions", tags=["transactions"], responses=ERROR_RESPONSES)
 
@@ -101,18 +101,16 @@ def get_transaction(session: SessionDep, user_id: UserId, transaction_id: int) -
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_transaction(session: SessionDep, user_id: UserId, body: Operation) -> TransactionRead:
-    data = build_transaction(session, user_id, body)
-    return _read(ledger.create_transaction(session, user_id, data))
+    return _read(entries.record(session, user_id, body))
 
 
 @router.put("/{transaction_id}")
 def update_transaction(
     session: SessionDep, user_id: UserId, transaction_id: int, body: Operation
 ) -> TransactionRead:
-    data = build_transaction(session, user_id, body)
-    return _read(ledger.update_transaction(session, user_id, transaction_id, data))
+    return _read(entries.change(session, user_id, transaction_id, body))
 
 
 @router.delete("/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_transaction(session: SessionDep, user_id: UserId, transaction_id: int) -> None:
-    ledger.delete_transaction(session, user_id, transaction_id)
+    entries.remove(session, user_id, transaction_id)

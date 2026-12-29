@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from skarb.default_categories import DEFAULT_CATEGORIES
 from skarb.errors import DomainError, NotFoundError
-from skarb.models import Account, AccountType, Posting
+from skarb.models import Account, AccountType, BalanceCheck, Posting
 
 CATEGORY_TYPES = (AccountType.INCOME, AccountType.EXPENSE)
 
@@ -83,6 +83,11 @@ def merge_category(session: Session, user_id: int, source_id: int, target_id: in
         raise CategoryError("Move or merge the subcategories first")
     session.execute(
         update(Posting).where(Posting.account_id == source.id).values(account_id=target.id)
+    )
+    session.execute(
+        update(BalanceCheck)
+        .where(BalanceCheck.category_id == source.id)
+        .values(category_id=target.id)
     )
     session.delete(source)
     session.flush()

@@ -175,6 +175,30 @@ class Posting(Base):
     person_id: Mapped[int | None] = mapped_column(ForeignKey("people.id"), index=True)
 
 
+class BalanceCheck(Base):
+    """The real balance of an account at the end of a day. See skarb.balances."""
+
+    __tablename__ = "balance_checks"
+    __table_args__ = (
+        UniqueConstraint("account_id", "date"),
+        CheckConstraint("typeof(amount) = 'integer'", name="amount_is_integer"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"))
+    date: Mapped[dt.date]
+    amount: Mapped[int]
+    # Where the difference is counted. Without it, it is neither spending nor income.
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id"))
+    # Transactions of the same day with a higher ID were entered after the check.
+    last_transaction_id: Mapped[int]
+    # Missing when the calculated balance was right.
+    correction_id: Mapped[int | None] = mapped_column(ForeignKey("transactions.id"), unique=True)
+
+    account: Mapped[Account] = relationship(foreign_keys=account_id)
+    correction: Mapped[Transaction | None] = relationship()
+
+
 class FxRate(Base):
     """Official NBU rate: UAH for one unit of the currency. Shared by all users."""
 

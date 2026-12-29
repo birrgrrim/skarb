@@ -14,6 +14,9 @@ export type Kind = Operation['kind'];
 type Accounts = ReadonlyMap<number, AccountRead>;
 type Categories = ReadonlyMap<number, CategoryRead>;
 
+/** Written by a balance check, not by the user. */
+export const CORRECTION_SOURCE = 'balance-check';
+
 export type Summary =
 	| { kind: 'expense' | 'income'; money: PostingRead; lines: PostingRead[] }
 	| { kind: 'transfer'; from: PostingRead; to: PostingRead; fee?: PostingRead }

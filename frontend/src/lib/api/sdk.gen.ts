@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ArchiveAccountData, ArchiveAccountErrors, ArchiveAccountResponses, ArchiveCategoryData, ArchiveCategoryErrors, ArchiveCategoryResponses, CreateAccountData, CreateAccountErrors, CreateAccountResponses, CreateCategoryData, CreateCategoryErrors, CreateCategoryResponses, CreateCounterpartyData, CreateCounterpartyErrors, CreateCounterpartyResponses, CreateDefaultCategoriesData, CreateDefaultCategoriesErrors, CreateDefaultCategoriesResponses, CreatePersonData, CreatePersonErrors, CreatePersonResponses, CreateTagData, CreateTagErrors, CreateTagResponses, CreateTransactionData, CreateTransactionErrors, CreateTransactionResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteCounterpartyData, DeleteCounterpartyErrors, DeleteCounterpartyResponses, DeletePersonData, DeletePersonErrors, DeletePersonResponses, DeleteTagData, DeleteTagErrors, DeleteTagResponses, DeleteTransactionData, DeleteTransactionErrors, DeleteTransactionResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetTransactionData, GetTransactionErrors, GetTransactionResponses, ListAccountsData, ListAccountsErrors, ListAccountsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListCounterpartiesData, ListCounterpartiesErrors, ListCounterpartiesResponses, ListPeopleData, ListPeopleErrors, ListPeopleResponses, ListTagsData, ListTagsErrors, ListTagsResponses, ListTransactionsData, ListTransactionsErrors, ListTransactionsResponses, MergeCategoryData, MergeCategoryErrors, MergeCategoryResponses, RenameCounterpartyData, RenameCounterpartyErrors, RenameCounterpartyResponses, RenamePersonData, RenamePersonErrors, RenamePersonResponses, RenameTagData, RenameTagErrors, RenameTagResponses, RestoreAccountData, RestoreAccountErrors, RestoreAccountResponses, RestoreCategoryData, RestoreCategoryErrors, RestoreCategoryResponses, UpdateAccountData, UpdateAccountErrors, UpdateAccountResponses, UpdateCategoryData, UpdateCategoryErrors, UpdateCategoryResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
+import type { ArchiveAccountData, ArchiveAccountErrors, ArchiveAccountResponses, ArchiveCategoryData, ArchiveCategoryErrors, ArchiveCategoryResponses, CreateAccountData, CreateAccountErrors, CreateAccountResponses, CreateCategoryData, CreateCategoryErrors, CreateCategoryResponses, CreateCounterpartyData, CreateCounterpartyErrors, CreateCounterpartyResponses, CreateDefaultCategoriesData, CreateDefaultCategoriesErrors, CreateDefaultCategoriesResponses, CreatePersonData, CreatePersonErrors, CreatePersonResponses, CreateTagData, CreateTagErrors, CreateTagResponses, CreateTransactionData, CreateTransactionErrors, CreateTransactionResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteBalanceCheckData, DeleteBalanceCheckErrors, DeleteBalanceCheckResponses, DeleteCounterpartyData, DeleteCounterpartyErrors, DeleteCounterpartyResponses, DeletePersonData, DeletePersonErrors, DeletePersonResponses, DeleteTagData, DeleteTagErrors, DeleteTagResponses, DeleteTransactionData, DeleteTransactionErrors, DeleteTransactionResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetTransactionData, GetTransactionErrors, GetTransactionResponses, ListAccountsData, ListAccountsErrors, ListAccountsResponses, ListBalanceChecksData, ListBalanceChecksErrors, ListBalanceChecksResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListCounterpartiesData, ListCounterpartiesErrors, ListCounterpartiesResponses, ListPeopleData, ListPeopleErrors, ListPeopleResponses, ListTagsData, ListTagsErrors, ListTagsResponses, ListTransactionsData, ListTransactionsErrors, ListTransactionsResponses, MergeCategoryData, MergeCategoryErrors, MergeCategoryResponses, RenameCounterpartyData, RenameCounterpartyErrors, RenameCounterpartyResponses, RenamePersonData, RenamePersonErrors, RenamePersonResponses, RenameTagData, RenameTagErrors, RenameTagResponses, RestoreAccountData, RestoreAccountErrors, RestoreAccountResponses, RestoreCategoryData, RestoreCategoryErrors, RestoreCategoryResponses, SetBalanceData, SetBalanceErrors, SetBalanceResponses, UpdateAccountData, UpdateAccountErrors, UpdateAccountResponses, UpdateCategoryData, UpdateCategoryErrors, UpdateCategoryResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -66,6 +66,28 @@ export const archiveAccount = <ThrowOnError extends boolean = false>(options: Op
  * Restore Account
  */
 export const restoreAccount = <ThrowOnError extends boolean = false>(options: Options<RestoreAccountData, ThrowOnError>): RequestResult<RestoreAccountResponses, RestoreAccountErrors, ThrowOnError> => (options.client ?? client).post<RestoreAccountResponses, RestoreAccountErrors, ThrowOnError>({ url: '/api/accounts/{account_id}/restore', ...options });
+
+/**
+ * List Balance Checks
+ */
+export const listBalanceChecks = <ThrowOnError extends boolean = false>(options: Options<ListBalanceChecksData, ThrowOnError>): RequestResult<ListBalanceChecksResponses, ListBalanceChecksErrors, ThrowOnError> => (options.client ?? client).get<ListBalanceChecksResponses, ListBalanceChecksErrors, ThrowOnError>({ url: '/api/accounts/{account_id}/balance-checks', ...options });
+
+/**
+ * Delete Balance Check
+ */
+export const deleteBalanceCheck = <ThrowOnError extends boolean = false>(options: Options<DeleteBalanceCheckData, ThrowOnError>): RequestResult<DeleteBalanceCheckResponses, DeleteBalanceCheckErrors, ThrowOnError> => (options.client ?? client).delete<DeleteBalanceCheckResponses, DeleteBalanceCheckErrors, ThrowOnError>({ url: '/api/accounts/{account_id}/balance-checks/{date}', ...options });
+
+/**
+ * Set Balance
+ */
+export const setBalance = <ThrowOnError extends boolean = false>(options: Options<SetBalanceData, ThrowOnError>): RequestResult<SetBalanceResponses, SetBalanceErrors, ThrowOnError> => (options.client ?? client).put<SetBalanceResponses, SetBalanceErrors, ThrowOnError>({
+    url: '/api/accounts/{account_id}/balance-checks/{date}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * List Categories

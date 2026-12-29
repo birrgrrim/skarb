@@ -80,6 +80,12 @@ export type AccountRead = {
      * At today's rate, if it is known
      */
     balance_uah: string | null;
+    /**
+     * Last Checked
+     *
+     * When the real balance was last entered
+     */
+    last_checked: string | null;
 };
 
 /**
@@ -109,6 +115,48 @@ export type AccountUpdate = {
 };
 
 export type Amount = number | string;
+
+/**
+ * BalanceCheckRead
+ */
+export type BalanceCheckRead = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Balance
+     */
+    balance: string;
+    /**
+     * Difference
+     *
+     * The part no transaction explains
+     */
+    difference: string;
+    /**
+     * Category Id
+     */
+    category_id: number | null;
+};
+
+/**
+ * BalanceCheckWrite
+ */
+export type BalanceCheckWrite = {
+    /**
+     * Balance
+     *
+     * Negative for a debt
+     */
+    balance: number | string;
+    /**
+     * Category Id
+     *
+     * Count the difference here. Otherwise it only corrects the balance
+     */
+    category_id?: number | null;
+};
 
 /**
  * CategoryCreate
@@ -780,6 +828,130 @@ export type RestoreAccountResponses = {
 };
 
 export type RestoreAccountResponse = RestoreAccountResponses[keyof RestoreAccountResponses];
+
+export type ListBalanceChecksData = {
+    body?: never;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/accounts/{account_id}/balance-checks';
+};
+
+export type ListBalanceChecksErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListBalanceChecksError = ListBalanceChecksErrors[keyof ListBalanceChecksErrors];
+
+export type ListBalanceChecksResponses = {
+    /**
+     * Response List Balance Checks
+     *
+     * Successful Response
+     */
+    200: Array<BalanceCheckRead>;
+};
+
+export type ListBalanceChecksResponse = ListBalanceChecksResponses[keyof ListBalanceChecksResponses];
+
+export type DeleteBalanceCheckData = {
+    body?: never;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+        /**
+         * Date
+         */
+        date: string;
+    };
+    query?: never;
+    url: '/api/accounts/{account_id}/balance-checks/{date}';
+};
+
+export type DeleteBalanceCheckErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteBalanceCheckError = DeleteBalanceCheckErrors[keyof DeleteBalanceCheckErrors];
+
+export type DeleteBalanceCheckResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteBalanceCheckResponse = DeleteBalanceCheckResponses[keyof DeleteBalanceCheckResponses];
+
+export type SetBalanceData = {
+    body: BalanceCheckWrite;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+        /**
+         * Date
+         */
+        date: string;
+    };
+    query?: never;
+    url: '/api/accounts/{account_id}/balance-checks/{date}';
+};
+
+export type SetBalanceErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetBalanceError = SetBalanceErrors[keyof SetBalanceErrors];
+
+export type SetBalanceResponses = {
+    /**
+     * Successful Response
+     */
+    200: BalanceCheckRead;
+};
+
+export type SetBalanceResponse = SetBalanceResponses[keyof SetBalanceResponses];
 
 export type ListCategoriesData = {
     body?: never;

@@ -33,6 +33,20 @@ export function parseAmount(input: string): string | null {
 	return /^(\d+\.?\d*|\.\d+)$/.test(cleaned) && /[1-9]/.test(cleaned) ? cleaned : null;
 }
 
+/** Like parseAmount, but a balance can also be zero or negative. */
+export function parseBalance(input: string): string | null {
+	const trimmed = input.trim();
+	const negative = /^[-−]/.test(trimmed);
+	const digits = negative ? trimmed.slice(1) : trimmed;
+	if (/^0+([.,]0*)?$/.test(digits)) return '0';
+	const amount = parseAmount(digits);
+	return amount && negative ? negate(amount) : amount;
+}
+
+export function negate(amount: string): string {
+	return isNegative(amount) || amount === '0' ? absolute(amount) : `-${amount}`;
+}
+
 export function toIsoDate(date: Date): string {
 	const pad = (n: number) => String(n).padStart(2, '0');
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -53,6 +67,12 @@ export function formatDay(date: string, language: string): string {
 
 export function formatDayWithYear(date: string, language: string): string {
 	return new Intl.DateTimeFormat(language, { dateStyle: 'long' }).format(fromIsoDate(date));
+}
+
+export function formatShortDay(date: string, language: string): string {
+	return new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(
+		fromIsoDate(date)
+	);
 }
 
 export function formatMonth(month: string, language: string): string {
