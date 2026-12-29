@@ -5,6 +5,58 @@ export type ClientOptions = {
 };
 
 /**
+ * AccessTokenCreate
+ */
+export type AccessTokenCreate = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * AccessTokenCreated
+ */
+export type AccessTokenCreated = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Created
+     */
+    created: string;
+    /**
+     * Key
+     *
+     * Shown only once
+     */
+    key: string;
+};
+
+/**
+ * AccessTokenRead
+ */
+export type AccessTokenRead = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Created
+     */
+    created: string;
+};
+
+/**
  * AccountCreate
  */
 export type AccountCreate = {
@@ -2666,3 +2718,121 @@ export type GetBackupsResponses = {
 };
 
 export type GetBackupsResponse = GetBackupsResponses[keyof GetBackupsResponses];
+
+export type ListAccessTokensData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/access-tokens';
+};
+
+export type ListAccessTokensErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListAccessTokensError = ListAccessTokensErrors[keyof ListAccessTokensErrors];
+
+export type ListAccessTokensResponses = {
+    /**
+     * Response List Access Tokens
+     *
+     * Successful Response
+     */
+    200: Array<AccessTokenRead>;
+};
+
+export type ListAccessTokensResponse = ListAccessTokensResponses[keyof ListAccessTokensResponses];
+
+export type CreateAccessTokenData = {
+    body: AccessTokenCreate;
+    path?: never;
+    query?: never;
+    url: '/api/access-tokens';
+};
+
+export type CreateAccessTokenErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateAccessTokenError = CreateAccessTokenErrors[keyof CreateAccessTokenErrors];
+
+export type CreateAccessTokenResponses = {
+    /**
+     * Successful Response
+     */
+    201: AccessTokenCreated;
+};
+
+export type CreateAccessTokenResponse = CreateAccessTokenResponses[keyof CreateAccessTokenResponses];
+
+export type RevokeAccessTokenData = {
+    body?: never;
+    path: {
+        /**
+         * Token Id
+         */
+        token_id: number;
+    };
+    query?: never;
+    url: '/api/access-tokens/{token_id}';
+};
+
+export type RevokeAccessTokenErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RevokeAccessTokenError = RevokeAccessTokenErrors[keyof RevokeAccessTokenErrors];
+
+export type RevokeAccessTokenResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RevokeAccessTokenResponse = RevokeAccessTokenResponses[keyof RevokeAccessTokenResponses];

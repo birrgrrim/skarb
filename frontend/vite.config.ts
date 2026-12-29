@@ -18,6 +18,6 @@ export default defineConfig({
 	server: {
 		port: 42012,
 		strictPort: true,
-		proxy: { '/api': 'http://127.0.0.1:42011' }
+		proxy: { '/api': 'http://127.0.0.1:42011', '/mcp': 'http://127.0.0.1:42011' }
 	}
 });

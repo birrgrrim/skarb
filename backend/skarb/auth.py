@@ -12,8 +12,8 @@ from collections.abc import Callable
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from skarb.errors import DomainError
-from skarb.models import LoginSession, User
+from skarb.errors import DomainError, NotFoundError
+from skarb.models import AccessToken, LoginSession, User
 
 SESSION_LIFETIME = dt.timedelta(days=90)
 MIN_PASSWORD_LENGTH = 10
@@ -87,6 +87,37 @@ def find_user_id(session: Session, token: str) -> int | None:
 
 def end_session(session: Session, token: str) -> None:
     session.execute(delete(LoginSession).where(LoginSession.token_hash == _hash_token(token)))
+
+
+def create_access_token(session: Session, user_id: int, name: str) -> tuple[AccessToken, str]:
+    """Returns the key itself as well. It cannot be shown again."""
+    name = " ".join(name.split())
+    if not name:
+        raise DomainError("A name is required")
+    # The prefix makes a leaked key easy to recognise and to scan for.
+    key = f"skarb_{secrets.token_urlsafe(32)}"
+    token = AccessToken(user_id=user_id, name=name, token_hash=_hash_token(key))
+    session.add(token)
+    session.flush()
+    return token, key
+
+
+def list_access_tokens(session: Session, user_id: int) -> list[AccessToken]:
+    query = select(AccessToken).where(AccessToken.user_id == user_id).order_by(AccessToken.id)
+    return list(session.scalars(query))
+
+
+def revoke_access_token(session: Session, user_id: int, token_id: int) -> None:
+    token = session.get(AccessToken, token_id)
+    if token is None or token.user_id != user_id:
+        raise NotFoundError(f"Access key {token_id} does not exist")
+    session.delete(token)
+
+
+def find_access_token_user(session: Session, key: str) -> int | None:
+    return session.scalar(
+        select(AccessToken.user_id).where(AccessToken.token_hash == _hash_token(key))
+    )
 
 
 def _hash_token(token: str) -> str:

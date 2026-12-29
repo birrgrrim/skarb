@@ -48,7 +48,7 @@ def test_every_route_requires_a_session(anonymous: TestClient) -> None:
                 continue
             url = path.replace("{date}", DATE)
             url = url.replace("{year}", "2026")
-            for name in ("account_id", "category_id", "entry_id", "transaction_id"):
+            for name in ("account_id", "category_id", "entry_id", "transaction_id", "token_id"):
                 url = url.replace(f"{{{name}}}", "1")
             response = anonymous.request(method, url)
             assert response.status_code == 401, f"{method} {path}"
