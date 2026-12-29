@@ -40,6 +40,8 @@ Code, comments, documentation, commits, issues and pull requests are in English.
 - SvelteKit 3: configuration lives in `vite.config.ts`, and library imports use `#lib/...`.
 
 - Reports count only income and expense categories. Transfers and balance corrections never appear in them.
+- The cash flow follows accounts with the purpose `everyday`. Moving money to `investment` or `debt` accounts is a step of its own. The parts always add up to the closing balance: `other` takes what is left.
+- Totals can be shown in USD (`skarb.valuation`): every day is converted at its own NBU rate. Taxes are always in UAH.
 
 ## Workflow
 

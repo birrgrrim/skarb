@@ -71,6 +71,7 @@ class AccountInfo(BaseModel):
     institution: str | None
     holder: str | None
     is_business: bool
+    purpose: str = Field(description="everyday, investment or debt")
     archived: bool
     currency: str
     balance: Decimal = Field(description="Negative for a debt")
@@ -289,8 +290,9 @@ def list_accounts(ctx: Context, include_archived: bool = False) -> AccountList:
             ),
             accounts=[
                 AccountInfo(
-                    **row.model_dump(exclude={"holder_id", "type"}),
+                    **row.model_dump(exclude={"holder_id", "type", "purpose"}),
                     type=row.type.value,
+                    purpose=row.purpose.value,
                     holder=people.get(row.holder_id),
                 )
                 for row in rows

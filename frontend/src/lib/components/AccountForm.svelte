@@ -25,7 +25,8 @@
 		name: account?.name ?? '',
 		institution: account?.institution ?? '',
 		holder_id: account?.holder_id ?? null,
-		is_business: account?.is_business ?? false
+		is_business: account?.is_business ?? false,
+		purpose: account?.purpose ?? 'everyday'
 	});
 	let form = $state(initial());
 	let busy = $state(false);
@@ -92,6 +93,14 @@
 				</select>
 			</label>
 		</div>
+		<label class="block">
+			<span class="label">{t('purpose')}</span>
+			<select class="field" bind:value={form.purpose}>
+				{#each ['everyday', 'investment', 'debt'] as const as purpose (purpose)}
+					<option value={purpose}>{t(`purpose_${purpose}`)}</option>
+				{/each}
+			</select>
+		</label>
 		<label class="flex min-h-11 items-center gap-3">
 			<input type="checkbox" class="size-5 accent-accent" bind:checked={form.is_business} />
 			{t('businessAccount')}

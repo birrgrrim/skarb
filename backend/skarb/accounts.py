@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 
 from skarb.errors import DomainError, NotFoundError
 from skarb.models import Account, AccountType, Person, Posting
-from skarb.money import CURRENCY_DECIMALS, Money
-from skarb.rates import RateNotFoundError, to_base
+from skarb.money import BASE_CURRENCY, CURRENCY_DECIMALS, Money
+from skarb.rates import RateNotFoundError, rate_on, to_base
 
 MONEY_ACCOUNT_TYPES = (AccountType.ASSET, AccountType.LIABILITY)
 
@@ -80,10 +80,15 @@ def account_balances(session: Session, user_id: int) -> dict[int, int]:
     return {account_id: total for account_id, total in rows}
 
 
-def value_in_uah(session: Session, money: Money, date: dt.date) -> Money | None:
-    """Current value, or None when there is no exchange rate yet."""
+def value_on(session: Session, money: Money, currency: str, date: dt.date) -> Money | None:
+    """Value at the NBU rate, or None when there is no rate yet."""
+    if money.currency == currency:
+        return money
     try:
-        return to_base(session, money, date)
+        value = to_base(session, money, date)
+        if currency == BASE_CURRENCY:
+            return value
+        return value.convert_from_base(rate_on(session, currency, date), currency)
     except RateNotFoundError:
         return None
 

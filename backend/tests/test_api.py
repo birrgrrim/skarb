@@ -399,7 +399,7 @@ def test_totals_cover_all_matches(setup: Setup) -> None:
 
     def totals(**params: Any) -> tuple[str, str]:
         page = client.get("/api/transactions", params={"limit": 1, **params}).json()
-        return page["spent_uah"], page["earned_uah"]
+        return page["spent"], page["earned"]
 
     assert totals() == ("35.00", "85.00")
     assert totals(category_id=setup.food) == ("30.00", "0.00")
@@ -437,7 +437,7 @@ def differences(setup: Setup, account: int | None = None) -> dict[str, str]:
 
 def totals(setup: Setup) -> tuple[str, str, int]:
     page = setup.client.get("/api/transactions").json()
-    return page["spent_uah"], page["earned_uah"], page["total"]
+    return page["spent"], page["earned"], page["total"]
 
 
 def test_check_corrects_the_balance_without_counting_as_spending(setup: Setup) -> None:
@@ -592,8 +592,8 @@ def test_report_summary(setup: Setup) -> None:
 
     params = {"date_from": BEFORE, "date_to": DAY}
     report = setup.client.get("/api/reports/summary", params=params).json()
-    assert (report["spent_uah"], report["earned_uah"]) == ("85.00", "85.00")
-    rows = {(r["category_id"], r["amount_uah"], r["transactions"]) for r in report["categories"]}
+    assert (report["spent"], report["earned"]) == ("85.00", "85.00")
+    rows = {(r["category_id"], r["amount"], r["transactions"]) for r in report["categories"]}
     assert rows == {
         (setup.work, "85.00", 1),
         (setup.fees, "50.00", 1),
@@ -601,8 +601,8 @@ def test_report_summary(setup: Setup) -> None:
         (setup.food, "5.00", 1),
     }
     assert report["people"] == [
-        {"person_id": None, "spent_uah": "80.00"},
-        {"person_id": setup.child, "spent_uah": "5.00"},
+        {"person_id": None, "spent": "80.00"},
+        {"person_id": setup.child, "spent": "5.00"},
     ]
 
 
@@ -617,7 +617,7 @@ def test_report_months(setup: Setup) -> None:
     def months(**params: Any) -> list[tuple[str, str]]:
         params = {"last": DAY, **params}
         rows = setup.client.get("/api/reports/months", params=params).json()
-        return [(row["month"], row["spent_uah"]) for row in rows]
+        return [(row["month"], row["spent"]) for row in rows]
 
     assert months(months=2) == [("2025-12-01", "20.00"), ("2026-01-01", "37.00")]
     assert months(months=1, category_id=setup.food) == [("2026-01-01", "30.00")]
@@ -638,7 +638,7 @@ def test_reimbursed_expenses(setup: Setup) -> None:
         summary = client.get("/api/reports/summary", params=period).json()
         listed = client.get("/api/transactions", params=period).json()
         months = client.get("/api/reports/months", params={"last": DAY, **params}).json()
-        return [summary["spent_uah"], listed["spent_uah"], months[-1]["spent_uah"]]
+        return [summary["spent"], listed["spent"], months[-1]["spent"]]
 
     # An ordinary tag changes nothing.
     assert spent(reimbursed=False) == ["17.00"] * 3
@@ -666,3 +666,65 @@ def test_taxes(setup: Setup) -> None:
     assert {d["remaining_uah"] for d in year["quarters"][0]["dues"]} == {"0.00"}
     assert client.put("/api/taxes/settled", json={"until": "2026-03-30"}).status_code == 400
     assert client.get("/api/taxes/2020").status_code == 400
+
+
+def test_cash_flow(setup: Setup) -> None:
+    client = setup.client
+    broker = create(
+        client, "accounts", type="asset", currency="UAH", name="Broker", purpose="investment"
+    )
+    loan = create(client, "accounts", type="liability", currency="UAH", name="Loan")
+    client.patch(f"/api/accounts/{loan}", json={"purpose": "debt"})
+    tag = create(client, "tags", name="Employer")
+    client.put(f"/api/tags/{tag}/reimbursed", json={"is_reimbursed": True})
+    check(setup, "1000", BEFORE)
+
+    def expense(amount: str, **extra: Any) -> None:
+        lines = [{"category_id": setup.food, "amount": amount}]
+        setup.post({"kind": "expense", "account_id": setup.uah, "lines": lines, **extra})
+
+    def transfer(target: int, amount: str) -> None:
+        accounts = {"from_account_id": setup.uah, "to_account_id": target}
+        setup.post({"kind": "transfer", **accounts, "amount": amount})
+
+    lines = [{"category_id": setup.work, "amount": "10"}]
+    setup.post({"kind": "income", "account_id": setup.usd, "lines": lines})
+    expense("85")
+    expense("42.50", tag_ids=[tag])
+    transfer(broker, "200")
+    transfer(loan, "100")
+    transfer(setup.credit, "50")
+
+    params = {"date_from": DAY, "date_to": DAY}
+    assert client.get("/api/reports/cash-flow", params=params).json() == {
+        "opening": "1000.00",
+        "earned": "425.00",
+        "spent": "85.00",
+        "reimbursed": "42.50",
+        "invested": "200.00",
+        "debts": "100.00",
+        "other": "0.00",
+        "closing": "997.50",
+    }
+    # A correction is neither spending nor income.
+    check(setup, "600", DAY)
+    flow = client.get("/api/reports/cash-flow", params=params).json()
+    assert (flow["spent"], flow["other"], flow["closing"]) == ("85.00", "77.50", "1075.00")
+
+
+def test_reports_in_dollars(setup: Setup) -> None:
+    client = setup.client
+    with Session(client.app.state.engine) as session, session.begin():  # type: ignore[attr-defined]
+        session.add(FxRate(currency="USD", date=dt.date(2026, 1, 10), rate=Decimal("40")))
+    # The same day costs are converted at the rate of that day.
+    spend(setup, "400", BEFORE)
+    spend(setup, "425", DAY)
+    period = {"date_from": BEFORE, "date_to": DAY, "currency": "USD"}
+    summary = client.get("/api/reports/summary", params=period).json()
+    assert (summary["spent"], summary["categories"][0]["amount"]) == ("20.00", "20.00")
+    listed = client.get("/api/transactions", params=period).json()
+    assert (listed["currency"], listed["spent"]) == ("USD", "20.00")
+    months = client.get("/api/reports/months", params={"last": DAY, "currency": "USD"}).json()
+    assert months[-1]["spent"] == "20.00"
+    card = next(a for a in client.get("/api/accounts").json() if a["id"] == setup.uah)
+    assert (card["balance_uah"], card["balance_usd"]) == ("-825.00", "-19.41")

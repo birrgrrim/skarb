@@ -3,8 +3,9 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Final
 
-BASE_CURRENCY = "UAH"
+BASE_CURRENCY: Final = "UAH"
 
 # Supported currencies and their number of decimal places.
 CURRENCY_DECIMALS = {

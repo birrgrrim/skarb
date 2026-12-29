@@ -1,8 +1,10 @@
 <script lang="ts">
-	import type { AccountRead } from '#lib/api/index.js';
+	import type { AccountRead, EntryRead } from '#lib/api/index.js';
 	import { books } from '#lib/books.svelte.js';
 	import AccountForm from '#lib/components/AccountForm.svelte';
 	import BalanceForm from '#lib/components/BalanceForm.svelte';
+	import PersonForm from '#lib/components/PersonForm.svelte';
+	import { view } from '#lib/currency.svelte.js';
 	import { formatMoney, formatShortDay, isNegative } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
 
@@ -17,14 +19,18 @@
 		].filter((group) => group.accounts.length)
 	);
 
+	const valueOf = (account: AccountRead) =>
+		view.currency === 'USD' ? account.balance_usd : account.balance_uah;
+
 	/** Exact sum of amounts that all have two decimal places. */
 	function total(accounts: AccountRead[]): string {
-		const cents = accounts.reduce((sum, a) => sum + BigInt((a.balance_uah ?? '0.00').replace('.', '')), 0n);
+		const cents = accounts.reduce((sum, a) => sum + BigInt((valueOf(a) ?? '0.00').replace('.', '')), 0n);
 		const digits = String(cents < 0n ? -cents : cents).padStart(3, '0');
 		return `${cents < 0n ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`;
 	}
 
 	let editing = $state.raw<AccountRead | 'new' | null>(null);
+	let renaming = $state.raw<EntryRead | null>(null);
 	let checking = $state.raw<AccountRead | null>(null);
 	let unchecked = $derived(active.filter((account) => !account.last_checked).length);
 	function saved() {
@@ -37,7 +43,7 @@
 <div class="mb-6 flex items-end justify-between gap-4">
 	<div>
 		<h1 class="text-sm text-muted">{t('netWorth')}</h1>
-		<p class="text-3xl font-semibold tabular-nums">{formatMoney(total(active), 'UAH', i18n.language, { whole: true })}</p>
+		<p class="text-3xl font-semibold tabular-nums">{formatMoney(total(active), view.currency, i18n.language, { whole: true })}</p>
 		{#if unchecked}<p class="text-sm text-muted">{t('approximate', { count: String(unchecked) })}</p>{/if}
 	</div>
 	<button type="button" class="button-primary" onclick={() => (editing = 'new')}>+ {t('addAccount')}</button>
@@ -46,8 +52,12 @@
 {#each groups as { id, name, accounts } (id)}
 		<section class="mb-6">
 			<h2 class="mb-2 flex justify-between text-sm font-medium text-muted">
-				<span>{name}</span>
-				<span class="tabular-nums">{formatMoney(total(accounts), 'UAH', i18n.language, { whole: true })}</span>
+				{#if id === null}
+					<span>{name}</span>
+				{:else}
+					<button type="button" class="cursor-pointer hover:underline" aria-label="{t('rename')}: {name}" onclick={() => (renaming = { id, name })}>{name} ✎</button>
+				{/if}
+				<span class="tabular-nums">{formatMoney(total(accounts), view.currency, i18n.language, { whole: true })}</span>
 			</h2>
 			<ul class="card divide-y divide-line">
 				{#each accounts as account (account.id)}
@@ -58,7 +68,8 @@
 								{[
 									account.institution,
 									account.is_business && t('business'),
-									account.type === 'liability' && t('debt'),
+									account.purpose === 'everyday' && account.type === 'liability' && t('debt'),
+									account.purpose !== 'everyday' && t(`purpose_${account.purpose}`),
 									account.last_checked
 										? t('checked', { date: formatShortDay(account.last_checked, i18n.language) })
 										: t('neverChecked')
@@ -69,9 +80,9 @@
 						</div>
 						<div class="text-right tabular-nums">
 							<p class={['font-medium', isNegative(account.balance) && 'text-danger']}>{formatMoney(account.balance, account.currency, i18n.language)}</p>
-							{#if account.currency !== 'UAH'}
+							{#if account.currency !== view.currency}
 								<p class="text-sm text-muted">
-									{account.balance_uah === null ? t('noRate') : formatMoney(account.balance_uah, 'UAH', i18n.language, { whole: true })}
+									{valueOf(account) === null ? t('noRate') : formatMoney(valueOf(account)!, view.currency, i18n.language, { whole: true })}
 								</p>
 							{/if}
 						</div>
@@ -91,4 +102,7 @@
 {/if}
 {#if checking}
 	<BalanceForm account={checking} onclose={() => (checking = null)} onsaved={saved} onchanged={() => books.loadAccounts()} />
+{/if}
+{#if renaming}
+	<PersonForm person={renaming} onclose={() => (renaming = null)} onsaved={() => { renaming = null; books.load(); }} />
 {/if}

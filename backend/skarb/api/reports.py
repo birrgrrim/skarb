@@ -1,4 +1,5 @@
 import datetime as dt
+from dataclasses import asdict
 from decimal import Decimal
 from typing import Annotated
 
@@ -7,25 +8,25 @@ from pydantic import BaseModel, Field
 
 from skarb import reports
 from skarb.api.deps import ERROR_RESPONSES, REIMBURSED, SessionDep, UserId
-from skarb.money import BASE_CURRENCY, Money
+from skarb.valuation import Converter, ReportCurrency
 
 router = APIRouter(prefix="/reports", tags=["reports"], responses=ERROR_RESPONSES)
 
 
 class CategoryTotal(BaseModel):
     category_id: int
-    amount_uah: Decimal
+    amount: Decimal
     transactions: int
 
 
 class PersonTotal(BaseModel):
     person_id: int | None
-    spent_uah: Decimal
+    spent: Decimal
 
 
 class ReportSummary(BaseModel):
-    spent_uah: Decimal
-    earned_uah: Decimal
+    spent: Decimal
+    earned: Decimal
     categories: list[CategoryTotal] = Field(
         description="Income and expense, largest first. Subcategories are not added to parents"
     )
@@ -34,12 +35,39 @@ class ReportSummary(BaseModel):
 
 class MonthTotal(BaseModel):
     month: dt.date = Field(description="The first day")
-    spent_uah: Decimal
-    earned_uah: Decimal
+    spent: Decimal
+    earned: Decimal
 
 
-def _uah(minor: int) -> Decimal:
-    return Money(minor, BASE_CURRENCY).to_decimal()
+class CashFlow(BaseModel):
+    """opening + earned - spent - reimbursed - invested - debts + other = closing"""
+
+    opening: Decimal = Field(description="Everyday accounts, less what is owed on credit cards")
+    closing: Decimal
+    earned: Decimal
+    spent: Decimal = Field(description="Without what someone else pays back")
+    reimbursed: Decimal
+    invested: Decimal = Field(description="Moved to investments, less what came back")
+    debts: Decimal = Field(description="Paid off or lent, less what was borrowed or returned")
+    other: Decimal = Field(description="Exchange rates, balance corrections and anything else")
+
+
+type Currency = Annotated[
+    ReportCurrency, Query(description="Every day is converted at its own NBU rate")
+]
+
+
+@router.get("/cash-flow")
+def get_cash_flow(
+    session: SessionDep,
+    user_id: UserId,
+    date_from: dt.date,
+    date_to: dt.date,
+    currency: Currency = "UAH",
+) -> CashFlow:
+    flow = reports.cash_flow(session, user_id, date_from, date_to, currency)
+    show = Converter(session, currency).show
+    return CashFlow(**{name: show(minor) for name, minor in asdict(flow).items()})
 
 
 @router.get("/summary")
@@ -49,21 +77,25 @@ def get_summary(
     date_from: dt.date,
     date_to: dt.date,
     reimbursed: Annotated[bool, Query(description=REIMBURSED)] = True,
+    currency: Currency = "UAH",
 ) -> ReportSummary:
-    summary = reports.summarize(session, user_id, date_from, date_to, reimbursed=reimbursed)
+    summary = reports.summarize(
+        session, user_id, date_from, date_to, reimbursed=reimbursed, currency=currency
+    )
+    show = Converter(session, currency).show
     return ReportSummary(
-        spent_uah=_uah(summary.spent),
-        earned_uah=_uah(summary.earned),
+        spent=show(summary.spent),
+        earned=show(summary.earned),
         categories=[
             CategoryTotal(
                 category_id=row.category_id,
-                amount_uah=_uah(row.amount),
+                amount=show(row.amount),
                 transactions=row.transactions,
             )
             for row in summary.categories
         ],
         people=[
-            PersonTotal(person_id=person_id, spent_uah=_uah(amount))
+            PersonTotal(person_id=person_id, spent=show(amount))
             for person_id, amount in summary.people.items()
         ],
     )
@@ -77,9 +109,12 @@ def get_months(
     months: Annotated[int, Query(ge=1, le=60)] = 12,
     category_id: Annotated[int | None, Query(description="Includes its subcategories")] = None,
     reimbursed: Annotated[bool, Query(description=REIMBURSED)] = True,
+    currency: Currency = "UAH",
 ) -> list[MonthTotal]:
-    rows = reports.by_month(session, user_id, last, months, category_id, reimbursed=reimbursed)
+    rows = reports.by_month(
+        session, user_id, last, months, category_id, reimbursed=reimbursed, currency=currency
+    )
+    show = Converter(session, currency).show
     return [
-        MonthTotal(month=row.month, spent_uah=_uah(row.spent), earned_uah=_uah(row.earned))
-        for row in rows
+        MonthTotal(month=row.month, spent=show(row.spent), earned=show(row.earned)) for row in rows
     ]

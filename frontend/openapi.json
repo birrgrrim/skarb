@@ -2435,6 +2435,17 @@
             "description": "Words from the note or counterparty"
           },
           {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReportCurrency",
+              "description": "Only for the totals",
+              "default": "UAH"
+            },
+            "description": "Only for the totals"
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -3131,6 +3142,100 @@
         }
       }
     },
+    "/api/reports/cash-flow": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Get Cash Flow",
+        "operationId": "get_cash_flow",
+        "parameters": [
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReportCurrency",
+              "description": "Every day is converted at its own NBU rate",
+              "default": "UAH"
+            },
+            "description": "Every day is converted at its own NBU rate"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashFlow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/reports/summary": {
       "get": {
         "tags": [
@@ -3170,6 +3275,17 @@
               "title": "Reimbursed"
             },
             "description": "Include expenses that someone else pays back"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReportCurrency",
+              "description": "Every day is converted at its own NBU rate",
+              "default": "UAH"
+            },
+            "description": "Every day is converted at its own NBU rate"
           }
         ],
         "responses": {
@@ -3287,6 +3403,17 @@
               "title": "Reimbursed"
             },
             "description": "Include expenses that someone else pays back"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReportCurrency",
+              "description": "Every day is converted at its own NBU rate",
+              "default": "UAH"
+            },
+            "description": "Every day is converted at its own NBU rate"
           }
         ],
         "responses": {
@@ -3974,6 +4101,10 @@
             "type": "boolean",
             "title": "Is Business",
             "default": false
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/AccountPurpose",
+            "default": "everyday"
           }
         },
         "additionalProperties": false,
@@ -3988,6 +4119,16 @@
       "AccountName": {
         "type": "string",
         "minLength": 1
+      },
+      "AccountPurpose": {
+        "type": "string",
+        "enum": [
+          "everyday",
+          "investment",
+          "debt"
+        ],
+        "title": "AccountPurpose",
+        "description": "Where an account belongs in the cash flow."
       },
       "AccountRead": {
         "properties": {
@@ -4032,6 +4173,9 @@
             "type": "boolean",
             "title": "Is Business"
           },
+          "purpose": {
+            "$ref": "#/components/schemas/AccountPurpose"
+          },
           "archived": {
             "type": "boolean",
             "title": "Archived"
@@ -4051,6 +4195,18 @@
               }
             ],
             "title": "Balance Uah",
+            "description": "At today's rate, if it is known"
+          },
+          "balance_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Usd",
             "description": "At today's rate, if it is known"
           },
           "last_checked": {
@@ -4076,9 +4232,11 @@
           "institution",
           "holder_id",
           "is_business",
+          "purpose",
           "archived",
           "balance",
           "balance_uah",
+          "balance_usd",
           "last_checked"
         ],
         "title": "AccountRead"
@@ -4126,6 +4284,10 @@
             "type": "boolean",
             "title": "Is Business",
             "default": false
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/AccountPurpose",
+            "default": "everyday"
           }
         },
         "additionalProperties": false,
@@ -4261,6 +4423,60 @@
         ],
         "title": "BalanceCheckWrite"
       },
+      "CashFlow": {
+        "properties": {
+          "opening": {
+            "type": "string",
+            "title": "Opening",
+            "description": "Everyday accounts, less what is owed on credit cards"
+          },
+          "closing": {
+            "type": "string",
+            "title": "Closing"
+          },
+          "earned": {
+            "type": "string",
+            "title": "Earned"
+          },
+          "spent": {
+            "type": "string",
+            "title": "Spent",
+            "description": "Without what someone else pays back"
+          },
+          "reimbursed": {
+            "type": "string",
+            "title": "Reimbursed"
+          },
+          "invested": {
+            "type": "string",
+            "title": "Invested",
+            "description": "Moved to investments, less what came back"
+          },
+          "debts": {
+            "type": "string",
+            "title": "Debts",
+            "description": "Paid off or lent, less what was borrowed or returned"
+          },
+          "other": {
+            "type": "string",
+            "title": "Other",
+            "description": "Exchange rates, balance corrections and anything else"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opening",
+          "closing",
+          "earned",
+          "spent",
+          "reimbursed",
+          "invested",
+          "debts",
+          "other"
+        ],
+        "title": "CashFlow",
+        "description": "opening + earned - spent - reimbursed - invested - debts + other = closing"
+      },
       "CategoryCreate": {
         "properties": {
           "type": {
@@ -4367,9 +4583,9 @@
             "type": "integer",
             "title": "Category Id"
           },
-          "amount_uah": {
+          "amount": {
             "type": "string",
-            "title": "Amount Uah"
+            "title": "Amount"
           },
           "transactions": {
             "type": "integer",
@@ -4379,7 +4595,7 @@
         "type": "object",
         "required": [
           "category_id",
-          "amount_uah",
+          "amount",
           "transactions"
         ],
         "title": "CategoryTotal"
@@ -4861,20 +5077,20 @@
             "title": "Month",
             "description": "The first day"
           },
-          "spent_uah": {
+          "spent": {
             "type": "string",
-            "title": "Spent Uah"
+            "title": "Spent"
           },
-          "earned_uah": {
+          "earned": {
             "type": "string",
-            "title": "Earned Uah"
+            "title": "Earned"
           }
         },
         "type": "object",
         "required": [
           "month",
-          "spent_uah",
-          "earned_uah"
+          "spent",
+          "earned"
         ],
         "title": "MonthTotal"
       },
@@ -4891,15 +5107,15 @@
             ],
             "title": "Person Id"
           },
-          "spent_uah": {
+          "spent": {
             "type": "string",
-            "title": "Spent Uah"
+            "title": "Spent"
           }
         },
         "type": "object",
         "required": [
           "person_id",
-          "spent_uah"
+          "spent"
         ],
         "title": "PersonTotal"
       },
@@ -4970,15 +5186,22 @@
         ],
         "title": "Reimbursed"
       },
+      "ReportCurrency": {
+        "type": "string",
+        "enum": [
+          "UAH",
+          "USD"
+        ]
+      },
       "ReportSummary": {
         "properties": {
-          "spent_uah": {
+          "spent": {
             "type": "string",
-            "title": "Spent Uah"
+            "title": "Spent"
           },
-          "earned_uah": {
+          "earned": {
             "type": "string",
-            "title": "Earned Uah"
+            "title": "Earned"
           },
           "categories": {
             "items": {
@@ -4998,8 +5221,8 @@
         },
         "type": "object",
         "required": [
-          "spent_uah",
-          "earned_uah",
+          "spent",
+          "earned",
           "categories",
           "people"
         ],
@@ -5264,22 +5487,26 @@
             "type": "integer",
             "title": "Total"
           },
-          "spent_uah": {
+          "currency": {
+            "$ref": "#/components/schemas/ReportCurrency"
+          },
+          "spent": {
             "type": "string",
-            "title": "Spent Uah",
+            "title": "Spent",
             "description": "Over all matches, not only this page"
           },
-          "earned_uah": {
+          "earned": {
             "type": "string",
-            "title": "Earned Uah"
+            "title": "Earned"
           }
         },
         "type": "object",
         "required": [
           "items",
           "total",
-          "spent_uah",
-          "earned_uah"
+          "currency",
+          "spent",
+          "earned"
         ],
         "title": "TransactionPage"
       },

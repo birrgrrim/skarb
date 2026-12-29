@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupSpending, shareOf } from '#lib/overview.js';
+import { groupSpending, ringSlices, shareOf } from '#lib/overview.js';
 import {
 	comparisonRange,
 	formatPeriod,
@@ -66,9 +66,9 @@ describe('spending groups', () => {
 			] as const
 		).map(([id, parent_id, type]) => [id, { id, parent_id, type } as CategoryRead])
 	);
-	const row = (category_id: number, amount_uah: string) => ({
+	const row = (category_id: number, amount: string) => ({
 		category_id,
-		amount_uah,
+		amount,
 		transactions: 1
 	});
 
@@ -90,5 +90,29 @@ describe('spending groups', () => {
 		expect(shareOf('50.00', '200.00')).toBe(25);
 		expect(shareOf('-5.00', '200.00')).toBe(0);
 		expect(shareOf('5.00', '0.00')).toBe(0);
+	});
+});
+
+describe('ringSlices', () => {
+	const group = (id: number, amount: string) => ({ id, amount, previous: '0.00', transactions: 1 });
+	const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+	it('fills the ring and folds small groups together', () => {
+		const slices = ringSlices(ids.map((id) => group(id, `${100 - id}.00`)), ids);
+		expect(slices).toHaveLength(8);
+		expect(slices.at(-1)).toMatchObject({ id: null, amount: '183.00' });
+		expect(slices.reduce((sum, slice) => sum + slice.share, 0)).toBeCloseTo(100);
+		expect(new Set(slices.map((slice) => slice.color)).size).toBe(8);
+	});
+
+	it('keeps the colour of a category when others change', () => {
+		const before = ringSlices([group(2, '9.00'), group(3, '5.00')], ids);
+		const after = ringSlices([group(10, '90.00'), group(3, '50.00')], [...ids, 10]);
+		const colorOf3 = (slices: typeof before) => slices.find((slice) => slice.id === 3)?.color;
+		expect(colorOf3(after)).toBe(colorOf3(before));
+	});
+
+	it('leaves out refunds', () => {
+		expect(ringSlices([group(1, '10.00'), group(2, '-3.00')], ids)).toMatchObject([{ id: 1, share: 100 }]);
 	});
 });

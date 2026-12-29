@@ -8,9 +8,9 @@ from sqlalchemy.orm import Session
 
 from skarb import accounts, balances
 from skarb.api.deps import ERROR_RESPONSES, SessionDep, UserId
-from skarb.models import Account, AccountType, BalanceCheck
-from skarb.money import Money
-from skarb.rates import KYIV
+from skarb.models import Account, AccountPurpose, AccountType, BalanceCheck
+from skarb.money import BASE_CURRENCY, Money
+from skarb.rates import today
 
 router = APIRouter(prefix="/accounts", tags=["accounts"], responses=ERROR_RESPONSES)
 
@@ -26,6 +26,7 @@ class AccountCreate(BaseModel):
     institution: str | None = None
     holder_id: int | None = None
     is_business: bool = False
+    purpose: AccountPurpose = AccountPurpose.EVERYDAY
 
 
 class AccountUpdate(BaseModel):
@@ -37,6 +38,7 @@ class AccountUpdate(BaseModel):
     institution: str | None = None
     holder_id: int | None = None
     is_business: bool = False
+    purpose: AccountPurpose = AccountPurpose.EVERYDAY
 
 
 class AccountRead(BaseModel):
@@ -47,9 +49,11 @@ class AccountRead(BaseModel):
     institution: str | None
     holder_id: int | None
     is_business: bool
+    purpose: AccountPurpose
     archived: bool
     balance: Decimal = Field(description="Negative for a debt")
     balance_uah: Decimal | None = Field(description="At today's rate, if it is known")
+    balance_usd: Decimal | None = Field(description="At today's rate, if it is known")
     last_checked: dt.date | None = Field(description="When the real balance was last entered")
 
 
@@ -74,7 +78,8 @@ def _read(
 ) -> AccountRead:
     assert account.currency is not None  # noqa: S101
     money = Money(balance, account.currency)
-    value = accounts.value_in_uah(session, money, dt.datetime.now(KYIV).date())
+    value = accounts.value_on(session, money, BASE_CURRENCY, today())
+    in_usd = accounts.value_on(session, money, "USD", today())
     return AccountRead(
         id=account.id,
         type=account.type,
@@ -83,9 +88,11 @@ def _read(
         institution=account.institution,
         holder_id=account.holder_id,
         is_business=account.is_business,
+        purpose=account.purpose,
         archived=account.archived_at is not None,
         balance=money.to_decimal(),
         balance_uah=value.to_decimal() if value else None,
+        balance_usd=in_usd.to_decimal() if in_usd else None,
         last_checked=last_checked,
     )
 

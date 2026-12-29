@@ -8,6 +8,7 @@
 	import PeriodPicker from '#lib/components/PeriodPicker.svelte';
 	import TransactionForm from '#lib/components/TransactionForm.svelte';
 	import TransactionRow from '#lib/components/TransactionRow.svelte';
+	import { view } from '#lib/currency.svelte.js';
 	import { formatDay, formatDayWithYear, formatMoney, toIsoDate } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
 	import { parsePeriod, periodOf, periodRange } from '#lib/period.js';
@@ -54,6 +55,7 @@
 			person_id: personId,
 			reimbursed: !ownOnly,
 			text,
+			currency: view.currency,
 			limit: PAGE_SIZE,
 			offset
 		};
@@ -120,11 +122,11 @@
 	<dl class="card mb-6 flex flex-wrap gap-x-10 gap-y-2 p-4 tabular-nums">
 		<div>
 			<dt class="text-sm text-muted">{t('spent')}</dt>
-			<dd class="text-xl font-semibold">{formatMoney(result.spent_uah, 'UAH', i18n.language, { whole: true })}</dd>
+			<dd class="text-xl font-semibold">{formatMoney(result.spent, result.currency, i18n.language, { whole: true })}</dd>
 		</div>
 		<div>
 			<dt class="text-sm text-muted">{t('earned')}</dt>
-			<dd class="text-xl font-semibold text-income">{formatMoney(result.earned_uah, 'UAH', i18n.language, { whole: true })}</dd>
+			<dd class="text-xl font-semibold text-income">{formatMoney(result.earned, result.currency, i18n.language, { whole: true })}</dd>
 		</div>
 		<div>
 			<dt class="text-sm text-muted">{t('count')}</dt>

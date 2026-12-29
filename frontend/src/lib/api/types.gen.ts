@@ -107,9 +107,17 @@ export type AccountCreate = {
      * Is Business
      */
     is_business?: boolean;
+    purpose?: AccountPurpose;
 };
 
 export type AccountName = string;
+
+/**
+ * AccountPurpose
+ *
+ * Where an account belongs in the cash flow.
+ */
+export type AccountPurpose = 'everyday' | 'investment' | 'debt';
 
 /**
  * AccountRead
@@ -140,6 +148,7 @@ export type AccountRead = {
      * Is Business
      */
     is_business: boolean;
+    purpose: AccountPurpose;
     /**
      * Archived
      */
@@ -156,6 +165,12 @@ export type AccountRead = {
      * At today's rate, if it is known
      */
     balance_uah: string | null;
+    /**
+     * Balance Usd
+     *
+     * At today's rate, if it is known
+     */
+    balance_usd: string | null;
     /**
      * Last Checked
      *
@@ -188,6 +203,7 @@ export type AccountUpdate = {
      * Is Business
      */
     is_business?: boolean;
+    purpose?: AccountPurpose;
 };
 
 export type Amount = number | string;
@@ -261,6 +277,56 @@ export type BalanceCheckWrite = {
 };
 
 /**
+ * CashFlow
+ *
+ * opening + earned - spent - reimbursed - invested - debts + other = closing
+ */
+export type CashFlow = {
+    /**
+     * Opening
+     *
+     * Everyday accounts, less what is owed on credit cards
+     */
+    opening: string;
+    /**
+     * Closing
+     */
+    closing: string;
+    /**
+     * Earned
+     */
+    earned: string;
+    /**
+     * Spent
+     *
+     * Without what someone else pays back
+     */
+    spent: string;
+    /**
+     * Reimbursed
+     */
+    reimbursed: string;
+    /**
+     * Invested
+     *
+     * Moved to investments, less what came back
+     */
+    invested: string;
+    /**
+     * Debts
+     *
+     * Paid off or lent, less what was borrowed or returned
+     */
+    debts: string;
+    /**
+     * Other
+     *
+     * Exchange rates, balance corrections and anything else
+     */
+    other: string;
+};
+
+/**
  * CategoryCreate
  */
 export type CategoryCreate = {
@@ -327,9 +393,9 @@ export type CategoryTotal = {
      */
     category_id: number;
     /**
-     * Amount Uah
+     * Amount
      */
-    amount_uah: string;
+    amount: string;
     /**
      * Transactions
      */
@@ -628,13 +694,13 @@ export type MonthTotal = {
      */
     month: string;
     /**
-     * Spent Uah
+     * Spent
      */
-    spent_uah: string;
+    spent: string;
     /**
-     * Earned Uah
+     * Earned
      */
-    earned_uah: string;
+    earned: string;
 };
 
 /**
@@ -646,9 +712,9 @@ export type PersonTotal = {
      */
     person_id: number | null;
     /**
-     * Spent Uah
+     * Spent
      */
-    spent_uah: string;
+    spent: string;
 };
 
 /**
@@ -693,18 +759,20 @@ export type Reimbursed = {
     is_reimbursed: boolean;
 };
 
+export type ReportCurrency = 'UAH' | 'USD';
+
 /**
  * ReportSummary
  */
 export type ReportSummary = {
     /**
-     * Spent Uah
+     * Spent
      */
-    spent_uah: string;
+    spent: string;
     /**
-     * Earned Uah
+     * Earned
      */
-    earned_uah: string;
+    earned: string;
     /**
      * Categories
      *
@@ -892,16 +960,17 @@ export type TransactionPage = {
      * Total
      */
     total: number;
+    currency: ReportCurrency;
     /**
-     * Spent Uah
+     * Spent
      *
      * Over all matches, not only this page
      */
-    spent_uah: string;
+    spent: string;
     /**
-     * Earned Uah
+     * Earned
      */
-    earned_uah: string;
+    earned: string;
 };
 
 /**
@@ -2363,6 +2432,10 @@ export type ListTransactionsData = {
          */
         text?: string;
         /**
+         * Only for the totals
+         */
+        currency?: ReportCurrency;
+        /**
          * Limit
          */
         limit?: number;
@@ -2754,6 +2827,56 @@ export type DeleteDraftResponses = {
 
 export type DeleteDraftResponse = DeleteDraftResponses[keyof DeleteDraftResponses];
 
+export type GetCashFlowData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Date From
+         */
+        date_from: string;
+        /**
+         * Date To
+         */
+        date_to: string;
+        /**
+         * Every day is converted at its own NBU rate
+         */
+        currency?: ReportCurrency;
+    };
+    url: '/api/reports/cash-flow';
+};
+
+export type GetCashFlowErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetCashFlowError = GetCashFlowErrors[keyof GetCashFlowErrors];
+
+export type GetCashFlowResponses = {
+    /**
+     * Successful Response
+     */
+    200: CashFlow;
+};
+
+export type GetCashFlowResponse = GetCashFlowResponses[keyof GetCashFlowResponses];
+
 export type GetSummaryData = {
     body?: never;
     path?: never;
@@ -2772,6 +2895,10 @@ export type GetSummaryData = {
          * Include expenses that someone else pays back
          */
         reimbursed?: boolean;
+        /**
+         * Every day is converted at its own NBU rate
+         */
+        currency?: ReportCurrency;
     };
     url: '/api/reports/summary';
 };
@@ -2832,6 +2959,10 @@ export type GetMonthsData = {
          * Include expenses that someone else pays back
          */
         reimbursed?: boolean;
+        /**
+         * Every day is converted at its own NBU rate
+         */
+        currency?: ReportCurrency;
     };
     url: '/api/reports/months';
 };

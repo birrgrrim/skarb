@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from skarb.categories import CATEGORY_TYPES
 from skarb.models import (
     Account,
     AccountType,
@@ -16,6 +17,8 @@ from skarb.models import (
     Transaction,
     TransactionTag,
 )
+from skarb.money import BASE_CURRENCY
+from skarb.valuation import Converter, ReportCurrency
 
 
 @dataclass(frozen=True)
@@ -36,7 +39,8 @@ class TransactionFilter:
 class TransactionPage:
     items: list[Transaction]
     total: int
-    # Over all matches, in UAH minor units. Limited to the chosen category and person.
+    # Over all matches, in minor units of the requested currency.
+    # Limited to the chosen category and person.
     spent: int
     earned: int
 
@@ -47,7 +51,13 @@ def not_reimbursed() -> ColumnElement[bool]:
 
 
 def find_transactions(
-    session: Session, user_id: int, filters: TransactionFilter, *, limit: int, offset: int
+    session: Session,
+    user_id: int,
+    filters: TransactionFilter,
+    *,
+    limit: int,
+    offset: int,
+    currency: ReportCurrency = BASE_CURRENCY,
 ) -> TransactionPage:
     """One page, newest first, with totals for everything that matches."""
     query = select(Transaction).where(Transaction.user_id == user_id)
@@ -87,16 +97,18 @@ def find_transactions(
     total = session.scalar(select(func.count()).select_from(matches)) or 0
 
     sums = (
-        select(Account.type, func.sum(Posting.base_amount))
+        select(Account.type, Transaction.date, func.sum(Posting.base_amount))
         .join(Account, Posting.account_id == Account.id)
-        .where(Posting.transaction_id.in_(select(matches.c.id)))
-        .group_by(Account.type)
+        .join(Transaction, Posting.transaction_id == Transaction.id)
+        .where(Posting.transaction_id.in_(select(matches.c.id)), Account.type.in_(CATEGORY_TYPES))
+        .group_by(Account.type, Transaction.date)
     )
     if filters.category_id is not None:
         sums = sums.where(Posting.account_id.in_(categories))
     if filters.person_id is not None:
         sums = sums.where(Posting.person_id == filters.person_id)
-    by_type = {kind: amount for kind, amount in session.execute(sums)}
+    rows = ((kind, date, amount) for kind, date, amount in session.execute(sums))
+    by_type = Converter(session, currency).total(rows)
 
     page = session.scalars(
         query.options(selectinload(Transaction.postings), selectinload(Transaction.tags))
