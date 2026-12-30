@@ -1,6 +1,6 @@
 # Skarb: project plan
 
-Self-hosted personal finance tracker running on a Mac mini. It tracks income, expenses, investments, debts, loans and Ukrainian sole proprietor (FOP) taxes, produces reports, and exposes the data over MCP for deeper analysis.
+Self-hosted personal finance tracker running on a home server. It tracks income, expenses, investments, debts, loans and Ukrainian sole proprietor (FOP) taxes, produces reports, and exposes the data over MCP for deeper analysis.
 
 ## Scope decisions
 
@@ -12,7 +12,7 @@ Self-hosted personal finance tracker running on a Mac mini. It tracks income, ex
 
 ## Stack
 
-Aligned with [BeanBrain](https://github.com/birrgrrim/beanbrain), a sibling project deployed the same way. Deliberate differences are listed below the table.
+Aligned with [BeanBrain](https://github.com/birrgrrim/beanbrain), a sibling project. Deliberate differences are listed below the table.
 
 | Layer | Choice | Why |
 |---|---|---|
@@ -38,7 +38,7 @@ Aligned with [BeanBrain](https://github.com/birrgrrim/beanbrain), a sibling proj
 
 - **Static frontend build** (`adapter-static` in SPA mode) instead of `adapter-node`: one process to run instead of two, and no need for server rendering.
 - **Generated API types** instead of hand-written ones.
-- **Own ports**: production 8010, next to BeanBrain on the server. Development uses 42011 (API) and 42012 (UI), away from the ports common on a work laptop.
+- **Own ports.** Development uses 42011 (API) and 42012 (UI), away from commonly used ones.
 - **Python package named `skarb`, not `app`,** so processes are distinguishable. BeanBrain's `make prod-stop` matches `uvicorn app.main:app` by name.
 - **Deployment files in git** (no secrets), so the setup can be rebuilt from the repository.
 - **Backup before every migration**, since this is financial data.
@@ -93,7 +93,7 @@ The first version answers all the questions Skarb was made for: where the money 
 Next, after some time of living with it:
 
 1. Statistics of property and land, then the value of own property.
-2. Monthly PDF summary.
+2. Report for any period, to read on the site and save as PDF.
 3. Watched assets.
 
 Budgets, bank APIs, crypto, the tax declaration for investments and M8 come later.
@@ -119,10 +119,10 @@ Budgets, bank APIs, crypto, the tax declaration for investments and M8 come late
 - [x] Transaction list with search, filters, edit and delete
 - [x] Opening balances and balance reconciliation
 - [x] Single-password login
-- [x] Deployment to the Mac mini: launchd, shared Caddyfile, `skarb.mini` DNS record, HTTPS
+- [x] Deployment to a macOS server: launchd, Caddy, HTTPS
 - [x] Nightly online backup, backup age warning, off-machine copy, tested restore
 
-**Done when:** a full week of real spending is recorded on the Mac mini and balances match reality.
+**Done when:** a full week of real spending is recorded on the server and balances match reality.
 
 ### M2. Dashboard and reports
 
@@ -228,4 +228,4 @@ Reported dates for Q4 2026, group 3: declaration by 9 February 2027, single tax 
 - **Entry fatigue.** The most likely way this project dies. Entry must take seconds, on a phone, and small differences are written off in one step instead of being hunted down.
 - **Wrong tax figures.** Skarb is a calculator, not an adviser; results are checked against filed declarations.
 - **Privacy with MCP.** Data returned by MCP tools goes to the model provider. Tools return aggregates by default.
-- **Data loss.** One disk is not a backup. A second, encrypted copy must live off the Mac mini.
+- **Data loss.** One disk is not a backup. A second, encrypted copy must live off the server.
