@@ -1821,7 +1821,7 @@ export type TaxYear = {
     /**
      * Rates Verified
      *
-     * False if taken from an unofficial source
+     * False if not checked against the law, or not known yet
      */
     rates_verified: boolean;
 };

@@ -149,7 +149,8 @@ def test_rules(session: Session) -> None:
     rule = taxes.rule_on(session, dt.date(2026, 6, 1))
     assert taxes.income_limit(rule) == 10_091_049_00
     assert rule.verified
-    assert not taxes.rule_on(session, dt.date(2030, 1, 1)).verified
+    later = taxes.rule_on(session, dt.date(2027, 1, 1))
+    assert (later.minimum_wage, later.verified) == (9546, True)
     with pytest.raises(DomainError):
         taxes.rule_on(session, dt.date(2025, 12, 31))
     assert all(isinstance(r.single_rate, Decimal) for r in session.scalars(select(TaxRule)))

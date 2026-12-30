@@ -57,7 +57,9 @@ class TaxYear(BaseModel):
     prepaid: list[TaxPrepaid]
     settled_until: dt.date | None
     income_limit_uah: Decimal
-    rates_verified: bool = Field(description="False if taken from an unofficial source")
+    rates_verified: bool = Field(
+        description="False if not checked against the law, or not known yet"
+    )
 
 
 class TaxSettlement(BaseModel):
@@ -123,7 +125,8 @@ def get_taxes(
         ],
         settled_until=session.get_one(User, user_id).taxes_settled_until,
         income_limit_uah=_uah(taxes.income_limit(rule)),
-        rates_verified=rule.verified,
+        # The minimum wage changes every year, so an older rule is only a guess.
+        rates_verified=rule.verified and rule.valid_from.year == year,
     )
 
 

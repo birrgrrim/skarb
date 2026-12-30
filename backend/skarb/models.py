@@ -413,7 +413,7 @@ class TaxRule(Base):
     income_limit_wages: Mapped[int]
     # On interest from bank deposits: income tax and military levy together.
     interest_tax_rate: Mapped[Decimal] = mapped_column(DecimalText, server_default="0.23")
-    # Checked against the State Tax Service.
+    # Checked against the law or the State Tax Service.
     verified: Mapped[bool]
 
 
