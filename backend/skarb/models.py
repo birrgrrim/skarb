@@ -159,6 +159,30 @@ class Account(Base):
     archived_at: Mapped[dt.datetime | None]
 
 
+class LoanTerms(Base):
+    """What a loan account needs for its payment calendar. See skarb.debts."""
+
+    __tablename__ = "loan_terms"
+    __table_args__ = (
+        CheckConstraint("typeof(payment) = 'integer'", name="payment_is_integer"),
+        CheckConstraint("payment_day BETWEEN 1 AND 28", name="payment_day_exists"),
+    )
+
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Monthly, with interest.
+    payment: Mapped[int]
+    payment_day: Mapped[int]
+    # Percent a year, until the later rate starts.
+    rate: Mapped[Decimal] = mapped_column(DecimalText)
+    later_rate: Mapped[Decimal | None] = mapped_column(DecimalText)
+    later_rate_from: Mapped[dt.date | None]
+    # Insurance that the loan requires, or something like it. Repeats every year.
+    yearly_cost: Mapped[int | None]
+    yearly_cost_from: Mapped[dt.date | None]
+
+
 class Counterparty(Base):
     """A client, shop or anyone else on the other side of a transaction."""
 
