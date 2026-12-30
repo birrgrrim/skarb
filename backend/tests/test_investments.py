@@ -31,7 +31,7 @@ ROWS: list[Row] = [
     ("2026-02-11", "Купівля 43 сертифікатів", REIT, None, 86),
     ("2026-03-03", "Подарунок 7 сертифікатів", REIT, None, 0),
     ("2026-03-20", "Продаж 1 облігацій", BOND, 1100, None),
-    ("2026-03-21", "Купівля 1 сертифікату", "Inzhur Unknown", None, 1100),
+    ("2026-03-21", "Купівля 3 сертифікатів", "Inzhur Unknown", None, 1100),
 ]
 
 
@@ -240,6 +240,8 @@ def test_over_the_api(setup: Setup) -> None:
     assert first.json() == {"added": 9, "known": 0}
     assert again.json() == {"added": 0, "known": 9}
     assert len(portfolio["positions"]) == 3
+    # 1100 / 3 must not reach the browser with all its decimal places.
+    assert "366.6667" in [row["price"] for row in portfolio["positions"]]
     # Nothing was moved to the account in the ledger, so only the gain counts.
     assert accounts[account_id]["value"] == accounts[account_id]["balance_uah"]
     assert accounts[account_id]["balance"] == "0.00"
