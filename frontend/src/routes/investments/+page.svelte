@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { getPortfolio, importStatement, type Portfolio, type Position } from '#lib/api/index.js';
-	import { books } from '#lib/books.svelte.js';
+	import { getPortfolio, type Portfolio, type Position } from '#lib/api/index.js';
 	import EarningsBars from '#lib/components/EarningsBars.svelte';
 	import { view, type ViewCurrency } from '#lib/currency.svelte.js';
 	import { formatMoney, formatShortDay, isNegative } from '#lib/format.js';
@@ -10,15 +9,15 @@
 
 	let report = $state.raw<Portfolio | null>(null);
 	let problem = $state('');
-	let result = $state('');
-	let busy = $state(false);
 	let latestRequest = 0;
 
 	async function load(currency: ViewCurrency) {
 		const request = ++latestRequest;
 		try {
 			const next = await unwrap(getPortfolio({ query: { currency } }));
-			if (request === latestRequest) report = next;
+			if (request !== latestRequest) return;
+			report = next;
+			problem = '';
 		} catch (error) {
 			if (request === latestRequest) problem = error instanceof Error ? error.message : String(error);
 		}
@@ -26,32 +25,6 @@
 	$effect(() => {
 		load(view.currency);
 	});
-
-	let accounts = $derived(
-		books.accounts.filter((a) => !a.archived && a.type === 'asset' && a.purpose === 'investment' && a.currency === 'UAH')
-	);
-	let chosen = $state<number | null>(null);
-	// An account that already has a statement is the likely one.
-	let accountId = $derived(chosen ?? accounts.find((a) => a.value !== null)?.id ?? null);
-
-	async function upload(event: Event & { currentTarget: HTMLInputElement }) {
-		const input = event.currentTarget;
-		const file = input.files?.[0];
-		if (!file || accountId === null) return;
-		busy = true;
-		problem = result = '';
-		try {
-			const { added, known } = await unwrap(importStatement({ path: { account_id: accountId }, body: file }));
-			result = t('statementLoaded', { added: String(added), known: String(known) });
-			await Promise.all([load(view.currency), books.loadAccounts()]);
-		} catch (error) {
-			problem = error instanceof Error ? error.message : String(error);
-		} finally {
-			busy = false;
-			// The same file can be chosen again.
-			input.value = '';
-		}
-	}
 
 	const money = (amount: string, plus = false) => formatMoney(amount, view.currency, i18n.language, { whole: true, plus });
 	const percent = (rate: number) =>
@@ -154,23 +127,4 @@
 {:else if !problem}
 	<p class="text-muted">{t('loading')}</p>
 {/if}
-
-<section class="card p-4">
-	<h2 class="mb-1 font-semibold">{t('loadStatement')}</h2>
-	<p class="mb-3 text-sm text-muted">{t('statementHint')}</p>
-	<div class="flex flex-wrap items-end gap-3">
-		<label class="min-w-48 flex-1">
-			<span class="label">{t('account')}</span>
-			<select class="field" bind:value={() => accountId, (id) => (chosen = id)}>
-				<option value={null} disabled>{t('choose')}</option>
-				{#each accounts as account (account.id)}<option value={account.id}>{account.name}</option>{/each}
-			</select>
-		</label>
-		<label class={['button flex items-center focus-within:outline-2 focus-within:outline-accent', (busy || accountId === null) && 'opacity-50']}>
-			{busy ? t('loading') : t('chooseFile')}
-			<input type="file" accept=".xlsx" class="sr-only" disabled={busy || accountId === null} onchange={upload} />
-		</label>
-	</div>
-	{#if result}<p role="status" class="mt-3 text-income">{result}</p>{/if}
-	{#if problem}<p role="alert" class="mt-3 text-danger">{problem}</p>{/if}
-</section>
+{#if problem}<p role="alert" class="mt-3 text-danger">{problem}</p>{/if}

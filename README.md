@@ -4,7 +4,7 @@
 
 Self-hosted personal finance tracker: income, expenses, investments, debts and Ukrainian FOP taxes, with reports and an MCP server for deeper analysis.
 
-**Status:** early development. Accounts, transactions, balance checks, a spending overview and quarterly taxes work. See the [plan](docs/PLAN.md) and [milestones](https://github.com/birrgrrim/skarb/milestones).
+**Status:** early development. Accounts, transactions, balance checks, a spending overview, quarterly taxes and an investment overview work. See the [plan](docs/PLAN.md) and [milestones](https://github.com/birrgrrim/skarb/milestones).
 
 ## Stack
 
