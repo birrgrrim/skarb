@@ -28,6 +28,7 @@ from skarb.api import accounts as accounts_api
 from skarb.api import debts as debts_api
 from skarb.api import investments as investments_api
 from skarb.api import market as market_api
+from skarb.api import reports as reports_api
 from skarb.api import taxes as taxes_api
 from skarb.categories import list_categories
 from skarb.config import Settings
@@ -515,6 +516,15 @@ def loan_calendar(ctx: Context, account_id: int) -> debts_api.LoanRead:
         return debts_api.get_loan(session, user_id, account_id)
 
 
+def net_worth_report(
+    ctx: Context, date_from: dt.date, date_to: dt.date, currency: ReportCurrency = "UAH"
+) -> reports_api.NetWorth | None:
+    """Everything owned less everything owed: its parts, by month, and why it changed. Null for
+    a time before the books start."""
+    with _books(ctx) as (session, user_id):
+        return reports_api.get_net_worth(session, user_id, date_from, date_to, currency)
+
+
 def market_report(ctx: Context, currency: ReportCurrency = "UAH") -> market_api.Market:
     """Exchange rates, inflation, key and deposit rates, S&P 500 and gold, and what the money put
     into investments would have become in each of them."""
@@ -633,6 +643,7 @@ TOOLS = (
     tax_report,
     investment_report,
     market_report,
+    net_worth_report,
     debt_report,
     loan_calendar,
     list_drafts,

@@ -7,7 +7,7 @@ moved to the broker. The value of an account is that money plus everything it ea
 import datetime as dt
 from bisect import bisect_right
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -147,6 +147,25 @@ def account_gains(session: Session, user_id: int) -> dict[int, int]:
     for (account_id, security_id), quantity in held.items():
         gains[account_id] += prices.value(security_id, quantity, now)
     return {account_id: round(gain) for account_id, gain in gains.items()}
+
+
+def gains_on(session: Session, user_id: int, days: Iterable[dt.date]) -> dict[dt.date, Decimal]:
+    """How much more than the money moved there all broker accounts were worth, in UAH."""
+    events = _load_events(session, user_id)
+    prices = _Prices(session, events)
+    result = {}
+    for day in days:
+        held: defaultdict[int, Decimal] = defaultdict(Decimal)
+        gain = Decimal()
+        for event in events:
+            if event.time.date() <= day:
+                gain += event.amount
+                held[event.security_id] += event.quantity
+        result[day] = gain + sum(
+            (prices.value(security_id, quantity, day) for security_id, quantity in held.items()),
+            Decimal(),
+        )
+    return result
 
 
 def total_value(session: Session, user_id: int) -> Decimal:

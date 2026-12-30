@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { getCashFlow, getMonths, getSummary, type CashFlow, type MonthTotal, type ReportSummary } from '#lib/api/index.js';
+	import { getCashFlow, getMonths, getNetWorth, getSummary, type CashFlow, type MonthTotal, type NetWorth, type ReportSummary } from '#lib/api/index.js';
 	import { books } from '#lib/books.svelte.js';
 	import { checkIsDue } from '#lib/checks.js';
 	import CashFlowCard from '#lib/components/CashFlowCard.svelte';
 	import CategorySelect from '#lib/components/CategorySelect.svelte';
 	import MonthBars from '#lib/components/MonthBars.svelte';
+	import NetWorthCard from '#lib/components/NetWorthCard.svelte';
 	import PeriodBar from '#lib/components/PeriodBar.svelte';
 	import SpendingRing from '#lib/components/SpendingRing.svelte';
 	import SpendingRow from '#lib/components/SpendingRow.svelte';
@@ -32,6 +33,7 @@
 	let flow = $state.raw<CashFlow | null>(null);
 	let current = $state.raw<ReportSummary | null>(null);
 	let previous = $state.raw<ReportSummary | null>(null);
+	let worth = $state.raw<NetWorth | null>(null);
 	let months = $state.raw<MonthTotal[]>([]);
 	const REIMBURSED_KEY = 'skarb.showReimbursed';
 	// Without such a tag there is nothing to hide, and no switch to show.
@@ -50,17 +52,19 @@
 		const summary = (dates: { from: string; to: string }) =>
 			unwrap(getSummary({ query: { date_from: dates.from, date_to: dates.to, reimbursed, currency } }));
 		try {
-			const [now, then, trend, money] = await Promise.all([
+			const [now, then, trend, money, everything] = await Promise.all([
 				summary(range),
 				summary(before),
 				unwrap(getMonths({ query: { last: range.to, category_id: trendCategory, reimbursed, currency } })),
-				unwrap(getCashFlow({ query: { date_from: range.from, date_to: range.to, currency } }))
+				unwrap(getCashFlow({ query: { date_from: range.from, date_to: range.to, currency } })),
+				unwrap(getNetWorth({ query: { date_from: range.from, date_to: range.to, currency } }))
 			]);
 			if (request !== latestRequest) return;
 			current = now;
 			previous = then;
 			months = trend;
 			flow = money;
+			worth = everything;
 			shownCurrency = currency;
 			problem = '';
 		} catch (error) {
@@ -123,6 +127,7 @@
 		<a href="/accounts?due" class="link mb-3 inline-block text-sm">{t('checksDue', { count: String(checksDue) })}</a>
 	{/if}
 	<CashFlowCard {flow} {range} {comparison} withReimbursed={reimbursed} ongoing={today >= range.from && today < range.to} />
+	{#if worth}<NetWorthCard {worth} hidesReimbursed={!reimbursed} {range} onselect={setPeriod} />{/if}
 
 	<div class="grid items-start gap-4 lg:grid-cols-2">
 		<section class="card p-4">

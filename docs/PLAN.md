@@ -129,7 +129,8 @@ Budgets, bank APIs, crypto and M8 come later.
 ### M2. Dashboard and reports
 
 - [ ] Monthly, quarterly and yearly reports with period comparison
-- [ ] Cash flow, spending by category, savings rate, net worth over time
+- [x] Cash flow, spending by category, net worth over time
+- [ ] Savings rate
 - [ ] Income-to-expense Sankey diagram
 - [ ] Budgets by category
 - [ ] Monthly PDF summary: what was earned, spent, saved and invested, and what the investments brought in

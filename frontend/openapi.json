@@ -3253,6 +3253,109 @@
         }
       }
     },
+    "/api/reports/net-worth": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Get Net Worth",
+        "description": "Null for a time before the first balance check.",
+        "operationId": "get_net_worth",
+        "parameters": [
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReportCurrency",
+              "description": "Every day is converted at its own NBU rate",
+              "default": "UAH"
+            },
+            "description": "Every day is converted at its own NBU rate"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NetWorth"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Net Worth"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/reports/summary": {
       "get": {
         "tags": [
@@ -7156,6 +7259,126 @@
           "earned"
         ],
         "title": "MonthTotal"
+      },
+      "NetWorth": {
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From",
+            "description": "Later than asked if the books start later"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "opening": {
+            "type": "string",
+            "title": "Opening"
+          },
+          "earned": {
+            "type": "string",
+            "title": "Earned"
+          },
+          "spent": {
+            "type": "string",
+            "title": "Spent",
+            "description": "Also what someone else pays back"
+          },
+          "gained": {
+            "type": "string",
+            "title": "Gained",
+            "description": "On investments, with changes in prices"
+          },
+          "other": {
+            "type": "string",
+            "title": "Other",
+            "description": "Exchange rates and balance corrections"
+          },
+          "closing": {
+            "type": "string",
+            "title": "Closing"
+          },
+          "parts": {
+            "$ref": "#/components/schemas/NetWorthParts"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/NetWorthMonth"
+            },
+            "type": "array",
+            "title": "Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date_from",
+          "date_to",
+          "opening",
+          "earned",
+          "spent",
+          "gained",
+          "other",
+          "closing",
+          "parts",
+          "months"
+        ],
+        "title": "NetWorth",
+        "description": "opening + earned - spent + gained + other = closing. A car or a home is not counted."
+      },
+      "NetWorthMonth": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month",
+            "description": "The first day"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "description": "At the end of the month, or now"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "amount"
+        ],
+        "title": "NetWorthMonth"
+      },
+      "NetWorthParts": {
+        "properties": {
+          "money": {
+            "type": "string",
+            "title": "Money",
+            "description": "Everyday accounts, less what is owed on credit cards"
+          },
+          "investments": {
+            "type": "string",
+            "title": "Investments",
+            "description": "With their gains"
+          },
+          "owed_to_me": {
+            "type": "string",
+            "title": "Owed To Me"
+          },
+          "owed": {
+            "type": "string",
+            "title": "Owed",
+            "description": "Negative"
+          }
+        },
+        "type": "object",
+        "required": [
+          "money",
+          "investments",
+          "owed_to_me",
+          "owed"
+        ],
+        "title": "NetWorthParts",
+        "description": "They add up to closing."
       },
       "Outcome": {
         "properties": {

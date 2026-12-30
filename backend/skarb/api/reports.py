@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
-from skarb import accounts, reports
+from skarb import accounts, net_worth, reports
 from skarb.api.deps import ERROR_RESPONSES, REIMBURSED, SessionDep, UserId
 from skarb.money import Money
 from skarb.valuation import Converter, ReportCurrency
@@ -64,6 +64,35 @@ class CashFlow(BaseModel):
     other: Decimal = Field(description="Exchange rates, balance corrections and anything else")
 
 
+class NetWorthParts(BaseModel):
+    """They add up to closing."""
+
+    money: Decimal = Field(description="Everyday accounts, less what is owed on credit cards")
+    investments: Decimal = Field(description="With their gains")
+    owed_to_me: Decimal
+    owed: Decimal = Field(description="Negative")
+
+
+class NetWorthMonth(BaseModel):
+    month: dt.date = Field(description="The first day")
+    amount: Decimal = Field(description="At the end of the month, or now")
+
+
+class NetWorth(BaseModel):
+    """opening + earned - spent + gained + other = closing. A car or a home is not counted."""
+
+    date_from: dt.date = Field(description="Later than asked if the books start later")
+    date_to: dt.date
+    opening: Decimal
+    earned: Decimal
+    spent: Decimal = Field(description="Also what someone else pays back")
+    gained: Decimal = Field(description="On investments, with changes in prices")
+    other: Decimal = Field(description="Exchange rates and balance corrections")
+    closing: Decimal
+    parts: NetWorthParts
+    months: list[NetWorthMonth]
+
+
 type Currency = Annotated[
     ReportCurrency, Query(description="Every day is converted at its own NBU rate")
 ]
@@ -80,6 +109,35 @@ def get_cash_flow(
     flow = reports.cash_flow(session, user_id, date_from, date_to, currency)
     show = Converter(session, currency).show
     return CashFlow(**{name: show(minor) for name, minor in asdict(flow).items()})
+
+
+@router.get("/net-worth")
+def get_net_worth(
+    session: SessionDep,
+    user_id: UserId,
+    date_from: dt.date,
+    date_to: dt.date,
+    currency: Currency = "UAH",
+) -> NetWorth | None:
+    """Null for a time before the first balance check."""
+    result = net_worth.report(session, user_id, date_from, date_to, currency)
+    if result is None:
+        return None
+    show = Converter(session, currency).show
+    return NetWorth(
+        date_from=result.date_from,
+        date_to=result.date_to,
+        opening=show(result.opening),
+        earned=show(result.earned),
+        spent=show(result.spent),
+        gained=show(result.gained),
+        other=show(result.other),
+        closing=show(result.closing),
+        parts=NetWorthParts(
+            **{name: show(minor) for name, minor in asdict(result.parts).items()},
+        ),
+        months=[NetWorthMonth(month=month, amount=show(amount)) for month, amount in result.months],
+    )
 
 
 @router.get("/summary")
