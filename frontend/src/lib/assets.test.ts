@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { AssetPeriod } from '#lib/api/index.js';
-import { BONDS, CASH, groupAssets } from '#lib/assets.js';
+import { BONDS, CASH, gainSoFar, groupAssets } from '#lib/assets.js';
 
 it('puts bonds together and shows cash only when there is some', () => {
 	const asset = (security_id: number, kind: 'fund' | 'bond', closing: string, earned: string) => ({ security_id, kind, closing, earned }) as AssetPeriod;
@@ -15,4 +15,10 @@ it('puts bonds together and shows cash only when there is some', () => {
 	]);
 	expect(groups[0].children).toHaveLength(2);
 	expect(groupAssets([], '0.00')).toEqual([]);
+});
+
+it('a gain so far is shown only without a yearly rate', () => {
+	expect(gainSoFar({ yearly_return: null, cost: '200.00', profit: '3.00' })).toBeCloseTo(0.015);
+	expect(gainSoFar({ yearly_return: 0.1, cost: '200.00', profit: '3.00' })).toBeNull();
+	expect(gainSoFar({ yearly_return: null, cost: '0.00', profit: '3.00' })).toBeNull();
 });

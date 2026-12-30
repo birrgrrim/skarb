@@ -173,7 +173,7 @@ Budgets, bank APIs, crypto and M8 come later.
 
 ### M6. Investments
 
-- [x] Securities, trades, dividends and coupons from an Inzhur statement
+- [x] Securities, trades, dividends and coupons, entered by hand or proposed as drafts through MCP
 - [x] FIFO lots, realized and unrealized profit, earnings by month
 - [x] Daily prices without manual entry: official NBU fair value for government bonds, published fund prices for Inzhur
 - [ ] Property and land: value estimated on a date with a note on the method, updated about monthly with AI through MCP from public statistics; linked rent and costs

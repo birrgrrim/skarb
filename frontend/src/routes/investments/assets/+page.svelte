@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getPortfolio, type Portfolio, type Position } from '#lib/api/index.js';
+	import { gainSoFar } from '#lib/assets.js';
 	import { view, type ViewCurrency } from '#lib/currency.svelte.js';
 	import { formatMoney, formatPercent, formatQuantity, isNegative } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
@@ -59,7 +60,7 @@
 							<span class="text-right tabular-nums">
 								{#if isHeld(position)}<span class="block font-medium">{money(position.value)}</span>{/if}
 								<span class={['block text-sm', isNegative(position.profit) ? 'text-danger' : 'text-income']}>
-									{money(position.profit, true)}{#if position.yearly_return !== null}&nbsp;· {t('perYear', { rate: formatPercent(position.yearly_return, i18n.language) })}{/if}
+									{money(position.profit, true)}{#if position.yearly_return !== null}&nbsp;· {t('perYear', { rate: formatPercent(position.yearly_return, i18n.language) })}{:else if gainSoFar(position) !== null}&nbsp;· {t('sinceBought', { rate: formatPercent(gainSoFar(position) ?? 0, i18n.language, true) })}{/if}
 								</span>
 							</span>
 							<span class="text-muted" aria-hidden="true">›</span>

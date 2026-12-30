@@ -1,18 +1,18 @@
 import datetime as dt
 from decimal import Decimal
-from io import BytesIO
 from typing import Any
 
 import pytest
-from openpyxl import Workbook
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from skarb import investments
+from skarb import entries, investments, trades
+from skarb.accounts import update_account
 from skarb.errors import DomainError, NotFoundError
-from skarb.models import Account, AccountType, FxRate, SecurityPrice, User
+from skarb.models import Account, AccountType, FxRate, Security, SecurityPrice, User
+from skarb.operations import Transfer
 from skarb.quotes import QuoteSync, parse_inzhur, parse_nbu_bonds
-from skarb.statements import INZHUR_HEADER
+from skarb.trades import Trade
 from tests.test_api import Setup
 from tests.test_api import setup as setup
 
@@ -20,18 +20,18 @@ REIT = "Inzhur REIT"
 BOND = "ОВДП UA4000000001"
 TODAY = dt.date(2026, 4, 10)
 
-type Row = tuple[str, str, str, float | None, float | None]
+type Row = tuple[str, str, str, str, str]
 
 ROWS: list[Row] = [
-    ("2026-01-05", "Поповнення брокерського рахунку", "-", 3000, None),
-    ("2026-01-05", "Купівля 1\xa0000 сертифікатів", REIT, None, 1000),
-    ("2026-01-06", "Купівля 2 облігацій", BOND, None, 2000),
-    ("2026-02-10", "Нарахування дивідендів", REIT, 100, None),
-    ("2026-02-10", "Сплата податку", REIT, None, 14),
-    ("2026-02-11", "Купівля 43 сертифікатів", REIT, None, 86),
-    ("2026-03-03", "Подарунок 7 сертифікатів", REIT, None, 0),
-    ("2026-03-20", "Продаж 1 облігацій", BOND, 1100, None),
-    ("2026-03-21", "Купівля 3 сертифікатів", "Inzhur Unknown", None, 1100),
+    ("2026-01-05", "deposit", "", "0", "3000"),
+    ("2026-01-05", "buy", REIT, "1000", "1000"),
+    ("2026-01-06", "buy", BOND, "2", "2000"),
+    ("2026-02-10", "dividend", REIT, "0", "100"),
+    ("2026-02-10", "tax", REIT, "0", "14"),
+    ("2026-02-11", "buy", REIT, "43", "86"),
+    ("2026-03-03", "gift", REIT, "7", "0"),
+    ("2026-03-20", "sell", BOND, "1", "1100"),
+    ("2026-03-21", "buy", "Unknown fund", "3", "1100"),
 ]
 
 
@@ -39,27 +39,50 @@ def whole(*amounts: Decimal) -> tuple[int, ...]:
     return tuple(int(amount) for amount in amounts)
 
 
-def statement(rows: list[Row], header: tuple[str, ...] = INZHUR_HEADER) -> bytes:
-    book = Workbook()
-    sheet = book.active
-    assert sheet is not None
-    sheet.append(header)
-    for date, *rest in rows:
-        sheet.append([dt.datetime.fromisoformat(date), *rest])
-    file = BytesIO()
-    book.save(file)
-    return file.getvalue()
+def trade(account_id: int, row: Row) -> dict[str, Any]:
+    date, kind, security, quantity, amount = row
+    return {
+        "kind": kind,
+        "date": date,
+        "account_id": account_id,
+        "security": security,
+        "quantity": quantity,
+        "amount": amount,
+    }
+
+
+def load(session: Session, books: tuple[int, int], rows: list[Row]) -> None:
+    user_id, account_id = books
+    card = session.scalar(select(Account.id).where(Account.name == "Card"))
+    assert card is not None
+    for row in rows:
+        if row[1] == "deposit":
+            transfer = Transfer.model_validate(
+                {
+                    "kind": "transfer",
+                    "date": row[0],
+                    "from_account_id": card,
+                    "to_account_id": account_id,
+                    "amount": row[4],
+                }
+            )
+            entries.record(session, user_id, transfer)
+        else:
+            trades.record(session, user_id, Trade.model_validate(trade(account_id, row)))
 
 
 @pytest.fixture
 def books(session: Session, monkeypatch: pytest.MonkeyPatch) -> tuple[int, int]:
     monkeypatch.setattr(investments, "today", lambda: TODAY)
     monkeypatch.setattr("skarb.valuation.today", lambda: TODAY)
+    monkeypatch.setattr("skarb.trades.today", lambda: TODAY)
     user = User(name="owner")
     session.add(user)
     session.flush()
     account = Account(user_id=user.id, type=AccountType.ASSET, name="Broker", currency="UAH")
-    session.add(account)
+    account.holds_securities = True
+    card = Account(user_id=user.id, type=AccountType.ASSET, name="Card", currency="UAH")
+    session.add_all([account, card])
     for month, reit, bond in (
         (1, "1.5", "1010"),
         (2, "2", "1050"),
@@ -74,15 +97,14 @@ def books(session: Session, monkeypatch: pytest.MonkeyPatch) -> tuple[int, int]:
 
 
 def test_profit_of_every_position(session: Session, books: tuple[int, int]) -> None:
-    user_id, account_id = books
+    user_id = books[0]
 
-    result = investments.import_statement(session, user_id, account_id, statement(ROWS))
+    load(session, books, ROWS)
     report = investments.portfolio(session, user_id)
 
-    assert result == investments.ImportResult(added=9, known=0)
     reit, bond, unknown = (
         next(p for p in report.positions if p.security.name == name)
-        for name in (REIT, BOND, "Inzhur Unknown")
+        for name in (REIT, BOND, "Unknown fund")
     )
     assert whole(reit.quantity, reit.cost, reit.value) == (1050, 108600, 420000)
     assert whole(reit.income, reit.tax, reit.profit) == (10000, 1400, 320000)
@@ -94,8 +116,8 @@ def test_profit_of_every_position(session: Session, books: tuple[int, int]) -> N
 
 
 def test_months_add_up_to_the_profit(session: Session, books: tuple[int, int]) -> None:
-    user_id, account_id = books
-    investments.import_statement(session, user_id, account_id, statement(ROWS))
+    user_id = books[0]
+    load(session, books, ROWS)
     session.add_all(
         FxRate(
             currency="USD", date=dt.date(2026, 1, 1) + dt.timedelta(days=i), rate=Decimal(40 + i)
@@ -123,15 +145,15 @@ def test_gain_of_the_account_adds_to_the_money_moved(
     session: Session, books: tuple[int, int]
 ) -> None:
     user_id, account_id = books
-    investments.import_statement(session, user_id, account_id, statement(ROWS))
+    load(session, books, ROWS)
 
     # 4200 + 1200 + 1100 in securities, no cash left, 3000 put in.
     assert investments.account_gains(session, user_id) == {account_id: 350000}
 
 
 def test_period(session: Session, books: tuple[int, int]) -> None:
-    user_id, account_id = books
-    investments.import_statement(session, user_id, account_id, statement(ROWS))
+    user_id = books[0]
+    load(session, books, ROWS)
 
     march = investments.period(session, user_id, dt.date(2026, 3, 1), dt.date(2026, 3, 31))
     everything = investments.period(session, user_id, dt.date(2026, 1, 1), dt.date(2026, 12, 31))
@@ -156,8 +178,8 @@ def test_period(session: Session, books: tuple[int, int]) -> None:
 
 
 def test_asset(session: Session, books: tuple[int, int]) -> None:
-    user_id, account_id = books
-    investments.import_statement(session, user_id, account_id, statement(ROWS))
+    user_id = books[0]
+    load(session, books, ROWS)
     ids = {
         p.security.name: p.security.id for p in investments.portfolio(session, user_id).positions
     }
@@ -177,13 +199,13 @@ def test_asset(session: Session, books: tuple[int, int]) -> None:
 
 
 def test_sales_use_the_oldest_lots(session: Session, books: tuple[int, int]) -> None:
-    user_id, account_id = books
+    user_id = books[0]
     rows: list[Row] = [
-        ("2026-01-05", "Купівля 10 сертифікатів", REIT, None, 10),
-        ("2026-01-06", "Купівля 10 сертифікатів", REIT, None, 20),
-        ("2026-01-07", "Продаж 15 сертифікатів", REIT, 45, None),
+        ("2026-01-05", "buy", REIT, "10", "10"),
+        ("2026-01-06", "buy", REIT, "10", "20"),
+        ("2026-01-07", "sell", REIT, "15", "45"),
     ]
-    investments.import_statement(session, user_id, account_id, statement(rows))
+    load(session, books, rows)
 
     position = investments.portfolio(session, user_id).positions[0]
 
@@ -191,38 +213,67 @@ def test_sales_use_the_oldest_lots(session: Session, books: tuple[int, int]) -> 
 
 
 def test_yearly_return(session: Session, books: tuple[int, int]) -> None:
-    user_id, account_id = books
+    user_id = books[0]
     session.add(SecurityPrice(quote_code="inzhur:13", date=TODAY, price=Decimal(121)))
-    rows: list[Row] = [("2024-04-10", "Купівля 1 сертифікату", "Inzhur Energy", None, 100)]
-    investments.import_statement(session, user_id, account_id, statement(rows))
+    rows: list[Row] = [("2024-04-10", "buy", "Inzhur Energy", "1", "100")]
+    load(session, books, rows)
 
     assert investments.portfolio(session, user_id).yearly_return == pytest.approx(0.1, abs=0.0002)
 
 
-def test_overlapping_statements_add_nothing_twice(session: Session, books: tuple[int, int]) -> None:
+def test_wrong_operations_are_refused(session: Session, books: tuple[int, int]) -> None:
     user_id, account_id = books
-    twice = [ROWS[0], ROWS[0]]
-    investments.import_statement(session, user_id, account_id, statement(twice))
+    load(session, books, [("2026-01-05", "buy", REIT, "5", "10")])
+    for row, message in (
+        (("2026-01-06", "sell", REIT, "6", "10"), "sold than bought"),
+        (("2026-01-04", "sell", REIT, "1", "10"), "sold than bought"),
+        (("2026-01-06", "buy", REIT, "0", "10"), "how many"),
+        (("2026-01-06", "dividend", REIT, "1", "10"), "has a quantity"),
+        (("2026-01-06", "tax", REIT, "0", "0"), "positive"),
+        (("2026-01-06", "gift", REIT, "1", "1"), "costs nothing"),
+        (("2026-01-06", "buy", REIT, "1", "1.001"), "decimal places"),
+        (("2026-04-11", "buy", REIT, "1", "1"), "future"),
+        (("2026-01-06", "buy", "  ", "1", "1"), "Name the security"),
+    ):
+        with pytest.raises(DomainError, match=message), session.begin_nested():
+            load(session, books, [row])
+    card = session.scalar(select(Account.id).where(Account.name == "Card"))
+    assert card is not None
+    with pytest.raises(DomainError, match="does not hold securities"):
+        wrong = Trade.model_validate(trade(card, ("2026-01-06", "buy", REIT, "1", "1")))
+        trades.record(session, user_id, wrong)
+    with pytest.raises(DomainError, match="operations with securities"):
+        update_account(session, user_id, account_id, {"holds_securities": False})
 
-    result = investments.import_statement(session, user_id, account_id, statement(twice + ROWS[1:]))
 
-    assert result == investments.ImportResult(added=8, known=2)
+def test_a_day_can_start_with_a_sale(session: Session, books: tuple[int, int]) -> None:
+    load(session, books, [("2026-01-05", "buy", REIT, "5", "10")])
+    # The sale is entered first, but the total of the day is right.
+    rows: list[Row] = [
+        ("2026-01-06", "sell", REIT, "5", "11"),
+        ("2026-01-06", "buy", REIT, "5", "10"),
+    ]
+    load(session, books, rows)
+
+    assert investments.portfolio(session, books[0]).positions[0].quantity == 5
 
 
-@pytest.mark.parametrize(
-    ("content", "message"),
-    [
-        (b"not a file", "not an XLSX"),
-        (statement(ROWS, ("a", "b", "c", "d", "e")), "not an Inzhur"),
-        (statement([("2026-01-05", "Конвертація", REIT, None, 5)]), "unknown operation"),
-        (statement([("2026-01-05", "Продаж 5 сертифікатів", REIT, 5, None)]), "sold than bought"),
-    ],
-)
-def test_wrong_statements_are_refused(
-    session: Session, books: tuple[int, int], content: bytes, message: str
-) -> None:
-    with pytest.raises(DomainError, match=message):
-        investments.import_statement(session, *books, content)
+def test_changing_and_deleting(session: Session, books: tuple[int, int]) -> None:
+    user_id, account_id = books
+    row: Row = ("2026-01-05", "buy", "inzhur  REIT", "5", "10")
+    event = trades.record(session, user_id, Trade.model_validate(trade(account_id, row)))
+    assert (event.security.name, event.security.quote_code) == ("inzhur REIT", "inzhur:21")
+    typo = event.security_id
+
+    bond: Row = ("2026-01-06", "buy", "ua4000000001", "1", "1000")
+    trades.change(session, user_id, event.id, Trade.model_validate(trade(account_id, bond)))
+
+    assert (event.security.name, event.security.quote_code) == (BOND, "nbu:UA4000000001")
+    assert (event.time.date(), event.amount) == (dt.date(2026, 1, 6), -100000)
+    # A security without operations is forgotten.
+    assert session.get(Security, typo) is None
+    trades.remove(session, user_id, event.id)
+    assert session.scalars(select(Security)).all() == []
 
 
 def test_reading_prices() -> None:
@@ -240,11 +291,11 @@ def test_reading_prices() -> None:
 
 def test_price_sync_asks_only_for_what_is_missing(session: Session, books: tuple[int, int]) -> None:
     rows: list[Row] = [
-        ("2026-04-01", "Купівля 5 сертифікатів", REIT, None, 5),
-        ("2026-04-01", "Купівля 1 облігацій", BOND, None, 1000),
-        ("2026-04-03", "Продаж 1 облігацій", BOND, 1000, None),
+        ("2026-04-01", "buy", REIT, "5", "5"),
+        ("2026-04-01", "buy", BOND, "1", "1000"),
+        ("2026-04-03", "sell", BOND, "1", "1000"),
     ]
-    investments.import_statement(session, *books, statement(rows))
+    load(session, books, rows)
     session.commit()
     engine = session.get_bind()
     assert isinstance(engine, Engine)
@@ -273,11 +324,23 @@ def test_over_the_api(setup: Setup) -> None:
     client = setup.client
     body = {"type": "asset", "currency": "UAH", "name": "Broker", "purpose": "investment"}
     account_id = client.post("/api/accounts", json=body).json()["id"]
-    url = f"/api/investments/{account_id}/statement"
-    headers = {"Content-Type": "application/octet-stream"}
+    url = "/api/investments/events"
+    refused = client.post(url, json=trade(account_id, ROWS[1]))
+    assert refused.status_code == 400
+    client.patch(f"/api/accounts/{account_id}", json={"holds_securities": True})
+    in_usd = {**body, "currency": "USD", "holds_securities": True}
+    assert client.post("/api/accounts", json=in_usd).status_code == 400
 
-    first = client.post(url, content=statement(ROWS), headers=headers)
-    again = client.post(url, content=statement(ROWS), headers=headers)
+    transfer = {
+        "kind": "transfer",
+        "date": "2026-01-05",
+        "from_account_id": setup.uah,
+        "to_account_id": account_id,
+        "amount": "3000",
+    }
+    moved = setup.post(transfer)
+    created = [client.post(url, json=trade(account_id, row)) for row in ROWS[1:]]
+    assert {response.status_code for response in created} == {201}
     portfolio = client.get("/api/investments").json()
     accounts = {row["id"]: row for row in client.get("/api/accounts").json()}
     check = client.put(
@@ -287,18 +350,28 @@ def test_over_the_api(setup: Setup) -> None:
     dates = {"date_from": "2026-01-01", "date_to": "2026-12-31"}
     period = client.get("/api/investments/period", params=dates).json()
     assert period["put_in"] == "3000.00"
-    asset = client.get(f"/api/investments/assets/{period['assets'][0]['security_id']}").json()
+    asset_id = period["assets"][0]["security_id"]
+    asset = client.get(f"/api/investments/assets/{asset_id}").json()
     assert asset["position"]["name"] == period["assets"][0]["name"]
-    assert len(client.get("/api/investments/events", params=dates).json()) == 9
     assert client.get("/api/investments/assets/999").status_code == 404
+    events = client.get(url, params=dates).json()
+    assert len(events) == 9
+    # The same transfer is seen in both places.
+    assert (events[-1]["kind"], events[-1]["transaction_id"]) == ("deposit", moved["id"])
+    assert "deposit" not in [
+        row["kind"] for row in client.get(url, params={"security_id": asset_id}).json()
+    ]
 
-    assert first.json() == {"added": 9, "known": 0}
-    assert again.json() == {"added": 0, "known": 9}
     assert len(portfolio["positions"]) == 3
     # 1100 / 3 must not reach the browser with all its decimal places.
     assert "366.6667" in [row["price"] for row in portfolio["positions"]]
-    # Nothing was moved to the account in the ledger, so only the gain counts.
-    assert accounts[account_id]["value"] == accounts[account_id]["balance_uah"]
-    assert accounts[account_id]["balance"] == "0.00"
+    assert accounts[account_id]["balance"] == "3000.00"
+    assert Decimal(accounts[account_id]["value"]) == Decimal(period["closing"])
     assert check.status_code == 400
     assert client.delete(f"/api/accounts/{account_id}").status_code == 400
+
+    last = created[-1].json()
+    changed = client.put(f"{url}/{last['id']}", json=trade(account_id, (*ROWS[-1][:4], "900")))
+    assert changed.json()["amount"] == "-900.00"
+    assert client.delete(f"{url}/{last['id']}").status_code == 204
+    assert client.delete(f"{url}/{last['id']}").status_code == 404

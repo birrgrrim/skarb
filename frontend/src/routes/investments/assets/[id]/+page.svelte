@@ -7,6 +7,7 @@
 	import { view } from '#lib/currency.svelte.js';
 	import { formatMoney, formatPercent, formatQuantity, formatShortDay, negate, symbolOf, toIsoDate } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
+	import { gainSoFar } from '#lib/assets.js';
 	import { historyPeriod } from '#lib/period.js';
 	import { unwrap } from '#lib/request.js';
 
@@ -62,6 +63,7 @@
 			...(isHeld ? [{ label: t('worthNow'), amount: position.value }] : []),
 			{ label: t('earnedInAll'), amount: position.profit, plus: true },
 			...percent(t('returnYearly'), position.yearly_return, false),
+			...percent(t('returnSoFar'), gainSoFar(position)),
 			...percent(t('return30'), asset.last_30_days),
 			...percent(t('return365'), asset.last_365_days),
 			...some(t('investmentCost'), position.cost),
@@ -86,6 +88,6 @@
 		{#snippet chart()}
 			{#if asset.prices.length}<PriceChart points={asset.prices} currency={view.currency} />{/if}
 		{/snippet}
-		{#snippet list()}<EventList {range} assetId={id} />{/snippet}
+		{#snippet list()}<EventList {range} assetId={id} names={new Map([[id, position.name]])} onchanged={load} />{/snippet}
 	</HistoryView>
 {/if}

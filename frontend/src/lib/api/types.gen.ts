@@ -108,6 +108,12 @@ export type AccountCreate = {
      */
     is_business?: boolean;
     purpose?: AccountPurpose;
+    /**
+     * Holds Securities
+     *
+     * An account at a broker
+     */
+    holds_securities?: boolean;
 };
 
 /**
@@ -188,6 +194,10 @@ export type AccountRead = {
     is_business: boolean;
     purpose: AccountPurpose;
     /**
+     * Holds Securities
+     */
+    holds_securities: boolean;
+    /**
      * Archived
      */
     archived: boolean;
@@ -248,6 +258,12 @@ export type AccountUpdate = {
      */
     is_business?: boolean;
     purpose?: AccountPurpose;
+    /**
+     * Holds Securities
+     *
+     * An account at a broker
+     */
+    holds_securities?: boolean;
 };
 
 export type Amount = number | string;
@@ -608,6 +624,14 @@ export type DraftRead = {
      * Recorded already, possibly the same
      */
     similar: Array<TransactionRead>;
+    /**
+     * An operation with a security, instead of postings
+     */
+    trade: TradeOutput | null;
+    /**
+     * Similar Trades
+     */
+    similar_trades: Array<InvestmentEvent>;
 };
 
 /**
@@ -803,17 +827,32 @@ export type Income = {
 
 /**
  * InvestmentEvent
+ *
+ * An operation with a security, or money moved to a broker and back
  */
 export type InvestmentEvent = {
     /**
      * Id
+     *
+     * None for moved money: that is a transaction
      */
-    id: number;
+    id: number | null;
+    /**
+     * Transaction Id
+     */
+    transaction_id: number | null;
     /**
      * Date
      */
     date: string;
-    kind: SecurityEventKind;
+    /**
+     * Kind
+     */
+    kind: 'buy' | 'sell' | 'gift' | 'dividend' | 'coupon' | 'tax' | 'deposit' | 'payout';
+    /**
+     * Account Id
+     */
+    account_id: number;
     /**
      * Security Id
      */
@@ -1174,32 +1213,11 @@ export type ReportSummary = {
 };
 
 /**
- * SecurityEventKind
- */
-export type SecurityEventKind = 'buy' | 'sell' | 'gift' | 'dividend' | 'coupon' | 'tax' | 'deposit' | 'payout';
-
-/**
  * SecurityKind
  */
 export type SecurityKind = 'fund' | 'bond';
 
 export type SignedAmount = number | string;
-
-/**
- * StatementImport
- */
-export type StatementImport = {
-    /**
-     * Added
-     */
-    added: number;
-    /**
-     * Known
-     *
-     * Operations that were there before
-     */
-    known: number;
-};
 
 /**
  * TaxDue
@@ -1378,6 +1396,90 @@ export type TaxYear = {
      * False if taken from an unofficial source
      */
     rates_verified: boolean;
+};
+
+/**
+ * Trade
+ *
+ * What happened to a security at a broker. Topping up the account is a transfer.
+ */
+export type TradeInput = {
+    /**
+     * Kind
+     *
+     * dividend and coupon: before tax. tax: what the broker withheld
+     */
+    kind: 'buy' | 'sell' | 'gift' | 'dividend' | 'coupon' | 'tax';
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Account Id
+     *
+     * An account that holds securities
+     */
+    account_id: number;
+    /**
+     * Security
+     *
+     * Name. A new one is added. Government bonds of Ukraine are found by ISIN
+     */
+    security: string;
+    /**
+     * Quantity
+     *
+     * How many were bought, sold or given. Otherwise zero
+     */
+    quantity?: number | string;
+    /**
+     * Amount
+     *
+     * In the currency of the account, with commission. Zero for a gift
+     */
+    amount?: number | string;
+};
+
+/**
+ * Trade
+ *
+ * What happened to a security at a broker. Topping up the account is a transfer.
+ */
+export type TradeOutput = {
+    /**
+     * Kind
+     *
+     * dividend and coupon: before tax. tax: what the broker withheld
+     */
+    kind: 'buy' | 'sell' | 'gift' | 'dividend' | 'coupon' | 'tax';
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Account Id
+     *
+     * An account that holds securities
+     */
+    account_id: number;
+    /**
+     * Security
+     *
+     * Name. A new one is added. Government bonds of Ukraine are found by ISIN
+     */
+    security: string;
+    /**
+     * Quantity
+     *
+     * How many were bought, sold or given. Otherwise zero
+     */
+    quantity?: string;
+    /**
+     * Amount
+     *
+     * In the currency of the account, with commission. Zero for a gift
+     */
+    amount?: string;
 };
 
 /**
@@ -3176,7 +3278,9 @@ export type ConfirmDraftData = {
         kind: 'income';
     } & Income) | ({
         kind: 'transfer';
-    } & Transfer);
+    } & Transfer) | ({
+        kind: 'buy' | 'sell' | 'gift' | 'dividend' | 'coupon' | 'tax';
+    } & TradeInput);
     path: {
         /**
          * Draft Id
@@ -3210,9 +3314,11 @@ export type ConfirmDraftError = ConfirmDraftErrors[keyof ConfirmDraftErrors];
 
 export type ConfirmDraftResponses = {
     /**
+     * Response Confirm Draft
+     *
      * Successful Response
      */
-    200: TransactionRead;
+    200: TransactionRead | InvestmentEvent;
 };
 
 export type ConfirmDraftResponse = ConfirmDraftResponses[keyof ConfirmDraftResponses];
@@ -3756,22 +3862,14 @@ export type ListInvestmentEventsResponses = {
 
 export type ListInvestmentEventsResponse = ListInvestmentEventsResponses[keyof ListInvestmentEventsResponses];
 
-export type ImportStatementData = {
-    /**
-     * Content
-     */
-    body: Blob | File;
-    path: {
-        /**
-         * Account Id
-         */
-        account_id: number;
-    };
+export type CreateInvestmentEventData = {
+    body: TradeInput;
+    path?: never;
     query?: never;
-    url: '/api/investments/{account_id}/statement';
+    url: '/api/investments/events';
 };
 
-export type ImportStatementErrors = {
+export type CreateInvestmentEventErrors = {
     /**
      * The request breaks a rule
      */
@@ -3790,16 +3888,100 @@ export type ImportStatementErrors = {
     422: HttpValidationError;
 };
 
-export type ImportStatementError = ImportStatementErrors[keyof ImportStatementErrors];
+export type CreateInvestmentEventError = CreateInvestmentEventErrors[keyof CreateInvestmentEventErrors];
 
-export type ImportStatementResponses = {
+export type CreateInvestmentEventResponses = {
     /**
      * Successful Response
      */
-    200: StatementImport;
+    201: InvestmentEvent;
 };
 
-export type ImportStatementResponse = ImportStatementResponses[keyof ImportStatementResponses];
+export type CreateInvestmentEventResponse = CreateInvestmentEventResponses[keyof CreateInvestmentEventResponses];
+
+export type DeleteInvestmentEventData = {
+    body?: never;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: number;
+    };
+    query?: never;
+    url: '/api/investments/events/{event_id}';
+};
+
+export type DeleteInvestmentEventErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteInvestmentEventError = DeleteInvestmentEventErrors[keyof DeleteInvestmentEventErrors];
+
+export type DeleteInvestmentEventResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteInvestmentEventResponse = DeleteInvestmentEventResponses[keyof DeleteInvestmentEventResponses];
+
+export type UpdateInvestmentEventData = {
+    body: TradeInput;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: number;
+    };
+    query?: never;
+    url: '/api/investments/events/{event_id}';
+};
+
+export type UpdateInvestmentEventErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateInvestmentEventError = UpdateInvestmentEventErrors[keyof UpdateInvestmentEventErrors];
+
+export type UpdateInvestmentEventResponses = {
+    /**
+     * Successful Response
+     */
+    200: InvestmentEvent;
+};
+
+export type UpdateInvestmentEventResponse = UpdateInvestmentEventResponses[keyof UpdateInvestmentEventResponses];
 
 export type GetBackupsData = {
     body?: never;

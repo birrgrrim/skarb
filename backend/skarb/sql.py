@@ -48,7 +48,8 @@ Double-entry books in SQLite.
 - Transactions with a tag that has is_reimbursed = 1 are paid back by someone else. The reports
   leave them out by default.
 - security_events.amount is the change of cash at the broker in minor units: a purchase is negative.
-  Purchases are not in postings: there, an investment account only shows the money put in.
+  Purchases are not in postings: there, an account with holds_securities = 1 only shows the money
+  put in and taken out.
 - fx_rates.rate, security_events.quantity, security_prices.price and the rates in tax_rules are
   decimals stored as text.
 - Dates are text, YYYY-MM-DD. For case-insensitive search use casefold(), since lower() handles

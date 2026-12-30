@@ -1,7 +1,7 @@
 """What investments are worth and what they have earned.
 
-The events of broker statements are kept apart from the ledger, which only knows how much money
-was moved to the broker. The value of an account is that money plus everything it earned since.
+Operations with securities are kept apart from the ledger, which only knows how much money was
+moved to the broker. The value of an account is that money plus everything it earned since.
 """
 
 import datetime as dt
@@ -14,26 +14,27 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from skarb.accounts import get_account
-from skarb.errors import DomainError, NotFoundError
-from skarb.models import AccountType, Security, SecurityEvent, SecurityPrice
+from skarb.errors import NotFoundError
+from skarb.models import Account, Posting, Security, SecurityEvent, SecurityPrice, Transaction
 from skarb.models import SecurityEventKind as Kind
 from skarb.money import BASE_CURRENCY, Money
 from skarb.rates import today
-from skarb.statements import read_inzhur
+from skarb.trades import TRADES, chronological
 from skarb.valuation import Converter, ReportCurrency
 
-TRADES = (Kind.BUY, Kind.SELL)
 INCOME = (Kind.DIVIDEND, Kind.COUPON)
-OWN_MONEY = (Kind.DEPOSIT, Kind.PAYOUT)
 # A yearly rate from a few days would only be noise.
 MIN_DAYS_FOR_RETURN = 60
 
 
 @dataclass(frozen=True)
-class ImportResult:
-    added: int
-    known: int
+class MoneyMove:
+    """A transfer to a broker, or back when the amount is negative."""
+
+    transaction_id: int
+    account_id: int
+    date: dt.date
+    amount: int
 
 
 @dataclass
@@ -128,67 +129,21 @@ class Portfolio:
     yearly_return: float | None = None
 
 
-def import_statement(
-    session: Session, user_id: int, account_id: int, content: bytes
-) -> ImportResult:
-    """Add what is not known yet, so statements may overlap."""
-    account = get_account(session, user_id, account_id)
-    if account.type is not AccountType.ASSET or account.currency != BASE_CURRENCY:
-        raise DomainError("Choose the investment account in UAH that the statement is about")
-    events = read_inzhur(content)
-    known = set(
-        session.scalars(
-            select(SecurityEvent.external_id).where(SecurityEvent.account_id == account_id)
-        )
-    )
-    securities = {
-        row.name: row
-        for row in session.scalars(select(Security).where(Security.user_id == user_id))
-    }
-    new = [event for event in events if event.external_id not in known]
-    for event in new:
-        security = None
-        if event.security:
-            security = securities.get(event.security.name)
-            if security is None:
-                security = Security(
-                    user_id=user_id,
-                    name=event.security.name,
-                    kind=event.security.kind,
-                    currency=BASE_CURRENCY,
-                    quote_code=event.security.quote_code,
-                )
-                session.add(security)
-                securities[security.name] = security
-        session.add(
-            SecurityEvent(
-                user_id=user_id,
-                account_id=account_id,
-                security=security,
-                time=event.time,
-                kind=event.kind,
-                quantity=event.quantity,
-                amount=Money.from_decimal(event.amount, BASE_CURRENCY).minor,
-                external_id=event.external_id,
-            )
-        )
-    session.flush()
-    _check_quantities(_load_events(session, user_id))
-    return ImportResult(added=len(new), known=len(events) - len(new))
-
-
 def account_gains(session: Session, user_id: int) -> dict[int, int]:
-    """By account with securities: how much more it is worth than the money moved to it."""
+    """By broker account: how much more it is worth than the money moved to it."""
     events = _load_events(session, user_id)
     prices = _Prices(session, events)
     now = today()
-    gains: defaultdict[int, Decimal] = defaultdict(Decimal)
+    gains = dict.fromkeys(
+        session.scalars(
+            select(Account.id).where(Account.user_id == user_id, Account.holds_securities)
+        ),
+        Decimal(),
+    )
     held: defaultdict[tuple[int, int], Decimal] = defaultdict(Decimal)
     for event in events:
-        # Deposits are transfers in the ledger. A payout went straight to a bank card.
-        gains[event.account_id] += 0 if event.kind is Kind.DEPOSIT else event.amount
-        if event.security_id is not None:
-            held[event.account_id, event.security_id] += event.quantity
+        gains[event.account_id] += event.amount
+        held[event.account_id, event.security_id] += event.quantity
     for (account_id, security_id), quantity in held.items():
         gains[account_id] += prices.value(security_id, quantity, now)
     return {account_id: round(gain) for account_id, gain in gains.items()}
@@ -198,7 +153,7 @@ def portfolio(
     session: Session, user_id: int, currency: ReportCurrency = BASE_CURRENCY
 ) -> Portfolio:
     """Every amount is converted at the NBU rate of its own day."""
-    events = [event for event in _load_events(session, user_id) if event.security_id is not None]
+    events = _load_events(session, user_id)
     if not events:
         return Portfolio()
     prices = _Prices(session, events)
@@ -207,7 +162,6 @@ def portfolio(
 
     by_security: defaultdict[int, list[SecurityEvent]] = defaultdict(list)
     for event in events:
-        assert event.security_id is not None  # noqa: S101
         by_security[event.security_id].append(event)
     positions = [_valued_position(own, prices, converter, now) for own in by_security.values()]
 
@@ -231,20 +185,19 @@ def period(
     last = min(date_to, now)
     before = min(date_from - dt.timedelta(days=1), now)
     events = _load_events(session, user_id)
+    moves = list_moves(session, user_id)
     prices = _Prices(session, events)
     converter = Converter(session, currency)
 
     def cash(day: dt.date) -> Decimal:
-        return converter.convert(sum(e.amount for e in events if e.time.date() <= day), day)
+        earned = sum(e.amount for e in events if e.time.date() <= day)
+        return converter.convert(earned + sum(m.amount for m in moves if m.date <= day), day)
 
-    inside = [event for event in events if before < event.time.date() <= last]
     report = PeriodReport(opening=cash(before), closing=cash(last), cash=cash(last))
     by_security: defaultdict[int, list[SecurityEvent]] = defaultdict(list)
     for event in events:
-        if event.security_id is not None:
-            by_security[event.security_id].append(event)
+        by_security[event.security_id].append(event)
     for own in by_security.values():
-        assert own[0].security is not None  # noqa: S101
         asset = AssetPeriod(
             own[0].security,
             opening=_worth(own, prices, converter, before),
@@ -263,12 +216,13 @@ def period(
         report.closing += asset.closing
         if asset.opening or asset.closing or changes:
             report.assets.append(asset)
-    for event in inside:
-        amount = converter.convert(event.amount, event.time.date())
-        if event.kind is Kind.DEPOSIT:
-            report.put_in += amount
-        elif event.kind is Kind.PAYOUT:
-            report.taken_out -= amount
+    for move in moves:
+        if before < move.date <= last:
+            amount = converter.convert(move.amount, move.date)
+            if amount > 0:
+                report.put_in += amount
+            else:
+                report.taken_out -= amount
     report.assets.sort(key=lambda asset: (-asset.closing, asset.security.name))
     return report
 
@@ -316,13 +270,24 @@ def list_events(
     ]
 
 
+def list_moves(session: Session, user_id: int) -> list[MoneyMove]:
+    """Money put in and taken out, oldest first."""
+    rows = session.execute(
+        select(Transaction.id, Posting.account_id, Transaction.date, Posting.amount)
+        .join(Posting, Posting.transaction_id == Transaction.id)
+        .join(Account, Account.id == Posting.account_id)
+        .where(Account.user_id == user_id, Account.holds_securities)
+        .order_by(Transaction.date, Transaction.id)
+    )
+    return [MoneyMove(*row) for row in rows]
+
+
 def _worth(
     events: Sequence[SecurityEvent], prices: "_Prices", converter: Converter, day: dt.date
 ) -> Decimal:
     """Of one security at the end of a day."""
     quantity = sum((e.quantity for e in events if e.time.date() <= day), Decimal())
     security_id = events[0].security_id
-    assert security_id is not None  # noqa: S101
     # There may be no exchange rate so long ago.
     if not quantity:
         return Decimal()
@@ -353,24 +318,8 @@ def _return_since(
 
 
 def _load_events(session: Session, user_id: int) -> list[SecurityEvent]:
-    return list(
-        session.scalars(
-            select(SecurityEvent)
-            .where(SecurityEvent.user_id == user_id)
-            .order_by(SecurityEvent.time, SecurityEvent.id)
-        )
-    )
-
-
-def _check_quantities(events: Sequence[SecurityEvent]) -> None:
-    held: defaultdict[int | None, Decimal] = defaultdict(Decimal)
-    for event in events:
-        held[event.security_id] += event.quantity
-        if held[event.security_id] < 0:
-            name = event.security.name if event.security else ""
-            raise DomainError(
-                f"More {name} sold than bought. Use a statement from the first purchase on"
-            )
+    events = session.scalars(select(SecurityEvent).where(SecurityEvent.user_id == user_id))
+    return sorted(events, key=chronological)
 
 
 def _valued_position(
@@ -385,7 +334,6 @@ def _valued_position(
 
 
 def _position(events: Sequence[SecurityEvent], converter: Converter) -> Position:
-    assert events[0].security is not None  # noqa: S101
     position = Position(events[0].security)
     lots: list[tuple[Decimal, Decimal]] = []
     for event in events:
@@ -444,7 +392,7 @@ def _months(
                 amount = converter.convert(event.amount, day)
                 if event.kind in TRADES:
                     month.price_change += amount
-                elif event.kind not in OWN_MONEY:
+                else:
                     month.income += amount
     return months
 
@@ -455,9 +403,8 @@ def _yearly_return(
     """Money-weighted (XIRR), after withheld taxes. 0.1 is 10% a year."""
     flows: defaultdict[dt.date, float] = defaultdict(float)
     for event in events:
-        if event.kind not in OWN_MONEY:
-            day = event.time.date()
-            flows[day] += float(converter.convert(event.amount, day))
+        day = event.time.date()
+        flows[day] += float(converter.convert(event.amount, day))
     flows[now] += float(value)
     first = min(flows)
     # For something already sold, what counts is how long it was held.
@@ -488,8 +435,6 @@ class _Prices:
         known: defaultdict[int, dict[dt.date, tuple[Decimal, bool]]] = defaultdict(dict)
         codes: dict[str, int] = {}
         for event in events:
-            if event.security is None:
-                continue
             if event.security.quote_code:
                 codes[event.security.quote_code] = event.security.id
             if event.kind in TRADES:

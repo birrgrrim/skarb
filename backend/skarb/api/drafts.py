@@ -4,9 +4,12 @@ from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from skarb import drafts
-from skarb.api.deps import ERROR_RESPONSES, SessionDep, UserId
+from skarb.api.deps import ERROR_RESPONSES, REFRESH_QUOTES, SessionDep, UserId
+from skarb.api.investments import InvestmentEvent, read_event
 from skarb.api.transactions import PostingRead, TransactionRead, read_posting, read_transaction
-from skarb.operations import Operation
+from skarb.drafts import DraftOperation
+from skarb.models import Transaction
+from skarb.trades import Trade
 
 router = APIRouter(prefix="/drafts", tags=["drafts"], responses=ERROR_RESPONSES)
 
@@ -26,6 +29,8 @@ class DraftRead(BaseModel):
         description="What is recorded now, if this is a correction"
     )
     similar: list[TransactionRead] = Field(description="Recorded already, possibly the same")
+    trade: Trade | None = Field(description="An operation with a security, instead of postings")
+    similar_trades: list[InvestmentEvent]
 
 
 class DraftSelection(BaseModel):
@@ -53,6 +58,8 @@ def _read(view: drafts.DraftView) -> DraftRead:
         problem=view.problem,
         replaces=read_transaction(view.current) if view.current else None,
         similar=[read_transaction(row) for row in view.similar],
+        trade=view.trade,
+        similar_trades=[read_event(row) for row in view.similar_trades],
     )
 
 
@@ -61,18 +68,19 @@ def list_drafts(session: SessionDep, user_id: UserId) -> list[DraftRead]:
     return [_read(view) for view in drafts.list_drafts(session, user_id)]
 
 
-@router.post("/confirm", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/confirm", status_code=status.HTTP_204_NO_CONTENT, dependencies=REFRESH_QUOTES)
 def confirm_drafts(session: SessionDep, user_id: UserId, body: DraftSelection) -> None:
     """Record several drafts as proposed: all of them or none."""
     drafts.confirm_all(session, user_id, body.ids)
 
 
-@router.post("/{draft_id}/confirm")
+@router.post("/{draft_id}/confirm", dependencies=REFRESH_QUOTES)
 def confirm_draft(
-    session: SessionDep, user_id: UserId, draft_id: int, body: Operation
-) -> TransactionRead:
+    session: SessionDep, user_id: UserId, draft_id: int, body: DraftOperation
+) -> TransactionRead | InvestmentEvent:
     """Record a draft the way the owner edited it."""
-    return read_transaction(drafts.confirm(session, user_id, draft_id, body))
+    result = drafts.confirm(session, user_id, draft_id, body)
+    return read_transaction(result) if isinstance(result, Transaction) else read_event(result)
 
 
 @router.delete("/{draft_id}", status_code=status.HTTP_204_NO_CONTENT)

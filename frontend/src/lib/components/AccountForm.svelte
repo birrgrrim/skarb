@@ -26,9 +26,11 @@
 		institution: account?.institution ?? '',
 		holder_id: account?.holder_id ?? null,
 		is_business: account?.is_business ?? false,
-		purpose: account?.purpose ?? 'everyday'
+		purpose: account?.purpose ?? 'everyday',
+		holds_securities: account?.holds_securities ?? false
 	});
 	let form = $state(initial());
+	let canHoldSecurities = $derived(form.type === 'asset' && form.currency === 'UAH' && (form.purpose === 'investment' || !!account?.holds_securities));
 	let busy = $state(false);
 	let problem = $state('');
 
@@ -48,7 +50,11 @@
 	function save(event: SubmitEvent) {
 		event.preventDefault();
 		const { type, currency, ...rest } = form;
-		const fields = { ...rest, institution: rest.institution.trim() || null };
+		const fields = {
+			...rest,
+			institution: rest.institution.trim() || null,
+			holds_securities: canHoldSecurities && rest.holds_securities
+		};
 		run(() =>
 			account
 				? unwrap(updateAccount({ path: { account_id: account.id }, body: fields }))
@@ -101,6 +107,12 @@
 				{/each}
 			</select>
 		</label>
+		{#if canHoldSecurities}
+			<label class="flex min-h-11 items-center gap-3">
+				<input type="checkbox" class="size-5 accent-accent" bind:checked={form.holds_securities} />
+				{t('holdsSecurities')}
+			</label>
+		{/if}
 		<label class="flex min-h-11 items-center gap-3">
 			<input type="checkbox" class="size-5 accent-accent" bind:checked={form.is_business} />
 			{t('businessAccount')}

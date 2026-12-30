@@ -150,6 +150,8 @@ class Account(Base):
         default=AccountPurpose.EVERYDAY,
         server_default=AccountPurpose.EVERYDAY.value,
     )
+    # A broker account: its value comes from skarb.investments.
+    holds_securities: Mapped[bool] = mapped_column(default=False, server_default="0")
     # Marks the expense category that holds payments of this tax.
     tax_kind: Mapped[TaxKind | None] = mapped_column(
         Enum(TaxKind, native_enum=False, values_callable=lambda kinds: [k.value for k in kinds])
@@ -297,9 +299,6 @@ class SecurityEventKind(StrEnum):
     COUPON = "coupon"
     # Withheld by the broker.
     TAX = "tax"
-    # Money of the owner put in and taken out.
-    DEPOSIT = "deposit"
-    PAYOUT = "payout"
 
 
 class Security(Base):
@@ -322,7 +321,11 @@ class Security(Base):
 
 
 class SecurityEvent(Base):
-    """A line of a broker statement. The full history is kept, since tax returns need it."""
+    """What happened at a broker. The full history is kept, since tax returns need it.
+
+    Money put in and taken out is not here: those are transfers in the ledger. Create and change
+    through skarb.trades.
+    """
 
     __tablename__ = "security_events"
     __table_args__ = (
@@ -333,7 +336,7 @@ class SecurityEvent(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"))
-    security_id: Mapped[int | None] = mapped_column(ForeignKey("securities.id"), index=True)
+    security_id: Mapped[int] = mapped_column(ForeignKey("securities.id"), index=True)
     time: Mapped[dt.datetime]
     kind: Mapped[SecurityEventKind] = mapped_column(
         Enum(
@@ -346,9 +349,9 @@ class SecurityEvent(Base):
     quantity: Mapped[Decimal] = mapped_column(DecimalText)
     # Change of the cash at the broker, in minor units of the account currency.
     amount: Mapped[int]
-    external_id: Mapped[str]
+    external_id: Mapped[str | None]
 
-    security: Mapped[Security | None] = relationship()
+    security: Mapped[Security] = relationship()
 
 
 class SecurityPrice(Base):

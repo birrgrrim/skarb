@@ -186,3 +186,57 @@ def test_a_key_needs_permission_for_drafts(setup: Setup) -> None:
     assert propose(reader, expense(setup))[0]["status"] == "proposed"
     setup.client.put(rights, json={"can_draft": False})
     assert "only read" in reader.error("propose_drafts", items=[expense(setup)])
+
+
+def test_trades_are_proposed_too(setup: Setup, assistant: Assistant) -> None:
+    body = {"type": "asset", "currency": "UAH", "name": "Broker", "holds_securities": True}
+    broker = create(setup.client, "accounts", **body)
+
+    def trade(kind: str, date: str, quantity: str = "0", **extra: Any) -> dict[str, Any]:
+        operation = {
+            "kind": kind,
+            "date": date,
+            "account_id": broker,
+            "security": "Some  fund",
+            "quantity": quantity,
+            "amount": "100",
+        }
+        return {"operation": operation, **extra}
+
+    results = propose(
+        assistant,
+        trade("sell", "2026-02-02", "2"),
+        trade("buy", "2026-02-01", "2", external_id="1"),
+        trade("buy", "2026-02-01", "2", external_id="1"),
+        trade("buy", "2026-02-01"),
+        trade("dividend", "2026-02-01", counterparty="Shop"),
+        trade("dividend", "2026-02-01", transaction_id=1),
+    )
+    statuses = [row["status"] for row in results]
+    assert statuses == ["proposed", "proposed", "skipped", "refused", "refused", "refused"]
+    drafts = pending(setup)
+    assert [(d["trade"]["security"], d["postings"]) for d in drafts] == [("Some fund", [])] * 2
+    assert setup.client.get("/api/investments").json()["positions"] == []
+
+    # The purchase comes first, whatever the order they were proposed in.
+    ids = [results[0]["draft_id"], results[1]["draft_id"]]
+    assert setup.client.post("/api/drafts/confirm", json={"ids": ids}).status_code == 204
+    events = setup.client.get("/api/investments/events").json()
+    assert [(row["kind"], row["amount"]) for row in events] == [
+        ("sell", "100.00"),
+        ("buy", "-100.00"),
+    ]
+    again, similar = propose(
+        assistant,
+        trade("buy", "2026-02-01", "2", external_id="1"),
+        trade("buy", "2026-02-03", "2"),
+    )
+    assert again["status"] == "skipped"
+    assert similar["similar_security_events"] == [events[1]["id"]]
+    [draft] = pending(setup)
+    assert len(draft["similar_trades"]) == 1
+    [seen] = assistant.call("list_drafts")["result"]
+    assert seen["trade"]["kind"] == "buy"
+    edited = {**trade("buy", "2026-02-04", "3")["operation"], "amount": "150"}
+    confirmed = setup.client.post(f"/api/drafts/{draft['id']}/confirm", json=edited)
+    assert confirmed.json()["amount"] == "-150.00"

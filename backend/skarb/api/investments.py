@@ -1,15 +1,15 @@
 import datetime as dt
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Body, Query, Request
+from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, Field
 
-from skarb import investments
-from skarb.api.deps import ERROR_RESPONSES, SessionDep, UserId
-from skarb.models import SecurityEventKind, SecurityKind
+from skarb import investments, trades
+from skarb.api.deps import ERROR_RESPONSES, REFRESH_QUOTES, SessionDep, UserId
+from skarb.models import SecurityEvent, SecurityKind
 from skarb.money import BASE_CURRENCY, Money
-from skarb.rates import today
+from skarb.trades import Trade
 from skarb.valuation import Converter, ReportCurrency
 
 router = APIRouter(prefix="/investments", tags=["investments"], responses=ERROR_RESPONSES)
@@ -94,23 +94,36 @@ class Asset(BaseModel):
 
 
 class InvestmentEvent(BaseModel):
-    id: int
+    """An operation with a security, or money moved to a broker and back"""
+
+    id: int | None = Field(description="None for moved money: that is a transaction")
+    transaction_id: int | None
     date: dt.date
-    kind: SecurityEventKind
+    kind: Literal["buy", "sell", "gift", "dividend", "coupon", "tax", "deposit", "payout"]
+    account_id: int
     security_id: int | None
     quantity: Decimal = Field(description="Negative for a sale, zero if no securities moved")
     amount: Decimal = Field(description="Change of the cash at the broker")
     currency: str
 
 
-class StatementImport(BaseModel):
-    added: int
-    known: int = Field(description="Operations that were there before")
-
-
 type Currency = Annotated[
     ReportCurrency, Query(description="Every day is converted at its own NBU rate")
 ]
+
+
+def read_event(row: SecurityEvent) -> InvestmentEvent:
+    return InvestmentEvent(
+        id=row.id,
+        transaction_id=None,
+        date=row.time.date(),
+        kind=row.kind.value,
+        account_id=row.account_id,
+        security_id=row.security_id,
+        quantity=row.quantity,
+        amount=Money(row.amount, BASE_CURRENCY).to_decimal(),
+        currency=BASE_CURRENCY,
+    )
 
 
 def _position(row: investments.Position, converter: Converter) -> Position:
@@ -219,33 +232,41 @@ def list_investment_events(
     date_to: dt.date | None = None,
     security_id: int | None = None,
 ) -> list[InvestmentEvent]:
-    """Lines of broker statements, newest first."""
-    return [
+    """Newest first. Without a security, also the money moved to brokers and back."""
+    events = investments.list_events(session, user_id, date_from, date_to, security_id)
+    moves = [] if security_id is not None else reversed(investments.list_moves(session, user_id))
+    rows = [read_event(row) for row in events] + [
         InvestmentEvent(
-            id=row.id,
-            date=row.time.date(),
-            kind=row.kind,
-            security_id=row.security_id,
-            quantity=row.quantity,
-            amount=Money(row.amount, BASE_CURRENCY).to_decimal(),
+            id=None,
+            transaction_id=move.transaction_id,
+            date=move.date,
+            kind="deposit" if move.amount > 0 else "payout",
+            account_id=move.account_id,
+            security_id=None,
+            quantity=Decimal(),
+            amount=Money(move.amount, BASE_CURRENCY).to_decimal(),
             currency=BASE_CURRENCY,
         )
-        for row in investments.list_events(session, user_id, date_from, date_to, security_id)
+        for move in moves
+        if (date_from is None or move.date >= date_from)
+        and (date_to is None or move.date <= date_to)
     ]
+    # Keeps the order within a day.
+    return sorted(rows, key=lambda row: row.date, reverse=True)
 
 
-@router.post("/{account_id}/statement")
-def import_statement(
-    request: Request,
-    background: BackgroundTasks,
-    session: SessionDep,
-    user_id: UserId,
-    account_id: int,
-    content: Annotated[bytes, Body(media_type="application/octet-stream", max_length=5_000_000)],
-) -> StatementImport:
-    """Add an Inzhur account statement in XLSX. Known operations are skipped."""
-    result = investments.import_statement(session, user_id, account_id, content)
-    if sync := request.app.state.quote_sync:
-        # New securities need their prices. It runs after the response.
-        background.add_task(sync.run, today())
-    return StatementImport(added=result.added, known=result.known)
+@router.post("/events", status_code=status.HTTP_201_CREATED, dependencies=REFRESH_QUOTES)
+def create_investment_event(session: SessionDep, user_id: UserId, body: Trade) -> InvestmentEvent:
+    return read_event(trades.record(session, user_id, body))
+
+
+@router.put("/events/{event_id}", dependencies=REFRESH_QUOTES)
+def update_investment_event(
+    session: SessionDep, user_id: UserId, event_id: int, body: Trade
+) -> InvestmentEvent:
+    return read_event(trades.change(session, user_id, event_id, body))
+
+
+@router.delete("/events/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_investment_event(session: SessionDep, user_id: UserId, event_id: int) -> None:
+    trades.remove(session, user_id, event_id)

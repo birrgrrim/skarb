@@ -30,10 +30,11 @@ from skarb.api import taxes as taxes_api
 from skarb.categories import list_categories
 from skarb.config import Settings
 from skarb.directory import list_entries
+from skarb.drafts import DraftOperation
 from skarb.errors import DomainError
 from skarb.models import Account, Counterparty, Person, Tag, Transaction
 from skarb.money import BASE_CURRENCY, Money
-from skarb.operations import Operation
+from skarb.trades import Trade
 from skarb.valuation import ReportCurrency
 
 INSTRUCTIONS = """\
@@ -56,6 +57,10 @@ the site, and until then they count nowhere.
 - Check the similar transactions in the answer, and withdraw a draft that is already recorded.
 - To correct what is recorded, propose the whole operation as it should be, with transaction_id.
   Repeat its own exchange rate or account_amount, or the NBU rate is used. Nothing can be deleted.
+- Operations with securities (buy, sell, gift, dividend, coupon, tax) go to an account with
+  holds_securities, one draft for each line of the broker's statement. Money put in or taken out is
+  a transfer between that account and a bank account, usually known from the bank statement already.
+  Recorded operations are in security_events. They can be corrected only on the site.
 """
 READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 DRAFTS_ONLY = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False)
@@ -76,6 +81,7 @@ class AccountInfo(BaseModel):
     holder: str | None
     is_business: bool
     purpose: str = Field(description="everyday, investment or debt")
+    holds_securities: bool = Field(description="An account at a broker")
     archived: bool
     currency: str
     balance: Decimal = Field(description="Negative for a debt")
@@ -181,7 +187,7 @@ class TransactionList(BaseModel):
 class DraftInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    operation: Operation
+    operation: DraftOperation
     counterparty: str = Field(
         "", max_length=200, description="Shop, client or person. A new name is added when confirmed"
     )
@@ -205,6 +211,9 @@ class DraftResult(BaseModel):
     similar_transactions: list[int] = Field(
         default=[], description="Already recorded, maybe the same"
     )
+    similar_security_events: list[int] = Field(
+        default=[], description="The same for an operation with securities"
+    )
 
 
 class DraftInfo(BaseModel):
@@ -216,8 +225,10 @@ class DraftInfo(BaseModel):
     question: str
     problem: str | None = Field(description="Why it cannot be recorded")
     postings: list[PostingInfo]
+    trade: Trade | None = Field(description="An operation with a security, instead of postings")
     transaction_id: int | None = Field(description="The recorded transaction it would replace")
     similar_transactions: list[int]
+    similar_security_events: list[int]
 
 
 class SqlResult(BaseModel):
@@ -511,8 +522,13 @@ def propose_drafts(
                 return DraftResult(status="refused", error=str(error))
             if draft is None:
                 return DraftResult(status="skipped")
-            similar = [row.id for row in drafts.view(session, draft).similar]
-            return DraftResult(status="proposed", draft_id=draft.id, similar_transactions=similar)
+            view = drafts.view(session, draft)
+            return DraftResult(
+                status="proposed",
+                draft_id=draft.id,
+                similar_transactions=[row.id for row in view.similar],
+                similar_security_events=[row.id for row in view.similar_trades],
+            )
 
         return [propose(item) for item in items]
 
@@ -547,8 +563,10 @@ def list_drafts(ctx: Context) -> list[DraftInfo]:
                     )
                     for posting in (view.data.postings if view.data else ())
                 ],
+                trade=view.trade,
                 transaction_id=view.draft.transaction_id,
                 similar_transactions=[row.id for row in view.similar],
+                similar_security_events=[row.id for row in view.similar_trades],
             )
             for view in drafts.list_drafts(session, user_id)
         ]
