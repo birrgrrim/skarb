@@ -1268,6 +1268,107 @@ export type MonthTotal = {
 };
 
 /**
+ * NetWorth
+ *
+ * opening + earned - spent + gained + other = closing. A car or a home is not counted.
+ */
+export type NetWorth = {
+    /**
+     * Date From
+     *
+     * Later than asked if the books start later
+     */
+    date_from: string;
+    /**
+     * Date To
+     */
+    date_to: string;
+    /**
+     * Opening
+     */
+    opening: string;
+    /**
+     * Earned
+     */
+    earned: string;
+    /**
+     * Spent
+     *
+     * Also what someone else pays back
+     */
+    spent: string;
+    /**
+     * Gained
+     *
+     * On investments, with changes in prices
+     */
+    gained: string;
+    /**
+     * Other
+     *
+     * Exchange rates and balance corrections
+     */
+    other: string;
+    /**
+     * Closing
+     */
+    closing: string;
+    parts: NetWorthParts;
+    /**
+     * Months
+     */
+    months: Array<NetWorthMonth>;
+};
+
+/**
+ * NetWorthMonth
+ */
+export type NetWorthMonth = {
+    /**
+     * Month
+     *
+     * The first day
+     */
+    month: string;
+    /**
+     * Amount
+     *
+     * At the end of the month, or now
+     */
+    amount: string;
+};
+
+/**
+ * NetWorthParts
+ *
+ * They add up to closing.
+ */
+export type NetWorthParts = {
+    /**
+     * Money
+     *
+     * Everyday accounts, less what is owed on credit cards
+     */
+    money: string;
+    /**
+     * Investments
+     *
+     * With their gains
+     */
+    investments: string;
+    /**
+     * Owed To Me
+     */
+    owed_to_me: string;
+    /**
+     * Owed
+     *
+     * Negative
+     */
+    owed: string;
+};
+
+/**
  * Outcome
  */
 export type Outcome = {
@@ -3748,6 +3849,58 @@ export type GetCashFlowResponses = {
 };
 
 export type GetCashFlowResponse = GetCashFlowResponses[keyof GetCashFlowResponses];
+
+export type GetNetWorthData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Date From
+         */
+        date_from: string;
+        /**
+         * Date To
+         */
+        date_to: string;
+        /**
+         * Every day is converted at its own NBU rate
+         */
+        currency?: ReportCurrency;
+    };
+    url: '/api/reports/net-worth';
+};
+
+export type GetNetWorthErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetNetWorthError = GetNetWorthErrors[keyof GetNetWorthErrors];
+
+export type GetNetWorthResponses = {
+    /**
+     * Response Get Net Worth
+     *
+     * Successful Response
+     */
+    200: NetWorth | null;
+};
+
+export type GetNetWorthResponse = GetNetWorthResponses[keyof GetNetWorthResponses];
 
 export type GetSummaryData = {
     body?: never;

@@ -52,6 +52,7 @@ Code, comments, documentation, commits, issues and pull requests are in English.
 
 - Reports count only income and expense categories. Transfers and balance corrections never appear in them.
 - The cash flow follows accounts with the purpose `everyday`. Moving money to `investment` or `debt` accounts is a step of its own. The parts always add up to the closing balance: `other` takes what is left.
+- Net worth (`skarb.net_worth`) is known from the end of the month with the first balance check. Older transactions, such as income kept for taxes, are not the whole picture.
 - Totals can be shown in USD (`skarb.valuation`): every day is converted at its own NBU rate. Taxes are always in UAH.
 
 ## Workflow

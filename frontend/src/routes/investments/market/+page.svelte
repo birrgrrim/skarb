@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { getIndicator, getMarket, type Indicator, type IndicatorPoint, type Market } from '#lib/api/index.js';
+	import { signedBar } from '#lib/bars.js';
 	import LineChart from '#lib/components/LineChart.svelte';
 	import { view } from '#lib/currency.svelte.js';
 	import { formatDayWithYear, formatMoney, formatPercent, isNegative } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
-	import { formatIndicator, isMonthly, profitBar } from '#lib/market.js';
+	import { formatIndicator, isMonthly } from '#lib/market.js';
 	import { unwrap } from '#lib/request.js';
 
 	let loaded = $state.raw<{ currency: string; market: Market } | null>(null);
@@ -65,8 +66,8 @@
 						</div>
 						<div class="mt-1 flex items-center gap-3 text-xs font-normal">
 							<span class="relative h-2 flex-1" aria-hidden="true">
-								<span class="absolute -inset-y-1 border-l border-line" style:left="{profitBar('0.00', profits).left}%"></span>
-								<span class={['absolute inset-y-0 rounded-sm', isNegative(row.profit) ? 'bg-danger/60' : row.alternative === 'own' ? 'bg-accent' : 'bg-muted/50']} style:left="{profitBar(row.profit, profits).left}%" style:width="{profitBar(row.profit, profits).width}%"></span>
+								<span class="absolute -inset-y-1 border-l border-line" style:left="{signedBar('0.00', profits).left}%"></span>
+								<span class={['absolute inset-y-0 rounded-sm', isNegative(row.profit) ? 'bg-danger/60' : row.alternative === 'own' ? 'bg-accent' : 'bg-muted/50']} style:left="{signedBar(row.profit, profits).left}%" style:width="{signedBar(row.profit, profits).width}%"></span>
 							</span>
 							<span class={['w-44 shrink-0 text-right whitespace-nowrap', isNegative(row.profit) ? 'text-danger' : 'text-muted']}>
 								{money(row.profit, true)}{row.yearly_return === null ? '' : ` · ${t('perYear', { rate: formatPercent(row.yearly_return, i18n.language) })}`}

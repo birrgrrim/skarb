@@ -1,15 +1,6 @@
 import type { Indicator } from '#lib/api/index.js';
 import { formatMoney } from '#lib/format.js';
 
-/** Where a bar of profit starts and how long it is, in percent, when all of them share one zero. */
-export function profitBar(profit: string, all: string[]): { left: number; width: number } {
-	const values = all.map(Number);
-	const low = Math.min(0, ...values);
-	const length = Math.max(0, ...values) - low || 1;
-	const value = Number(profit);
-	return { left: ((Math.min(0, value) - low) / length) * 100, width: (Math.abs(value) / length) * 100 };
-}
-
 /** Known only for whole months, some time after they end. */
 export function isMonthly(indicator: Indicator): boolean {
 	return indicator === 'inflation' || indicator === 'deposit';
