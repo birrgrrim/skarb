@@ -14,7 +14,16 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from skarb.errors import DomainError
-from skarb.models import Account, AccountType, Posting, TaxKind, TaxRule, Transaction, User
+from skarb.models import (
+    Account,
+    AccountType,
+    Counterparty,
+    Posting,
+    TaxKind,
+    TaxRule,
+    Transaction,
+    User,
+)
 from skarb.money import BASE_CURRENCY, Money
 from skarb.rates import KYIV
 
@@ -49,7 +58,11 @@ class Quarter:
 
 @dataclass(frozen=True)
 class Income:
+    transaction_id: int
     date: dt.date
+    account: str
+    bank: str | None
+    client: str | None
     amount: Money
     base_amount: int
     note: str
@@ -198,14 +211,19 @@ def _accrue(session: Session, quarter: Quarter, incomes: Iterable[Income]) -> Qu
 
 def _incomes(session: Session, user_id: int) -> list[Income]:
     """Income received on business accounts, valued as recorded: at the NBU rate by default."""
-    on_business = (
-        select(Posting.transaction_id)
-        .join(Account, Posting.account_id == Account.id)
-        .where(Account.is_business)
-    )
+    received = {
+        transaction_id: (account, bank)
+        for transaction_id, account, bank in session.execute(
+            select(Posting.transaction_id, Account.name, Account.institution)
+            .join(Account, Posting.account_id == Account.id)
+            .where(Account.user_id == user_id, Account.is_business)
+        )
+    }
     rows = session.execute(
         select(
+            Transaction.id,
             Transaction.date,
+            Counterparty.name,
             Posting.currency,
             Posting.amount,
             Posting.base_amount,
@@ -213,16 +231,14 @@ def _incomes(session: Session, user_id: int) -> list[Income]:
         )
         .join(Transaction, Posting.transaction_id == Transaction.id)
         .join(Account, Posting.account_id == Account.id)
-        .where(
-            Transaction.user_id == user_id,
-            Account.type == AccountType.INCOME,
-            Posting.transaction_id.in_(on_business),
-        )
+        .outerjoin(Counterparty, Transaction.counterparty_id == Counterparty.id)
+        .where(Transaction.user_id == user_id, Account.type == AccountType.INCOME)
         .order_by(Transaction.date, Posting.id)
     )
     return [
-        Income(date, Money(-amount, currency), -base, note)
-        for date, currency, amount, base, note in rows
+        Income(id_, date, *received[id_], client, Money(-amount, currency), -base, note)
+        for id_, date, client, currency, amount, base, note in rows
+        if id_ in received
     ]
 
 

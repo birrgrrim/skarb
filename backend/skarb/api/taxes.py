@@ -14,7 +14,11 @@ router = APIRouter(prefix="/taxes", tags=["taxes"], responses=ERROR_RESPONSES)
 
 
 class TaxIncome(BaseModel):
+    transaction_id: int
     date: dt.date
+    account: str
+    bank: str | None
+    client: str | None
     amount: Decimal
     currency: str
     amount_uah: Decimal
@@ -74,7 +78,11 @@ def _quarter(report: taxes.QuarterReport) -> TaxQuarter:
         income_year_uah=_uah(report.income_year),
         incomes=[
             TaxIncome(
+                transaction_id=row.transaction_id,
                 date=row.date,
+                account=row.account,
+                bank=row.bank,
+                client=row.client,
                 amount=row.amount.to_decimal(),
                 currency=row.amount.currency,
                 amount_uah=_uah(row.base_amount),

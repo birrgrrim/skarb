@@ -88,3 +88,13 @@ export function comparisonRange(
 	);
 	return { from: previous.from, to: toIsoDate(end), partial: true };
 }
+
+/** The first year with tax rules. */
+export const FIRST_YEAR = 2026;
+
+/** The year asked for in the address, or this one. */
+export function yearOf(url: { searchParams: Pick<URLSearchParams, 'get'> }): number {
+	const asked = Number(url.searchParams.get('year'));
+	const thisYear = new Date().getFullYear();
+	return asked >= FIRST_YEAR && asked <= thisYear ? asked : thisYear;
+}

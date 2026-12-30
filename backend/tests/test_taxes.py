@@ -155,5 +155,19 @@ def test_rules(session: Session) -> None:
     assert all(isinstance(r.single_rate, Decimal) for r in session.scalars(select(TaxRule)))
 
 
+def test_incomes_name_the_account(books: Books) -> None:
+    books.earn("2026-02-01", 100)
+    # Income on a personal account is not taxed.
+    books.move("2026-02-02", books.work, books.card, 500)
+
+    incomes = (
+        taxes.year_report(books.session, books.user, 2026, dt.date(2026, 3, 1)).quarters[0].incomes
+    )
+
+    assert [(row.account, row.client, row.base_amount) for row in incomes] == [
+        ("Business", None, 100)
+    ]
+
+
 def test_no_income_means_no_quarters(books: Books) -> None:
     assert taxes.year_report(books.session, books.user, 2026, TODAY).quarters == []
