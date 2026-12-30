@@ -8067,7 +8067,7 @@
           "rates_verified": {
             "type": "boolean",
             "title": "Rates Verified",
-            "description": "False if taken from an unofficial source"
+            "description": "False if not checked against the law, or not known yet"
           }
         },
         "type": "object",

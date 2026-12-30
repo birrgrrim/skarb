@@ -88,17 +88,15 @@ Tracked in [GitHub milestones](https://github.com/birrgrrim/skarb/milestones). I
 
 ### Order of work
 
-Milestones keep their numbers, but follow the questions Skarb has to answer:
+The first version answers all the questions Skarb was made for: where the money goes, what taxes are due, what is owed, what is owned and whether it works. It is in daily use since the end of December 2026.
 
-1. **Where did the money go?** Reports from M2.
-2. **How much tax do I owe, and what goes into the form?** M4, before the declaration for Q4 2026.
-3. Deployment and backups, the rest of M1. From here on data lives only in Skarb.
-4. **Statements through MCP.** M3 with the importer from M7. This is the main way to enter data; the form is the fallback.
-5. **What do I owe, and how close am I to paying it off?** M5.
-6. **What do I own, and does it work?** M6.
-7. Monthly PDF summary, built from all of the above. A simple version can come earlier.
+Next, after some time of living with it:
 
-Budgets, bank APIs, crypto and M8 come later.
+1. Statistics of property and land, then the value of own property.
+2. Monthly PDF summary.
+3. Watched assets.
+
+Budgets, bank APIs, crypto, the tax declaration for investments and M8 come later.
 
 ### M0. Foundation
 
@@ -113,22 +111,22 @@ Budgets, bank APIs, crypto and M8 come later.
 
 ### M1. Ledger and manual entry (MVP)
 
-- [ ] Users, accounts, transactions and postings, with the zero-sum rule enforced
-- [ ] Money type and tests, including rounding
-- [ ] NBU exchange rates: daily fetch and historical backfill
-- [ ] Default category tree, tags
-- [ ] Fast entry form for expense, income and transfer; usable from a phone
-- [ ] Transaction list with search, filters, edit and delete
-- [ ] Opening balances and balance reconciliation
-- [ ] Single-password login
-- [ ] Deployment to the Mac mini: launchd, shared Caddyfile, `skarb.mini` DNS record, HTTPS
-- [ ] Nightly online backup, backup age warning, off-machine copy, tested restore
+- [x] Users, accounts, transactions and postings, with the zero-sum rule enforced
+- [x] Money type and tests, including rounding
+- [x] NBU exchange rates: daily fetch and historical backfill
+- [x] Default category tree, tags
+- [x] Fast entry form for expense, income and transfer; usable from a phone
+- [x] Transaction list with search, filters, edit and delete
+- [x] Opening balances and balance reconciliation
+- [x] Single-password login
+- [x] Deployment to the Mac mini: launchd, shared Caddyfile, `skarb.mini` DNS record, HTTPS
+- [x] Nightly online backup, backup age warning, off-machine copy, tested restore
 
 **Done when:** a full week of real spending is recorded on the Mac mini and balances match reality.
 
 ### M2. Dashboard and reports
 
-- [ ] Monthly, quarterly and yearly reports with period comparison
+- [x] Monthly, quarterly and yearly reports with period comparison
 - [x] Cash flow, spending by category, net worth over time
 - [ ] Savings rate
 - [ ] Income-to-expense Sankey diagram
@@ -151,13 +149,14 @@ Budgets, bank APIs, crypto and M8 come later.
 ### M4. FOP taxes
 
 - [ ] Tax profile: group, VAT status, registration date
-- [ ] Dated rules for single tax, military levy, social contribution (ESV) and income limits
-- [ ] Marking of FOP income, with foreign currency converted at the NBU rate on the date of receipt
-- [ ] Obligations per period: accrued, paid, outstanding
-- [ ] Amounts due and their deadlines, no reminders
-- [ ] Quarter and year-to-date tables: income, 5%, 1%, ESV, paid, remaining
-- [ ] Income limit tracker with a year-end forecast
-- [ ] Figures needed to fill in the declaration
+- [x] Dated rules for single tax, military levy, social contribution (ESV) and income limits
+- [x] Marking of FOP income, with foreign currency converted at the NBU rate on the date of receipt
+- [x] Obligations per period: accrued, paid, outstanding
+- [x] Amounts due and their deadlines, no reminders
+- [x] Quarter and year-to-date tables: income, 5%, 1%, ESV, paid, remaining
+- [x] Income limit tracker
+- [ ] Year-end forecast of income against the limit
+- [x] Figures needed to fill in the declaration
 - [ ] Reconciliation against at least one previously filed declaration
 
 **Done when:** calculated figures match a filed declaration to the kopiyka.
@@ -180,20 +179,20 @@ Budgets, bank APIs, crypto and M8 come later.
 - [x] FIFO lots, realized and unrealized profit, earnings by month
 - [x] Daily prices without manual entry: official NBU fair value for government bonds, published fund prices for Inzhur
 - [x] Market figures from official sources, and what the same money would have become elsewhere
+- [ ] Statistics of flats, rent and farmland by region, from the sources below
 - [ ] Property and land: value estimated on a date with a note on the method, updated about monthly with AI through MCP from public statistics; linked rent and costs
 - [ ] Every investment side by side: invested, received, current value, yearly return. Estimates are shown apart from market prices
 - [x] Portfolio allocation and money-weighted return (XIRR)
-- [ ] Ukrainian government bonds, deposits, crypto
+- [x] Ukrainian government bonds
+- [ ] Other brokers, deposits with interest, crypto
+- [ ] Watched assets: a price and a chart without own money in them
 - [ ] Estimated personal income tax and military levy on investment income
 
 ### M7. Imports and integrations
 
-- [ ] Importer interface: fetch or parse, normalize, deduplicate, review, commit
-- [ ] Generic CSV/XLSX importer with saved column mappings
-- [ ] Categorization rules
-- [ ] First bank API, then others by actual need
+Statements are never uploaded to the site. An assistant reads them locally and proposes drafts through MCP (M3), so an importer in the app and categorization rules were dropped.
 
-The generic CSV importer can move ahead of M4 if manual entry becomes tedious.
+- [ ] First bank API, then others by actual need
 
 ### M8. Family access
 
@@ -201,21 +200,28 @@ The generic CSV importer can move ahead of M4 if manual entry becomes tedious.
 - [ ] Private and shared accounts
 - [ ] Personal and household report views
 
-## Tax reference to verify in M4
+## Sources for property and land
 
-Collected from secondary sources in December 2026. Check against the Tax Code and the State Tax Service before use.
+Checked in December 2026.
+
+| Source | What it has | Limits |
+|---|---|---|
+| State Property Fund, [valuation reports](https://data.gov.ua/dataset/8c554dee-782d-4f47-9be0-3b8e3c359161) | Every week, each valued flat, house and plot: region, town, area, year, value. About 25,000 flats in three months. CC BY | Valuations for tax and notaries, not sale prices. Farmland is valued far below the market |
+| State Statistics Service, [SDMX API](https://stat.gov.ua) | `DF_PRICE_CHANGE_HOUSING_MARKET`: housing price index by quarter. `DF_PRICE_CHANGE_CONSUMER_GOODS_SERVICE`, item `04_1`: rent index by month and region | Changes only, no prices. The housing index has no regions |
+| StateGeoCadastre and the Ministry of Agrarian Policy | Average price of a hectare in real sales, by region | Published in news and on a site that refuses automated requests. No open dataset found |
+| [DIM.RIA API](https://docs-developers.ria.com/en/dim_ria/average_price_dim) | Average asking price by town, rooms and area, for sale; rent to be checked | Not official. Needs a key, and a link to the site |
+
+## Tax reference
+
+The rates in use are in `tax_rules`, with their sources in the migrations. For other groups, from secondary sources in December 2026:
 
 | Item | 2026 | 2027 |
 |---|---|---|
-| Minimum wage, UAH/month | 8,647 | 9,546 |
-| Group 3 single tax | 5% (3% for VAT payers) | 5% (3% for VAT payers) |
-| Group 3 military levy | 1% of income | 1% of income |
-| Minimum ESV, UAH/month | 1,902.34 | 2,100.12 |
 | Group 1 single tax, max UAH/month | to fill in | 369.10 |
 | Group 2 single tax, max UAH/month | to fill in | 1,909.20 |
 | Groups 1 and 2 military levy, UAH/month | to fill in | 954.60 |
 
-Reported dates for Q4 2026, group 3: declaration by 9 February 2027, single tax and military levy by 19 February 2027. Sources disagree on the 2026 group 3 income limit, so it is deliberately left out.
+Reported dates for Q4 2026, group 3: declaration by 9 February 2027, single tax and military levy by 19 February 2027.
 
 ## Risks
 
