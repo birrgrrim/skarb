@@ -27,6 +27,7 @@ class AccountCreate(BaseModel):
     holder_id: int | None = None
     is_business: bool = False
     purpose: AccountPurpose = AccountPurpose.EVERYDAY
+    holds_securities: bool = Field(False, description="An account at a broker")
 
 
 class AccountUpdate(BaseModel):
@@ -39,6 +40,7 @@ class AccountUpdate(BaseModel):
     holder_id: int | None = None
     is_business: bool = False
     purpose: AccountPurpose = AccountPurpose.EVERYDAY
+    holds_securities: bool = Field(False, description="An account at a broker")
 
 
 class AccountRead(BaseModel):
@@ -50,6 +52,7 @@ class AccountRead(BaseModel):
     holder_id: int | None
     is_business: bool
     purpose: AccountPurpose
+    holds_securities: bool
     archived: bool
     balance: Decimal = Field(description="By the ledger. Negative for a debt")
     value: Decimal | None = Field(
@@ -102,6 +105,7 @@ def _read(
         holder_id=account.holder_id,
         is_business=account.is_business,
         purpose=account.purpose,
+        holds_securities=account.holds_securities,
         archived=account.archived_at is not None,
         balance=money.to_decimal(),
         value=None if gain is None else worth.to_decimal(),

@@ -104,3 +104,10 @@ def _set_fields(session: Session, account: Account, fields: Mapping[str, Any]) -
             raise DomainError(f"Person {holder_id} does not exist")
     for name, value in fields.items():
         setattr(account, name, value)
+    if account.holds_securities:
+        if account.type is not AccountType.ASSET or account.currency != BASE_CURRENCY:
+            raise DomainError(f"Only an asset account in {BASE_CURRENCY} can hold securities")
+    elif account.id and session.scalar(
+        select(SecurityEvent.id).where(SecurityEvent.account_id == account.id).limit(1)
+    ):
+        raise DomainError("There are operations with securities on this account")

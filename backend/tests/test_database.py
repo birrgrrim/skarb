@@ -130,3 +130,45 @@ def test_migrations_match_the_models(settings: Settings) -> None:
     upgrade_database(settings)
 
     command.check(migrate.alembic_config(settings.database_path))
+
+
+def test_money_moved_to_a_broker_becomes_one_transfer(settings: Settings) -> None:
+    upgrade_database(settings)
+    path = settings.database_path
+    path.unlink()
+    command.upgrade(migrate.alembic_config(path), "0012")
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.executescript("""
+            INSERT INTO users (id, name) VALUES (1, 'owner');
+            INSERT INTO accounts (id, user_id, type, name, currency, is_business)
+                VALUES (1, 1, 'asset', 'Card', 'UAH', 0), (2, 1, 'asset', 'Broker', 'UAH', 0);
+            INSERT INTO transactions (id, user_id, date, note, source)
+                VALUES (1, 1, '2026-01-05', '', 'manual');
+            INSERT INTO postings (transaction_id, account_id, amount, currency, base_amount)
+                VALUES (1, 1, -500, 'UAH', -500), (1, 2, 500, 'UAH', 500);
+            INSERT INTO securities (id, user_id, name, kind, currency)
+                VALUES (1, 1, 'Fund', 'fund', 'UAH');
+            INSERT INTO security_events
+                (user_id, account_id, security_id, time, kind, quantity, amount, external_id)
+                VALUES (1, 2, NULL, '2026-01-05 10:00:00', 'deposit', '0', 500, 'a'),
+                       (1, 2, NULL, '2026-01-05 11:00:00', 'deposit', '0', 500, 'b'),
+                       (1, 2, 1, '2026-01-05 12:00:00', 'buy', '1', -900, 'c'),
+                       (1, 2, 1, '2026-02-05 12:00:00', 'payout', '0', -30, 'd');
+        """)
+
+    upgrade_database(settings)
+
+    with closing(sqlite3.connect(path)) as connection:
+        kinds = connection.execute("SELECT kind FROM security_events").fetchall()
+        broker = connection.execute(
+            "SELECT t.date, p.amount FROM postings p JOIN transactions t ON t.id = p.transaction_id"
+            " WHERE p.account_id = 2 ORDER BY p.id"
+        ).fetchall()
+        unbalanced = connection.execute(
+            "SELECT 1 FROM postings GROUP BY transaction_id HAVING sum(base_amount) <> 0"
+        ).fetchall()
+        flags = connection.execute("SELECT holds_securities FROM accounts ORDER BY id").fetchall()
+    # The first top-up was a transfer already.
+    assert broker == [("2026-01-05", 500), ("2026-01-05", 500), ("2026-02-05", -30)]
+    assert (kinds, unbalanced) == ([("buy",)], [])
+    assert flags == [(0,), (1,), (0,)]

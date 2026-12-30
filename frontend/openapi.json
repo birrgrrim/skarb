@@ -3008,6 +3008,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/Transfer"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Trade-Input"
                   }
                 ],
                 "discriminator": {
@@ -3015,7 +3018,13 @@
                   "mapping": {
                     "expense": "#/components/schemas/Expense",
                     "income": "#/components/schemas/Income",
-                    "transfer": "#/components/schemas/Transfer"
+                    "transfer": "#/components/schemas/Transfer",
+                    "buy": "#/components/schemas/Trade-Input",
+                    "sell": "#/components/schemas/Trade-Input",
+                    "gift": "#/components/schemas/Trade-Input",
+                    "dividend": "#/components/schemas/Trade-Input",
+                    "coupon": "#/components/schemas/Trade-Input",
+                    "tax": "#/components/schemas/Trade-Input"
                   }
                 },
                 "title": "Body"
@@ -3029,7 +3038,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TransactionRead"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TransactionRead"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvestmentEvent"
+                    }
+                  ],
+                  "title": "Response Confirm Draft"
                 }
               }
             }
@@ -3969,7 +3986,7 @@
           "investments"
         ],
         "summary": "List Investment Events",
-        "description": "Lines of broker statements, newest first.",
+        "description": "Newest first. Without a security, also the money moved to brokers and back.",
         "operationId": "list_investment_events",
         "parameters": [
           {
@@ -4079,36 +4096,101 @@
             }
           }
         }
-      }
-    },
-    "/api/investments/{account_id}/statement": {
+      },
       "post": {
         "tags": [
           "investments"
         ],
-        "summary": "Import Statement",
-        "description": "Add an Inzhur account statement in XLSX. Known operations are skipped.",
-        "operationId": "import_statement",
+        "summary": "Create Investment Event",
+        "operationId": "create_investment_event",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Trade-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvestmentEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investments/events/{event_id}": {
+      "put": {
+        "tags": [
+          "investments"
+        ],
+        "summary": "Update Investment Event",
+        "operationId": "update_investment_event",
         "parameters": [
           {
-            "name": "account_id",
+            "name": "event_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Account Id"
+              "title": "Event Id"
             }
           }
         ],
         "requestBody": {
           "required": true,
           "content": {
-            "application/octet-stream": {
+            "application/json": {
               "schema": {
-                "type": "string",
-                "contentMediaType": "application/octet-stream",
-                "maxLength": 5000000,
-                "title": "Content"
+                "$ref": "#/components/schemas/Trade-Input"
               }
             }
           }
@@ -4119,10 +4201,73 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StatementImport"
+                  "$ref": "#/components/schemas/InvestmentEvent"
                 }
               }
             }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "investments"
+        ],
+        "summary": "Delete Investment Event",
+        "operationId": "delete_investment_event",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "400": {
             "description": "The request breaks a rule",
@@ -4660,6 +4805,12 @@
           "purpose": {
             "$ref": "#/components/schemas/AccountPurpose",
             "default": "everyday"
+          },
+          "holds_securities": {
+            "type": "boolean",
+            "title": "Holds Securities",
+            "description": "An account at a broker",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -4774,6 +4925,10 @@
           "purpose": {
             "$ref": "#/components/schemas/AccountPurpose"
           },
+          "holds_securities": {
+            "type": "boolean",
+            "title": "Holds Securities"
+          },
           "archived": {
             "type": "boolean",
             "title": "Archived"
@@ -4843,6 +4998,7 @@
           "holder_id",
           "is_business",
           "purpose",
+          "holds_securities",
           "archived",
           "balance",
           "value",
@@ -4899,6 +5055,12 @@
           "purpose": {
             "$ref": "#/components/schemas/AccountPurpose",
             "default": "everyday"
+          },
+          "holds_securities": {
+            "type": "boolean",
+            "title": "Holds Securities",
+            "description": "An account at a broker",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -5448,6 +5610,24 @@
             "type": "array",
             "title": "Similar",
             "description": "Recorded already, possibly the same"
+          },
+          "trade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Trade-Output"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An operation with a security, instead of postings"
+          },
+          "similar_trades": {
+            "items": {
+              "$ref": "#/components/schemas/InvestmentEvent"
+            },
+            "type": "array",
+            "title": "Similar Trades"
           }
         },
         "type": "object",
@@ -5463,7 +5643,9 @@
           "question",
           "problem",
           "replaces",
-          "similar"
+          "similar",
+          "trade",
+          "similar_trades"
         ],
         "title": "DraftRead"
       },
@@ -5800,8 +5982,27 @@
       "InvestmentEvent": {
         "properties": {
           "id": {
-            "type": "integer",
-            "title": "Id"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "None for moved money: that is a transaction"
+          },
+          "transaction_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transaction Id"
           },
           "date": {
             "type": "string",
@@ -5809,7 +6010,22 @@
             "title": "Date"
           },
           "kind": {
-            "$ref": "#/components/schemas/SecurityEventKind"
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell",
+              "gift",
+              "dividend",
+              "coupon",
+              "tax",
+              "deposit",
+              "payout"
+            ],
+            "title": "Kind"
+          },
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
           },
           "security_id": {
             "anyOf": [
@@ -5840,14 +6056,17 @@
         "type": "object",
         "required": [
           "id",
+          "transaction_id",
           "date",
           "kind",
+          "account_id",
           "security_id",
           "quantity",
           "amount",
           "currency"
         ],
-        "title": "InvestmentEvent"
+        "title": "InvestmentEvent",
+        "description": "An operation with a security, or money moved to a broker and back"
       },
       "InvestmentPeriod": {
         "properties": {
@@ -6327,20 +6546,6 @@
         ],
         "title": "ReportSummary"
       },
-      "SecurityEventKind": {
-        "type": "string",
-        "enum": [
-          "buy",
-          "sell",
-          "gift",
-          "dividend",
-          "coupon",
-          "tax",
-          "deposit",
-          "payout"
-        ],
-        "title": "SecurityEventKind"
-      },
       "SecurityKind": {
         "type": "string",
         "enum": [
@@ -6358,25 +6563,6 @@
             "type": "string"
           }
         ]
-      },
-      "StatementImport": {
-        "properties": {
-          "added": {
-            "type": "integer",
-            "title": "Added"
-          },
-          "known": {
-            "type": "integer",
-            "title": "Known",
-            "description": "Operations that were there before"
-          }
-        },
-        "type": "object",
-        "required": [
-          "added",
-          "known"
-        ],
-        "title": "StatementImport"
       },
       "TaxDue": {
         "properties": {
@@ -6657,6 +6843,134 @@
           "rates_verified"
         ],
         "title": "TaxYear"
+      },
+      "Trade-Input": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell",
+              "gift",
+              "dividend",
+              "coupon",
+              "tax"
+            ],
+            "title": "Kind",
+            "description": "dividend and coupon: before tax. tax: what the broker withheld"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id",
+            "description": "An account that holds securities"
+          },
+          "security": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Security",
+            "description": "Name. A new one is added. Government bonds of Ukraine are found by ISIN"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity",
+            "description": "How many were bought, sold or given. Otherwise zero",
+            "default": "0"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount",
+            "description": "In the currency of the account, with commission. Zero for a gift",
+            "default": "0"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "date",
+          "account_id",
+          "security"
+        ],
+        "title": "Trade",
+        "description": "What happened to a security at a broker. Topping up the account is a transfer."
+      },
+      "Trade-Output": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell",
+              "gift",
+              "dividend",
+              "coupon",
+              "tax"
+            ],
+            "title": "Kind",
+            "description": "dividend and coupon: before tax. tax: what the broker withheld"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id",
+            "description": "An account that holds securities"
+          },
+          "security": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Security",
+            "description": "Name. A new one is added. Government bonds of Ukraine are found by ISIN"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity",
+            "description": "How many were bought, sold or given. Otherwise zero",
+            "default": "0"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "description": "In the currency of the account, with commission. Zero for a gift",
+            "default": "0"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "date",
+          "account_id",
+          "security"
+        ],
+        "title": "Trade",
+        "description": "What happened to a security at a broker. Topping up the account is a transfer."
       },
       "TransactionPage": {
         "properties": {

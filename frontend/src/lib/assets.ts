@@ -1,4 +1,4 @@
-import type { AssetPeriod } from '#lib/api/index.js';
+import type { AssetPeriod, Position } from '#lib/api/index.js';
 import { addMoney } from '#lib/format.js';
 import type { Spending } from '#lib/overview.js';
 
@@ -21,4 +21,10 @@ export function groupAssets(assets: AssetPeriod[], cash: string): AssetGroup[] {
 	if (bonds.length) groups.push(row(BONDS, sum(bonds, 'closing'), sum(bonds, 'earned'), bonds));
 	if (/[1-9]/.test(cash)) groups.push(row(CASH, cash, '0.00'));
 	return groups.sort((a, b) => Number(b.amount) - Number(a.amount));
+}
+
+/** What was gained on something held too briefly for a yearly rate. 0.01 is 1%. */
+export function gainSoFar(position: Pick<Position, 'yearly_return' | 'cost' | 'profit'>): number | null {
+	const cost = Number(position.cost);
+	return position.yearly_return === null && cost > 0 ? Number(position.profit) / cost : null;
 }
