@@ -40,6 +40,8 @@ Code, comments, documentation, commits, issues and pull requests are in English.
 ## Frontend
 
 - `frontend/openapi.json` and `frontend/src/lib/api/` are generated. After an API change run `make api-types` and commit the result.
+- Sections and their pages are listed in `src/lib/sections.ts`. A page that is not ready shows `ComingSoon`.
+- The site never reads bank or broker statements. An assistant turns them into drafts through MCP.
 - SvelteKit 3: configuration lives in `vite.config.ts`, and library imports use `#lib/...`.
 
 - Reports count only income and expense categories. Transfers and balance corrections never appear in them.

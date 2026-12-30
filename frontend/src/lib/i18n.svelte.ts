@@ -192,11 +192,24 @@ const en = {
 	incomeAfterTax: 'Income after tax',
 	priceChange: 'Price',
 	total: 'Total',
-	loadStatement: 'Load an Inzhur statement',
-	statementHint: 'The XLSX file with the full history of operations. What is already loaded is not added again.',
-	chooseFile: 'Choose a file',
-	statementLoaded: 'Added: {added}. Known before: {known}. New securities get their price history in a minute or two.',
-	putIn: 'Put in: {amount}'
+	putIn: 'Put in: {amount}',
+	money: 'Money',
+	businessSection: 'Business',
+	receipts: 'Receipts',
+	debts: 'Debts',
+	assets: 'Assets',
+	market: 'Market',
+	declaration: 'Tax return',
+	language: 'Language',
+	sections: 'Sections',
+	pages: 'Pages',
+	comingSoon: 'In development',
+	planDebts: 'Every debt and loan with its history by month, and a payment calendar for loans.',
+	planReceipts: 'Everything the business received, by quarter: when, to which account and at what rate.',
+	planInvestmentTransactions: 'Top-ups, purchases, sales, dividends and coupons.',
+	planAssets: 'Every asset with its charts, current value, return and your own history.',
+	planMarket: 'Exchange rates, inflation, the key rate and indexes next to your own return.',
+	planDeclaration: 'Figures on investment income for the yearly tax return.'
 };
 
 export type Key = keyof typeof en;
@@ -395,11 +408,24 @@ const uk: Record<Key, string> = {
 	incomeAfterTax: 'Дохід після податку',
 	priceChange: 'Зміна ціни',
 	total: 'Разом',
-	loadStatement: 'Завантажити виписку Інжура',
-	statementHint: 'Файл XLSX з усією історією операцій. Те, що вже завантажено, вдруге не додасться.',
-	chooseFile: 'Вибрати файл',
-	statementLoaded: 'Додано: {added}. Уже було: {known}. Історія цін для нових паперів з’явиться за хвилину-дві.',
-	putIn: 'Внесено: {amount}'
+	putIn: 'Внесено: {amount}',
+	money: 'Гроші',
+	businessSection: 'ФОП',
+	receipts: 'Надходження',
+	debts: 'Борги',
+	assets: 'Активи',
+	market: 'Ринок',
+	declaration: 'Декларація',
+	language: 'Мова',
+	sections: 'Розділи',
+	pages: 'Сторінки',
+	comingSoon: 'Ще в розробці',
+	planDebts: 'Усі борги й кредити з історією по місяцях, а для кредитів ще й календар платежів.',
+	planReceipts: 'Усі надходження ФОП по кварталах: коли, на який рахунок і за яким курсом.',
+	planInvestmentTransactions: 'Поповнення, купівлі, продажі, дивіденди й купони.',
+	planAssets: 'Кожен актив із графіками, поточною вартістю, дохідністю і твоєю історією.',
+	planMarket: 'Курси валют, інфляція, облікова ставка та індекси поруч із твоєю дохідністю.',
+	planDeclaration: 'Цифри про інвестиційні доходи для річної декларації.'
 };
 
 export type Language = 'en' | 'uk';

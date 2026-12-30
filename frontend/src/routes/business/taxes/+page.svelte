@@ -15,7 +15,7 @@
 		const asked = Number(page.url.searchParams.get('year'));
 		return asked >= FIRST_YEAR && asked <= thisYear ? asked : thisYear;
 	});
-	const setYear = (next: number) => goto(`/taxes?year=${next}`, { replace: true, reset: false });
+	const setYear = (next: number) => goto(`/business/taxes?year=${next}`, { replace: true, reset: false });
 
 	let report = $state.raw<TaxYear | null>(null);
 	let problem = $state('');
