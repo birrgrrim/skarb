@@ -178,9 +178,10 @@ Budgets, bank APIs, crypto and M8 come later.
 - [x] Securities, trades, dividends and coupons, entered by hand or proposed as drafts through MCP
 - [x] FIFO lots, realized and unrealized profit, earnings by month
 - [x] Daily prices without manual entry: official NBU fair value for government bonds, published fund prices for Inzhur
+- [x] Market figures from official sources, and what the same money would have become elsewhere
 - [ ] Property and land: value estimated on a date with a note on the method, updated about monthly with AI through MCP from public statistics; linked rent and costs
 - [ ] Every investment side by side: invested, received, current value, yearly return. Estimates are shown apart from market prices
-- [ ] Portfolio allocation and money-weighted return (XIRR)
+- [x] Portfolio allocation and money-weighted return (XIRR)
 - [ ] Ukrainian government bonds, deposits, crypto
 - [ ] Estimated personal income tax and military levy on investment income
 

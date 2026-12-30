@@ -266,6 +266,11 @@ export type AccountUpdate = {
     holds_securities?: boolean;
 };
 
+/**
+ * Alternative
+ */
+export type Alternative = 'own' | 'usd' | 'deposit' | 'sp500' | 'gold' | 'inflation';
+
 export type AmountInput = number | string;
 
 export type AmountOutput = string;
@@ -560,6 +565,34 @@ export type CategoryUpdate = {
      * Parent Id
      */
     parent_id?: number | null;
+};
+
+/**
+ * Comparison
+ */
+export type Comparison = {
+    /**
+     * Since
+     */
+    since: string;
+    /**
+     * Put In
+     *
+     * Less what was taken out
+     */
+    put_in: string;
+    /**
+     * Outcomes
+     *
+     * What the same money, put in on the same days, would be worth now, best first. own is what was really done. inflation is what is needed to buy as much as before. deposit is after tax, sp500 is without dividends
+     */
+    outcomes: Array<Outcome>;
+    /**
+     * Inflation Until
+     *
+     * Later prices are not published yet
+     */
+    inflation_until: string | null;
 };
 
 /**
@@ -928,6 +961,25 @@ export type Income = {
 };
 
 /**
+ * Indicator
+ */
+export type Indicator = 'usd' | 'eur' | 'key_rate' | 'inflation' | 'deposit' | 'sp500' | 'gold';
+
+/**
+ * IndicatorPoint
+ */
+export type IndicatorPoint = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Value
+     */
+    value: string;
+};
+
+/**
  * InvestmentEvent
  *
  * An operation with a security, or money moved to a broker and back
@@ -1151,6 +1203,17 @@ export type Login = {
 };
 
 /**
+ * Market
+ */
+export type Market = {
+    /**
+     * Readings
+     */
+    readings: Array<Reading>;
+    comparison: Comparison | null;
+};
+
+/**
  * MonthEarnings
  */
 export type MonthEarnings = {
@@ -1202,6 +1265,27 @@ export type MonthTotal = {
      * Earned
      */
     earned: string;
+};
+
+/**
+ * Outcome
+ */
+export type Outcome = {
+    alternative: Alternative;
+    /**
+     * Value
+     */
+    value: string;
+    /**
+     * Profit
+     */
+    profit: string;
+    /**
+     * Yearly Return
+     *
+     * Money-weighted yearly return after withheld taxes. 0.1 is 10%
+     */
+    yearly_return: number | null;
 };
 
 /**
@@ -1397,6 +1481,27 @@ export type PricePoint = {
  * Percent a year
  */
 export type RateOutput = string;
+
+/**
+ * Reading
+ *
+ * usd, eur: UAH. gold: USD per troy ounce. sp500: points. The rest: percent a year.
+ */
+export type Reading = {
+    indicator: Indicator;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Value
+     */
+    value: string;
+    /**
+     * Year Ago
+     */
+    year_ago: string | null;
+};
 
 /**
  * Reimbursed
@@ -4393,6 +4498,89 @@ export type UpdateInvestmentEventResponses = {
 };
 
 export type UpdateInvestmentEventResponse = UpdateInvestmentEventResponses[keyof UpdateInvestmentEventResponses];
+
+export type GetMarketData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Every day is converted at its own NBU rate
+         */
+        currency?: ReportCurrency;
+    };
+    url: '/api/market';
+};
+
+export type GetMarketErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetMarketError = GetMarketErrors[keyof GetMarketErrors];
+
+export type GetMarketResponses = {
+    /**
+     * Successful Response
+     */
+    200: Market;
+};
+
+export type GetMarketResponse = GetMarketResponses[keyof GetMarketResponses];
+
+export type GetIndicatorData = {
+    body?: never;
+    path: {
+        indicator: Indicator;
+    };
+    query?: never;
+    url: '/api/market/{indicator}';
+};
+
+export type GetIndicatorErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetIndicatorError = GetIndicatorErrors[keyof GetIndicatorErrors];
+
+export type GetIndicatorResponses = {
+    /**
+     * Response Get Indicator
+     *
+     * Successful Response
+     */
+    200: Array<IndicatorPoint>;
+};
+
+export type GetIndicatorResponse = GetIndicatorResponses[keyof GetIndicatorResponses];
 
 export type GetBackupsData = {
     body?: never;

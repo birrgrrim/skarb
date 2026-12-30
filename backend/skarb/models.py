@@ -388,6 +388,16 @@ class SecurityPrice(Base):
     price: Mapped[Decimal] = mapped_column(DecimalText)
 
 
+class MarketValue(Base):
+    """A public figure on a day, shared by all users. See skarb.market_sources.Series."""
+
+    __tablename__ = "market_values"
+
+    series: Mapped[str] = mapped_column(primary_key=True)
+    date: Mapped[dt.date] = mapped_column(primary_key=True)
+    value: Mapped[Decimal] = mapped_column(DecimalText)
+
+
 class TaxRule(Base):
     """Rates for group 3 without VAT, from a date until the next row."""
 
@@ -401,6 +411,8 @@ class TaxRule(Base):
     social_rate: Mapped[Decimal] = mapped_column(DecimalText)
     # Yearly, in minimum wages.
     income_limit_wages: Mapped[int]
+    # On interest from bank deposits: income tax and military levy together.
+    interest_tax_rate: Mapped[Decimal] = mapped_column(DecimalText, server_default="0.23")
     # Checked against the State Tax Service.
     verified: Mapped[bool]
 

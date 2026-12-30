@@ -93,7 +93,7 @@ export function addMoney(a: string, b: string): string {
 
 /** 0.1 becomes "+10 %" in Ukrainian and "+10%" in English. */
 export function formatPercent(rate: number, language: string, plus = false): string {
-	return new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 1, signDisplay: plus ? 'exceptZero' : 'auto' })
+	return new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 1, signDisplay: plus ? 'exceptZero' : 'negative' })
 		.format(rate)
 		.replace('-', '−');
 }

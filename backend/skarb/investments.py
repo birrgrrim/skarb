@@ -7,7 +7,7 @@ moved to the broker. The value of an account is that money plus everything it ea
 import datetime as dt
 from bisect import bisect_right
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -147,6 +147,12 @@ def account_gains(session: Session, user_id: int) -> dict[int, int]:
     for (account_id, security_id), quantity in held.items():
         gains[account_id] += prices.value(security_id, quantity, now)
     return {account_id: round(gain) for account_id, gain in gains.items()}
+
+
+def total_value(session: Session, user_id: int) -> Decimal:
+    """Everything at the brokers now, with the cash there, in UAH minor units."""
+    moved = sum(move.amount for move in list_moves(session, user_id))
+    return Decimal(moved + sum(account_gains(session, user_id).values()))
 
 
 def portfolio(
@@ -406,6 +412,11 @@ def _yearly_return(
         day = event.time.date()
         flows[day] += float(converter.convert(event.amount, day))
     flows[now] += float(value)
+    return money_weighted_return(flows)
+
+
+def money_weighted_return(flows: Mapping[dt.date, float]) -> float | None:
+    """What was paid is negative, what came back or is left now is positive."""
     first = min(flows)
     # For something already sold, what counts is how long it was held.
     if (max(day for day, flow in flows.items() if flow) - first).days < MIN_DAYS_FOR_RETURN:
@@ -425,7 +436,8 @@ def _yearly_return(
             low = middle
         else:
             high = middle
-    return round(low, 4)
+    # No negative zero.
+    return round(low, 4) + 0.0
 
 
 class _Prices:
