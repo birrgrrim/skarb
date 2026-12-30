@@ -25,6 +25,9 @@ jobs:
           (cd backend && uv sync --locked)
           (cd frontend && npm ci)
 
+      - name: No databases, statements or keys
+        run: backend/.venv/bin/pre-commit run no-financial-data --all-files
+
       - name: API types are up to date
         run: |
           make api-types

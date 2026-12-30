@@ -7,7 +7,7 @@ from skarb.money import Money, allocate
 
 @pytest.mark.parametrize(
     ("value", "currency", "minor"),
-    [("0.1", "UAH", 10), ("-19.33", "USD", -1933), ("1500", "JPY", 1500), ("1.50", "EUR", 150)],
+    [("0.1", "UAH", 10), ("-20.05", "USD", -2005), ("1500", "JPY", 1500), ("1.50", "EUR", 150)],
 )
 def test_decimal_round_trip(value: str, currency: str, minor: int) -> None:
     money = Money.from_decimal(Decimal(value), currency)
