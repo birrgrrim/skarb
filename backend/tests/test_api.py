@@ -627,6 +627,29 @@ def test_report_months(setup: Setup) -> None:
     assert months(last="2026-03-05", months=2) == [("2026-02-01", "0.00"), ("2026-03-01", "0.00")]
 
 
+def test_account_months(setup: Setup) -> None:
+    spend(setup, "10", "2025-11-30")
+    spend(setup, "20", "2026-01-31")
+    lines = [{"category_id": setup.work, "amount": "50"}]
+    setup.post({"kind": "income", "account_id": setup.uah, "lines": lines, "date": "2026-01-01"})
+    check = {"balance": "15"}
+    checked = setup.client.put(f"/api/accounts/{setup.uah}/balance-checks/2026-02-10", json=check)
+    assert checked.is_success, checked.text
+
+    path = f"/api/reports/accounts/{setup.uah}/months"
+    rows = setup.client.get(path, params={"last": "2026-02-01", "months": 3}).json()
+
+    names = ("opening", "received", "sent", "corrections", "closing")
+    assert [(row["month"], *(row[name] for name in names)) for row in rows] == [
+        ("2025-12-01", "-10.00", "0.00", "0.00", "0.00", "-10.00"),
+        ("2026-01-01", "-10.00", "50.00", "-20.00", "0.00", "20.00"),
+        ("2026-02-01", "20.00", "0.00", "0.00", "-5.00", "15.00"),
+    ]
+    assert len(setup.client.get(path, params={"last": DAY}).json()) == 12
+    category = f"/api/reports/accounts/{setup.food}/months"
+    assert setup.client.get(category, params={"last": DAY}).status_code == 404
+
+
 def test_reimbursed_expenses(setup: Setup) -> None:
     client = setup.client
     tag = create(client, "tags", name="Employer")

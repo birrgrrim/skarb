@@ -9,7 +9,7 @@
 	import LanguageSwitch from '#lib/components/LanguageSwitch.svelte';
 	import LoginForm from '#lib/components/LoginForm.svelte';
 	import { i18n, t } from '#lib/i18n.svelte.js';
-	import { sectionOf, SECTIONS } from '#lib/sections.js';
+	import { pageOf, sectionOf, SECTIONS } from '#lib/sections.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -18,9 +18,10 @@
 		['UAH', '₴'],
 		['USD', '$']
 	];
+	let listed = $derived(pageOf(page.url.pathname));
 	let section = $derived(sectionOf(page.url.pathname));
-	// Taxes are only ever in hryvnias.
-	let hasTotals = $derived(auth.loggedIn && ['/', '/transactions', '/accounts', '/investments'].includes(page.url.pathname));
+	// Taxes are only ever in hryvnias, and an account keeps its own currency.
+	let hasTotals = $derived(auth.loggedIn && ['/', '/transactions', '/accounts', '/investments'].includes(page.url.pathname) || page.route.id === '/categories/[id]');
 	let loading = $state(books.load());
 
 	function loggedIn() {
@@ -79,7 +80,7 @@
 				{#each section.pages as { href, name } (href)}
 					<a
 						{href}
-						aria-current={page.url.pathname === href ? 'page' : undefined}
+						aria-current={listed?.href === href ? 'page' : undefined}
 						class="flex min-h-11 items-center rounded-md px-1.5 text-sm whitespace-nowrap text-muted aria-[current=page]:font-semibold aria-[current=page]:text-accent sm:px-3"
 					>
 						{t(name)}

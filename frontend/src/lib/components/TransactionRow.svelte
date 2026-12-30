@@ -6,13 +6,15 @@
 	import { CORRECTION_SOURCE, summarize, type Entry } from '#lib/transaction.js';
 
 	interface Props {
-		/** A draft has no source, and can name a shop that is not in the directory yet. */
 		/** Empty on every row of a day but the first. */
 		day: string;
+		/** A draft has no source, and can name a shop that is not in the directory yet. */
 		transaction: Entry & { source?: string; counterparty?: string };
+		/** In the list of one account a transfer has a direction. */
+		accountId?: number;
 		onclick: () => void;
 	}
-	let { day, transaction, onclick }: Props = $props();
+	let { day, transaction, accountId, onclick }: Props = $props();
 
 	let summary = $derived(summarize(transaction, books.accountById, books.categoryById));
 	const accountName = (posting?: PostingRead) =>
@@ -39,11 +41,13 @@
 		].filter((text, index, all) => text && text !== title && all.indexOf(text) === index);
 	});
 
-	let money = $derived(summary.kind === 'transfer' ? summary.from : summary.money);
+	let arrives = $derived(summary.kind === 'transfer' && summary.to.account_id === accountId);
+	let hasDirection = $derived(summary.kind === 'transfer' && (arrives || summary.from.account_id === accountId));
+	let money = $derived(summary.kind === 'transfer' ? (arrives ? summary.to : summary.from) : summary.money);
 	// For a purchase abroad also show the price in its own currency.
 	let original = $derived.by(() => {
 		if (summary.kind === 'transfer') {
-			return summary.to.currency !== summary.from.currency ? summary.to : undefined;
+			return summary.to.currency !== summary.from.currency ? (arrives ? summary.from : summary.to) : undefined;
 		}
 		if (summary.kind === 'other') return undefined;
 		return summary.lines.length === 1 && summary.lines[0].currency !== summary.money.currency
@@ -68,10 +72,10 @@
 	{#if money}
 		<span class={['shrink-0 text-right font-medium whitespace-nowrap tabular-nums sm:w-28', summary.kind === 'income' && 'text-income', summary.kind === 'transfer' && 'text-muted']}>
 			{formatMoney(
-				summary.kind === 'transfer' ? absolute(money.amount) : money.amount,
+				summary.kind === 'transfer' && !hasDirection ? absolute(money.amount) : money.amount,
 				money.currency,
 				i18n.language,
-				{ plus: summary.kind === 'income' }
+				{ plus: summary.kind === 'income' || arrives }
 			)}
 		</span>
 	{/if}

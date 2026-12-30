@@ -101,6 +101,7 @@
 		open[id] = true;
 		document.getElementById(`group-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 	}
+	const historyLink = (id: number) => `/categories/${id}?month=${period}${reimbursed ? '' : '&own=1'}`;
 	const listLink = (filter: string) => `/transactions?month=${period}&${filter}${reimbursed ? '' : '&own=1'}`;
 </script>
 
@@ -166,10 +167,10 @@
 									{#if child.id === group.id}
 										<div class="flex py-2"><SpendingRow name={t('noSubcategory')} spending={child} total={current.spent} {compare} /></div>
 									{:else}
-										<a class="flex py-2 hover:opacity-80" href={listLink(`category=${child.id}`)}><SpendingRow name={name(child.id)} spending={child} total={current.spent} {compare} /></a>
+										<a class="flex py-2 hover:opacity-80" href={historyLink(child.id)}><SpendingRow name={name(child.id)} spending={child} total={current.spent} {compare} /></a>
 									{/if}
 								{/each}
-								<a class="link inline-flex min-h-9 items-center text-sm" href={listLink(`category=${group.id}`)}>{t('allTransactions')}</a>
+								<a class="link inline-flex min-h-9 items-center text-sm" href={historyLink(group.id)}>{t('history')}</a>
 							</div>
 						</details>
 					{/each}
@@ -185,7 +186,7 @@
 					<h2 class="font-semibold">{t('byMonths', { currency: view.currency === 'UAH' ? '₴' : '$' })}</h2>
 					<div class="w-48"><CategorySelect type="expense" label={t('category')} empty={t('allCategories')} bind:value={trendCategory} /></div>
 				</div>
-				<MonthBars {months} from={range.from} to={range.to} onselect={setPeriod} />
+				<MonthBars months={months.map((row) => ({ month: row.month, amount: row.spent }))} currency={view.currency} from={range.from} to={range.to} onselect={setPeriod} />
 			</section>
 			{#if people.length}
 				<section class="card p-4">

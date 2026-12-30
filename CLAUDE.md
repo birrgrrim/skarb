@@ -41,6 +41,7 @@ Code, comments, documentation, commits, issues and pull requests are in English.
 
 - `frontend/openapi.json` and `frontend/src/lib/api/` are generated. After an API change run `make api-types` and commit the result.
 - Sections and their pages are listed in `src/lib/sections.ts`. A page that is not ready shows `ComingSoon`.
+- `HistoryView` is the shared page for the history of one thing: a category or an account now, debts and assets later.
 - The site never reads bank or broker statements. An assistant turns them into drafts through MCP.
 - SvelteKit 3: configuration lives in `vite.config.ts`, and library imports use `#lib/...`.
 

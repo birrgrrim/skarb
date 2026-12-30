@@ -45,7 +45,14 @@ export const SECTIONS: Section[] = [
 	}
 ];
 
+/** The page itself, or the list that a page such as /accounts/5 belongs to. */
+export function pageOf(path: string): Page | undefined {
+	const pages = SECTIONS.flatMap((section) => section.pages);
+	return pages.find((page) => page.href === path) ?? pages.find((page) => /^\/\d+$/.test(path.replace(page.href, '')));
+}
+
 /** Pages outside the sections, such as drafts, have none. */
 export function sectionOf(path: string): Section | undefined {
-	return SECTIONS.find((section) => section.pages.some((page) => page.href === path));
+	const page = pageOf(path);
+	return SECTIONS.find((section) => page && section.pages.includes(page));
 }

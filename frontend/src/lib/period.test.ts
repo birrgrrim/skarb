@@ -6,8 +6,7 @@ import {
 	parsePeriod,
 	periodOf,
 	periodRange,
-	shiftPeriod
-} from '#lib/period.js';
+	shiftPeriod, historyPeriod } from '#lib/period.js';
 import type { CategoryRead } from '#lib/api/index.js';
 
 describe('periods', () => {
@@ -114,5 +113,18 @@ describe('ringSlices', () => {
 
 	it('leaves out refunds', () => {
 		expect(ringSlices([group(1, '10.00'), group(2, '-3.00')], ids)).toMatchObject([{ id: 1, share: 100 }]);
+	});
+});
+
+describe('historyPeriod', () => {
+	const at = (month: string) => historyPeriod(new URL(`http://skarb/?month=${month}`), '2026-12-30');
+
+	it('is this month by default', () => {
+		expect(at('')).toEqual({ period: '2026-12', range: { from: '2026-12-01', to: '2026-12-31' }, last: '2026-12-30' });
+	});
+	it('moves the chart only when the period is not on it', () => {
+		expect(at('2026-01').last).toBe('2026-12-30');
+		expect(at('2025-12').last).toBe('2025-12-31');
+		expect(at('2027-01').last).toBe('2027-01-31');
 	});
 });

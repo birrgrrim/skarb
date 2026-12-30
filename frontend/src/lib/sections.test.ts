@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SECTIONS, sectionOf } from '#lib/sections.js';
+import { pageOf, SECTIONS, sectionOf } from '#lib/sections.js';
 
 const pages = import.meta.glob('../routes/**/+page.svelte');
 
@@ -14,5 +14,7 @@ describe('sections', () => {
 		expect(sectionOf('/')?.name).toBe('money');
 		expect(sectionOf('/investments/market')?.name).toBe('investments');
 		expect(sectionOf('/drafts')).toBeUndefined();
+		expect(sectionOf('/drafts/5')).toBeUndefined();
+		expect(pageOf('/accounts/5')?.href).toBe('/accounts');
 	});
 });
