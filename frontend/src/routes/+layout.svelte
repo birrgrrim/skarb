@@ -21,7 +21,7 @@
 	let listed = $derived(pageOf(page.url.pathname));
 	let section = $derived(sectionOf(page.url.pathname));
 	// Taxes are only ever in hryvnias, and an account keeps its own currency.
-	let hasTotals = $derived(auth.loggedIn && ['/', '/transactions', '/accounts', '/investments'].includes(page.url.pathname) || page.route.id === '/categories/[id]');
+	let hasTotals = $derived(auth.loggedIn && ['/', '/transactions', '/accounts', '/investments', '/investments/assets'].includes(page.url.pathname) || ['/categories/[id]', '/investments/assets/[id]'].includes(page.route.id ?? ''));
 	let loading = $state(books.load());
 
 	function loggedIn() {

@@ -253,6 +253,86 @@ export type AccountUpdate = {
 export type Amount = number | string;
 
 /**
+ * Asset
+ */
+export type Asset = {
+    position: Position;
+    /**
+     * Months
+     */
+    months: Array<MonthEarnings>;
+    /**
+     * Prices
+     *
+     * Published ones, in the asked currency
+     */
+    prices: Array<PricePoint>;
+    /**
+     * First Bought
+     */
+    first_bought: string;
+    /**
+     * Last 30 Days
+     *
+     * Return, not yearly. None if held for less
+     */
+    last_30_days: number | null;
+    /**
+     * Last 365 Days
+     */
+    last_365_days: number | null;
+};
+
+/**
+ * AssetPeriod
+ *
+ * opening + bought - sold + price_change = closing
+ */
+export type AssetPeriod = {
+    /**
+     * Security Id
+     */
+    security_id: number;
+    /**
+     * Name
+     */
+    name: string;
+    kind: SecurityKind;
+    /**
+     * Opening
+     */
+    opening: string;
+    /**
+     * Bought
+     */
+    bought: string;
+    /**
+     * Sold
+     */
+    sold: string;
+    /**
+     * Price Change
+     */
+    price_change: string;
+    /**
+     * Closing
+     */
+    closing: string;
+    /**
+     * Income
+     *
+     * Dividends and coupons after withheld tax
+     */
+    income: string;
+    /**
+     * Earned
+     *
+     * price_change + income
+     */
+    earned: string;
+};
+
+/**
  * Backups
  */
 export type Backups = {
@@ -722,6 +802,81 @@ export type Income = {
 };
 
 /**
+ * InvestmentEvent
+ */
+export type InvestmentEvent = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Date
+     */
+    date: string;
+    kind: SecurityEventKind;
+    /**
+     * Security Id
+     */
+    security_id: number | null;
+    /**
+     * Quantity
+     *
+     * Negative for a sale, zero if no securities moved
+     */
+    quantity: string;
+    /**
+     * Amount
+     *
+     * Change of the cash at the broker
+     */
+    amount: string;
+    /**
+     * Currency
+     */
+    currency: string;
+};
+
+/**
+ * InvestmentPeriod
+ *
+ * opening + put_in - taken_out + earned = closing
+ */
+export type InvestmentPeriod = {
+    /**
+     * Opening
+     */
+    opening: string;
+    /**
+     * Put In
+     */
+    put_in: string;
+    /**
+     * Taken Out
+     */
+    taken_out: string;
+    /**
+     * Earned
+     */
+    earned: string;
+    /**
+     * Closing
+     */
+    closing: string;
+    /**
+     * Cash
+     *
+     * Part of closing that is not invested
+     */
+    cash: string;
+    /**
+     * Assets
+     *
+     * Largest first
+     */
+    assets: Array<AssetPeriod>;
+};
+
+/**
  * Line
  */
 export type Line = {
@@ -777,6 +932,12 @@ export type MonthEarnings = {
      * Total
      */
     total: string;
+    /**
+     * Value
+     *
+     * Of the securities at the end of the month
+     */
+    value: string;
 };
 
 /**
@@ -960,6 +1121,20 @@ export type PostingRead = {
     person_id: number | null;
 };
 
+/**
+ * PricePoint
+ */
+export type PricePoint = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Price
+     */
+    price: string;
+};
+
 export type Rate = number | string;
 
 /**
@@ -997,6 +1172,11 @@ export type ReportSummary = {
      */
     people: Array<PersonTotal>;
 };
+
+/**
+ * SecurityEventKind
+ */
+export type SecurityEventKind = 'buy' | 'sell' | 'gift' | 'dividend' | 'coupon' | 'tax' | 'deposit' | 'payout';
 
 /**
  * SecurityKind
@@ -3426,6 +3606,155 @@ export type GetPortfolioResponses = {
 };
 
 export type GetPortfolioResponse = GetPortfolioResponses[keyof GetPortfolioResponses];
+
+export type GetInvestmentPeriodData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Date From
+         */
+        date_from: string;
+        /**
+         * Date To
+         */
+        date_to: string;
+        /**
+         * Every day is converted at its own NBU rate
+         */
+        currency?: ReportCurrency;
+    };
+    url: '/api/investments/period';
+};
+
+export type GetInvestmentPeriodErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetInvestmentPeriodError = GetInvestmentPeriodErrors[keyof GetInvestmentPeriodErrors];
+
+export type GetInvestmentPeriodResponses = {
+    /**
+     * Successful Response
+     */
+    200: InvestmentPeriod;
+};
+
+export type GetInvestmentPeriodResponse = GetInvestmentPeriodResponses[keyof GetInvestmentPeriodResponses];
+
+export type GetAssetData = {
+    body?: never;
+    path: {
+        /**
+         * Security Id
+         */
+        security_id: number;
+    };
+    query?: {
+        /**
+         * Every day is converted at its own NBU rate
+         */
+        currency?: ReportCurrency;
+    };
+    url: '/api/investments/assets/{security_id}';
+};
+
+export type GetAssetErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetAssetError = GetAssetErrors[keyof GetAssetErrors];
+
+export type GetAssetResponses = {
+    /**
+     * Successful Response
+     */
+    200: Asset;
+};
+
+export type GetAssetResponse = GetAssetResponses[keyof GetAssetResponses];
+
+export type ListInvestmentEventsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Date From
+         */
+        date_from?: string | null;
+        /**
+         * Date To
+         */
+        date_to?: string | null;
+        /**
+         * Security Id
+         */
+        security_id?: number | null;
+    };
+    url: '/api/investments/events';
+};
+
+export type ListInvestmentEventsErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListInvestmentEventsError = ListInvestmentEventsErrors[keyof ListInvestmentEventsErrors];
+
+export type ListInvestmentEventsResponses = {
+    /**
+     * Response List Investment Events
+     *
+     * Successful Response
+     */
+    200: Array<InvestmentEvent>;
+};
+
+export type ListInvestmentEventsResponse = ListInvestmentEventsResponses[keyof ListInvestmentEventsResponses];
 
 export type ImportStatementData = {
     /**

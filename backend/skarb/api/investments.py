@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field
 
 from skarb import investments
 from skarb.api.deps import ERROR_RESPONSES, SessionDep, UserId
-from skarb.models import SecurityKind
+from skarb.models import SecurityEventKind, SecurityKind
+from skarb.money import BASE_CURRENCY, Money
 from skarb.rates import today
 from skarb.valuation import Converter, ReportCurrency
 
@@ -39,6 +40,7 @@ class MonthEarnings(BaseModel):
     income: Decimal = Field(description="Dividends and coupons after withheld tax")
     price_change: Decimal = Field(description="Including gains on sales")
     total: Decimal
+    value: Decimal = Field(description="Of the securities at the end of the month")
 
 
 class Portfolio(BaseModel):
@@ -50,62 +52,186 @@ class Portfolio(BaseModel):
     months: list[MonthEarnings]
 
 
+class AssetPeriod(BaseModel):
+    """opening + bought - sold + price_change = closing"""
+
+    security_id: int
+    name: str
+    kind: SecurityKind
+    opening: Decimal
+    bought: Decimal
+    sold: Decimal
+    price_change: Decimal
+    closing: Decimal
+    income: Decimal = Field(description="Dividends and coupons after withheld tax")
+    earned: Decimal = Field(description="price_change + income")
+
+
+class InvestmentPeriod(BaseModel):
+    """opening + put_in - taken_out + earned = closing"""
+
+    opening: Decimal
+    put_in: Decimal
+    taken_out: Decimal
+    earned: Decimal
+    closing: Decimal
+    cash: Decimal = Field(description="Part of closing that is not invested")
+    assets: list[AssetPeriod] = Field(description="Largest first")
+
+
+class PricePoint(BaseModel):
+    date: dt.date
+    price: Decimal
+
+
+class Asset(BaseModel):
+    position: Position
+    months: list[MonthEarnings]
+    prices: list[PricePoint] = Field(description="Published ones, in the asked currency")
+    first_bought: dt.date
+    last_30_days: float | None = Field(description="Return, not yearly. None if held for less")
+    last_365_days: float | None
+
+
+class InvestmentEvent(BaseModel):
+    id: int
+    date: dt.date
+    kind: SecurityEventKind
+    security_id: int | None
+    quantity: Decimal = Field(description="Negative for a sale, zero if no securities moved")
+    amount: Decimal = Field(description="Change of the cash at the broker")
+    currency: str
+
+
 class StatementImport(BaseModel):
     added: int
     known: int = Field(description="Operations that were there before")
 
 
+type Currency = Annotated[
+    ReportCurrency, Query(description="Every day is converted at its own NBU rate")
+]
+
+
+def _position(row: investments.Position, converter: Converter) -> Position:
+    def show(amount: Decimal) -> Decimal:
+        return converter.show(round(amount))
+
+    return Position(
+        security_id=row.security.id,
+        name=row.security.name,
+        kind=row.security.kind,
+        quantity=row.quantity,
+        cost=show(row.cost),
+        value=show(row.value),
+        income=show(row.income),
+        tax=show(row.tax),
+        realized=show(row.realized),
+        profit=show(row.profit),
+        yearly_return=row.yearly_return,
+        # A price worked out from a trade can have endless decimal places.
+        price=row.price if row.is_quoted or row.price is None else round(row.price, 4),
+        price_currency=row.security.currency,
+        price_date=row.price_date,
+        is_quoted=row.is_quoted,
+    )
+
+
+def _month(row: investments.MonthEarnings, converter: Converter) -> MonthEarnings:
+    return MonthEarnings(
+        month=row.month,
+        income=converter.show(round(row.income)),
+        price_change=converter.show(round(row.price_change)),
+        total=converter.show(round(row.income + row.price_change)),
+        value=converter.show(round(row.value)),
+    )
+
+
 @router.get("")
-def get_portfolio(
-    session: SessionDep,
-    user_id: UserId,
-    currency: Annotated[
-        ReportCurrency, Query(description="Every day is converted at its own NBU rate")
-    ] = "UAH",
-) -> Portfolio:
+def get_portfolio(session: SessionDep, user_id: UserId, currency: Currency = "UAH") -> Portfolio:
     result = investments.portfolio(session, user_id, currency)
     converter = Converter(session, currency)
 
     def show(amount: Decimal) -> Decimal:
         return converter.show(round(amount))
 
-    positions = [
-        Position(
-            security_id=row.security.id,
-            name=row.security.name,
-            kind=row.security.kind,
-            quantity=row.quantity,
-            cost=show(row.cost),
-            value=show(row.value),
-            income=show(row.income),
-            tax=show(row.tax),
-            realized=show(row.realized),
-            profit=show(row.profit),
-            yearly_return=row.yearly_return,
-            # A price worked out from a trade can have endless decimal places.
-            price=row.price if row.is_quoted or row.price is None else round(row.price, 4),
-            price_currency=row.security.currency,
-            price_date=row.price_date,
-            is_quoted=row.is_quoted,
-        )
-        for row in result.positions
-    ]
     return Portfolio(
         cost=show(sum((row.cost for row in result.positions), Decimal())),
         value=show(sum((row.value for row in result.positions), Decimal())),
         profit=show(sum((row.profit for row in result.positions), Decimal())),
         yearly_return=result.yearly_return,
-        positions=positions,
-        months=[
-            MonthEarnings(
-                month=row.month,
-                income=show(row.income),
-                price_change=show(row.price_change),
-                total=show(row.income + row.price_change),
+        positions=[_position(row, converter) for row in result.positions],
+        months=[_month(row, converter) for row in result.months],
+    )
+
+
+@router.get("/period")
+def get_investment_period(
+    session: SessionDep,
+    user_id: UserId,
+    date_from: dt.date,
+    date_to: dt.date,
+    currency: Currency = "UAH",
+) -> InvestmentPeriod:
+    report = investments.period(session, user_id, date_from, date_to, currency)
+    converter = Converter(session, currency)
+
+    def show(row: object, *names: str) -> dict[str, Decimal]:
+        return {name: converter.show(round(getattr(row, name))) for name in names}
+
+    return InvestmentPeriod(
+        **show(report, "opening", "put_in", "taken_out", "earned", "closing", "cash"),
+        assets=[
+            AssetPeriod(
+                security_id=row.security.id,
+                name=row.security.name,
+                kind=row.security.kind,
+                **show(
+                    row, "opening", "bought", "sold", "price_change", "closing", "income", "earned"
+                ),
             )
-            for row in result.months
+            for row in report.assets
         ],
     )
+
+
+@router.get("/assets/{security_id}")
+def get_asset(
+    session: SessionDep, user_id: UserId, security_id: int, currency: Currency = "UAH"
+) -> Asset:
+    result = investments.asset(session, user_id, security_id, currency)
+    converter = Converter(session, currency)
+    return Asset(
+        position=_position(result.position, converter),
+        months=[_month(row, converter) for row in result.months],
+        prices=[PricePoint(date=day, price=round(price, 4)) for day, price in result.prices],
+        first_bought=result.first_bought,
+        last_30_days=result.last_30_days,
+        last_365_days=result.last_365_days,
+    )
+
+
+@router.get("/events")
+def list_investment_events(
+    session: SessionDep,
+    user_id: UserId,
+    date_from: dt.date | None = None,
+    date_to: dt.date | None = None,
+    security_id: int | None = None,
+) -> list[InvestmentEvent]:
+    """Lines of broker statements, newest first."""
+    return [
+        InvestmentEvent(
+            id=row.id,
+            date=row.time.date(),
+            kind=row.kind,
+            security_id=row.security_id,
+            quantity=row.quantity,
+            amount=Money(row.amount, BASE_CURRENCY).to_decimal(),
+            currency=BASE_CURRENCY,
+        )
+        for row in investments.list_events(session, user_id, date_from, date_to, security_id)
+    ]
 
 
 @router.post("/{account_id}/statement")

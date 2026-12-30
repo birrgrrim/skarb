@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from skarb.accounts import get_account
-from skarb.errors import DomainError
+from skarb.errors import DomainError, NotFoundError
 from skarb.models import AccountType, Security, SecurityEvent, SecurityPrice
 from skarb.models import SecurityEventKind as Kind
 from skarb.money import BASE_CURRENCY, Money
@@ -67,6 +67,58 @@ class MonthEarnings:
     income: Decimal = Decimal()
     # Including what was gained on sales.
     price_change: Decimal = Decimal()
+    # Of the securities at the end of the month, or now.
+    value: Decimal = Decimal()
+
+
+@dataclass
+class AssetPeriod:
+    """opening + bought - sold + price_change = closing"""
+
+    security: Security
+    opening: Decimal
+    closing: Decimal
+    bought: Decimal = Decimal()
+    sold: Decimal = Decimal()
+    # Dividends and coupons after tax.
+    income: Decimal = Decimal()
+
+    @property
+    def price_change(self) -> Decimal:
+        return self.closing - self.opening - self.bought + self.sold
+
+    @property
+    def earned(self) -> Decimal:
+        return self.price_change + self.income
+
+
+@dataclass
+class PeriodReport:
+    """opening + put_in - taken_out + earned = closing, together with the cash at the broker."""
+
+    opening: Decimal
+    closing: Decimal
+    # Part of the closing value.
+    cash: Decimal
+    put_in: Decimal = Decimal()
+    taken_out: Decimal = Decimal()
+    assets: list[AssetPeriod] = field(default_factory=list)
+
+    @property
+    def earned(self) -> Decimal:
+        return self.closing - self.opening - self.put_in + self.taken_out
+
+
+@dataclass
+class Asset:
+    position: Position
+    months: list[MonthEarnings]
+    # Of one security in the report currency, for every day with a published price.
+    prices: list[tuple[dt.date, Decimal]]
+    first_bought: dt.date
+    # Not yearly rates. None when it was not held for so long.
+    last_30_days: float | None
+    last_365_days: float | None
 
 
 @dataclass
@@ -157,14 +209,7 @@ def portfolio(
     for event in events:
         assert event.security_id is not None  # noqa: S101
         by_security[event.security_id].append(event)
-    positions = []
-    for security_id, own in by_security.items():
-        position = _position(own, converter)
-        position.value = converter.convert(prices.value(security_id, position.quantity, now), now)
-        if position.quantity and (quote := prices.latest(security_id, now)):
-            position.price_date, position.price, position.is_quoted = quote
-        position.yearly_return = _yearly_return(own, position.value, now, converter)
-        positions.append(position)
+    positions = [_valued_position(own, prices, converter, now) for own in by_security.values()]
 
     total = sum((p.value for p in positions), Decimal())
     return Portfolio(
@@ -172,6 +217,139 @@ def portfolio(
         months=_months(by_security, prices, converter, now),
         yearly_return=_yearly_return(events, total, now, converter),
     )
+
+
+def period(
+    session: Session,
+    user_id: int,
+    date_from: dt.date,
+    date_to: dt.date,
+    currency: ReportCurrency = BASE_CURRENCY,
+) -> PeriodReport:
+    """How everything at the brokers changed. A period still going on is counted up to now."""
+    now = today()
+    last = min(date_to, now)
+    before = min(date_from - dt.timedelta(days=1), now)
+    events = _load_events(session, user_id)
+    prices = _Prices(session, events)
+    converter = Converter(session, currency)
+
+    def cash(day: dt.date) -> Decimal:
+        return converter.convert(sum(e.amount for e in events if e.time.date() <= day), day)
+
+    inside = [event for event in events if before < event.time.date() <= last]
+    report = PeriodReport(opening=cash(before), closing=cash(last), cash=cash(last))
+    by_security: defaultdict[int, list[SecurityEvent]] = defaultdict(list)
+    for event in events:
+        if event.security_id is not None:
+            by_security[event.security_id].append(event)
+    for own in by_security.values():
+        assert own[0].security is not None  # noqa: S101
+        asset = AssetPeriod(
+            own[0].security,
+            opening=_worth(own, prices, converter, before),
+            closing=_worth(own, prices, converter, last),
+        )
+        changes = [event for event in own if before < event.time.date() <= last]
+        for event in changes:
+            amount = converter.convert(event.amount, event.time.date())
+            if event.kind is Kind.BUY:
+                asset.bought -= amount
+            elif event.kind is Kind.SELL:
+                asset.sold += amount
+            else:
+                asset.income += amount
+        report.opening += asset.opening
+        report.closing += asset.closing
+        if asset.opening or asset.closing or changes:
+            report.assets.append(asset)
+    for event in inside:
+        amount = converter.convert(event.amount, event.time.date())
+        if event.kind is Kind.DEPOSIT:
+            report.put_in += amount
+        elif event.kind is Kind.PAYOUT:
+            report.taken_out -= amount
+    report.assets.sort(key=lambda asset: (-asset.closing, asset.security.name))
+    return report
+
+
+def asset(
+    session: Session, user_id: int, security_id: int, currency: ReportCurrency = BASE_CURRENCY
+) -> Asset:
+    """Everything about one security."""
+    events = [e for e in _load_events(session, user_id) if e.security_id == security_id]
+    if not events:
+        raise NotFoundError(f"Asset {security_id} does not exist")
+    prices = _Prices(session, events)
+    converter = Converter(session, currency)
+    now = today()
+
+    def last_days(days: int) -> float | None:
+        return _return_since(events, prices, converter, now - dt.timedelta(days=days), now)
+
+    return Asset(
+        position=_valued_position(events, prices, converter, now),
+        months=_months({security_id: events}, prices, converter, now),
+        prices=[
+            (day, converter.convert(price, day)) for day, price in prices.published(security_id)
+        ],
+        first_bought=events[0].time.date(),
+        last_30_days=last_days(30),
+        last_365_days=last_days(365),
+    )
+
+
+def list_events(
+    session: Session,
+    user_id: int,
+    date_from: dt.date | None = None,
+    date_to: dt.date | None = None,
+    security_id: int | None = None,
+) -> list[SecurityEvent]:
+    """Newest first."""
+    return [
+        event
+        for event in reversed(_load_events(session, user_id))
+        if (date_from is None or event.time.date() >= date_from)
+        and (date_to is None or event.time.date() <= date_to)
+        and (security_id is None or event.security_id == security_id)
+    ]
+
+
+def _worth(
+    events: Sequence[SecurityEvent], prices: "_Prices", converter: Converter, day: dt.date
+) -> Decimal:
+    """Of one security at the end of a day."""
+    quantity = sum((e.quantity for e in events if e.time.date() <= day), Decimal())
+    security_id = events[0].security_id
+    assert security_id is not None  # noqa: S101
+    # There may be no exchange rate so long ago.
+    if not quantity:
+        return Decimal()
+    return converter.convert(prices.value(security_id, quantity, day), day)
+
+
+def _return_since(
+    events: Sequence[SecurityEvent],
+    prices: "_Prices",
+    converter: Converter,
+    start: dt.date,
+    now: dt.date,
+) -> float | None:
+    """Gain over the money that was at work, weighted by time (modified Dietz)."""
+    opening = _worth(events, prices, converter, start)
+    closing = _worth(events, prices, converter, now)
+    if not opening or not closing:
+        return None
+    gain, base = closing - opening, opening
+    for event in events:
+        day = event.time.date()
+        if start < day <= now:
+            amount = converter.convert(event.amount, day)
+            gain += amount
+            if event.kind in TRADES:
+                base -= amount * (now - day).days / (now - start).days
+    return round(float(gain / base), 4) if base > 0 else None
 
 
 def _load_events(session: Session, user_id: int) -> list[SecurityEvent]:
@@ -193,6 +371,17 @@ def _check_quantities(events: Sequence[SecurityEvent]) -> None:
             raise DomainError(
                 f"More {name} sold than bought. Use a statement from the first purchase on"
             )
+
+
+def _valued_position(
+    events: Sequence[SecurityEvent], prices: "_Prices", converter: Converter, now: dt.date
+) -> Position:
+    position = _position(events, converter)
+    position.value = _worth(events, prices, converter, now)
+    if position.quantity and (quote := prices.latest(position.security.id, now)):
+        position.price_date, position.price, position.is_quoted = quote
+    position.yearly_return = _yearly_return(events, position.value, now, converter)
+    return position
 
 
 def _position(events: Sequence[SecurityEvent], converter: Converter) -> Position:
@@ -240,13 +429,13 @@ def _months(
     index = first.year * 12 + first.month - 1
     starts = [dt.date(i // 12, i % 12 + 1, 1) for i in range(index, index + count + 1)]
     months = [MonthEarnings(start) for start in starts[:-1]]
-    for security_id, events in by_security.items():
+    for events in by_security.values():
         before = Decimal()
         for i, month in enumerate(months):
             end = min(starts[i + 1] - dt.timedelta(days=1), now)
-            quantity = sum((e.quantity for e in events if e.time.date() <= end), Decimal())
-            value = converter.convert(prices.value(security_id, quantity, end), end)
+            value = _worth(events, prices, converter, end)
             month.price_change += value - before
+            month.value += value
             before = value
             for event in events:
                 day = event.time.date()
@@ -320,6 +509,10 @@ class _Prices:
             return None
         date = days[position - 1]
         return date, *self._known[security_id][date]
+
+    def published(self, security_id: int) -> list[tuple[dt.date, Decimal]]:
+        known = self._known[security_id]
+        return [(day, known[day][0]) for day in self._days.get(security_id, []) if known[day][1]]
 
     def value(self, security_id: int, quantity: Decimal, day: dt.date) -> Decimal:
         """In minor units. All prices so far are in UAH."""

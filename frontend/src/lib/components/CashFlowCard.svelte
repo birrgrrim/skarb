@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { CashFlow } from '#lib/api/index.js';
+	import FlowCard from '#lib/components/FlowCard.svelte';
 	import { view } from '#lib/currency.svelte.js';
-	import { addMoney, formatMoney, formatShortDay, isNegative, negate } from '#lib/format.js';
+	import { addMoney, formatMoney, formatShortDay, negate } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
 
 	interface Props {
@@ -44,15 +45,7 @@
 	);
 </script>
 
-<section class="card mb-4 p-4 tabular-nums">
-	<dl class="grid gap-x-4 gap-y-3 sm:grid-cols-5">
-		{#each steps as { key, label, amount, step, tone } (key)}
-			<div class={['flex items-baseline justify-between gap-3 sm:block', key === 'closing' && 'max-sm:border-t max-sm:border-line max-sm:pt-3']}>
-				<dt class="text-sm text-muted">{label}</dt>
-				<dd class={['text-xl font-semibold whitespace-nowrap', tone, !step && isNegative(amount) && 'text-danger']}>{money(amount, step)}</dd>
-			</div>
-		{/each}
-	</dl>
+<FlowCard {steps}>
 	{#if comparison}<p class="mt-3 text-sm text-muted">{t('spent')}: {comparison}</p>{/if}
 	{#if others.length}
 		<p class="mt-1 text-sm text-muted">
@@ -60,4 +53,4 @@
 			{others.map(({ label, amount }) => `${label} ${money(amount, true)}`).join(' · ')}
 		</p>
 	{/if}
-</section>
+</FlowCard>

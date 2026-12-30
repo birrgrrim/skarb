@@ -5,6 +5,8 @@
 	import type { Slice } from '#lib/overview.js';
 
 	interface Props {
+		/** What the whole ring is. */
+		label: string;
 		slices: Slice[];
 		total: string;
 		name: (id: number) => string;
@@ -12,7 +14,7 @@
 		active: number | null | undefined;
 		onselect: (id: number) => void;
 	}
-	let { slices, total, name, active = $bindable(), onselect }: Props = $props();
+	let { label, slices, total, name, active = $bindable(), onselect }: Props = $props();
 
 	const GAP = 0.6;
 	const title = (slice: Slice) => (slice.id === null ? t('otherCategories') : name(slice.id));
@@ -21,7 +23,7 @@
 </script>
 
 <div class="relative mx-auto w-full max-w-72">
-	<svg viewBox="0 0 100 100" class="-rotate-90" role="img" aria-label={t('whereItWent')}>
+	<svg viewBox="0 0 100 100" class="-rotate-90" role="img" aria-label={label}>
 		{#each slices as slice (slice.id)}
 			<!-- The list below does the same for the keyboard. -->
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -45,7 +47,7 @@
 		{/each}
 	</svg>
 	<div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-14 text-center">
-		<span class="text-sm leading-tight text-muted">{shown ? title(shown) : t('spent')}</span>
+		<span class="text-sm leading-tight text-muted">{shown ? title(shown) : label}</span>
 		<span class="text-xl font-semibold tabular-nums">{money(shown?.amount ?? total)}</span>
 		{#if shown}<span class="text-sm text-muted tabular-nums">{Math.round(shown.share)}%</span>{/if}
 	</div>

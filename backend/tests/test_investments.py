@@ -9,7 +9,7 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from skarb import investments
-from skarb.errors import DomainError
+from skarb.errors import DomainError, NotFoundError
 from skarb.models import Account, AccountType, FxRate, SecurityPrice, User
 from skarb.quotes import QuoteSync, parse_inzhur, parse_nbu_bonds
 from skarb.statements import INZHUR_HEADER
@@ -129,6 +129,53 @@ def test_gain_of_the_account_adds_to_the_money_moved(
     assert investments.account_gains(session, user_id) == {account_id: 350000}
 
 
+def test_period(session: Session, books: tuple[int, int]) -> None:
+    user_id, account_id = books
+    investments.import_statement(session, user_id, account_id, statement(ROWS))
+
+    march = investments.period(session, user_id, dt.date(2026, 3, 1), dt.date(2026, 3, 31))
+    everything = investments.period(session, user_id, dt.date(2026, 1, 1), dt.date(2026, 12, 31))
+
+    reit = next(row for row in march.assets if row.security.name == REIT)
+    bond = next(row for row in march.assets if row.security.name == BOND)
+    # 1043 at 2.00, then 1050 at 3.00: the gift counts as earned.
+    assert whole(reit.opening, reit.bought, reit.closing) == (208600, 0, 315000)
+    assert reit.earned == 106400
+    assert whole(bond.opening, bond.sold, bond.closing, bond.earned) == (
+        210000,
+        110000,
+        110000,
+        10000,
+    )
+    assert march.earned == sum(row.earned for row in march.assets) == 116400
+    assert whole(march.put_in, march.taken_out, march.cash) == (0, 0, 0)
+    # Up to now, not to the end of the year.
+    assert whole(everything.opening, everything.put_in, everything.closing) == (0, 300000, 650000)
+    profit = sum(p.profit for p in investments.portfolio(session, user_id).positions)
+    assert everything.earned == profit
+
+
+def test_asset(session: Session, books: tuple[int, int]) -> None:
+    user_id, account_id = books
+    investments.import_statement(session, user_id, account_id, statement(ROWS))
+    ids = {
+        p.security.name: p.security.id for p in investments.portfolio(session, user_id).positions
+    }
+
+    reit = investments.asset(session, user_id, ids[REIT])
+
+    assert reit.position.value == 420000
+    assert [int(month.value) for month in reit.months] == [150000, 208600, 315000, 420000]
+    assert [price for _, price in reit.prices] == [Decimal(p) for p in ("1.5", "2", "3", "4")]
+    # From 2.00 on 11 March to 4.00 now.
+    assert reit.last_30_days == 1
+    assert reit.last_365_days is None
+    events = investments.list_events(session, user_id, dt.date(2026, 2, 1), None, ids[REIT])
+    assert [event.kind for event in events] == ["gift", "buy", "tax", "dividend"]
+    with pytest.raises(NotFoundError):
+        investments.asset(session, user_id, 999)
+
+
 def test_sales_use_the_oldest_lots(session: Session, books: tuple[int, int]) -> None:
     user_id, account_id = books
     rows: list[Row] = [
@@ -236,6 +283,14 @@ def test_over_the_api(setup: Setup) -> None:
     check = client.put(
         f"/api/accounts/{account_id}/balance-checks/2026-04-01", json={"balance": "1"}
     )
+
+    dates = {"date_from": "2026-01-01", "date_to": "2026-12-31"}
+    period = client.get("/api/investments/period", params=dates).json()
+    assert period["put_in"] == "3000.00"
+    asset = client.get(f"/api/investments/assets/{period['assets'][0]['security_id']}").json()
+    assert asset["position"]["name"] == period["assets"][0]["name"]
+    assert len(client.get("/api/investments/events", params=dates).json()) == 9
+    assert client.get("/api/investments/assets/999").status_code == 404
 
     assert first.json() == {"added": 9, "known": 0}
     assert again.json() == {"added": 0, "known": 9}

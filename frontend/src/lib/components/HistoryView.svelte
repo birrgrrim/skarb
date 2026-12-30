@@ -11,14 +11,16 @@
 
 	interface Figure {
 		label: string;
-		amount: string;
+		amount?: string;
+		/** Instead of an amount. */
+		text?: string;
 		plus?: boolean;
 	}
 	interface Props {
 		title: string;
 		subtitle: string;
 		/** Buttons next to the title. */
-		actions: Snippet;
+		actions?: Snippet;
 		/** The first one is the largest. */
 		figures: Figure[];
 		currency: string;
@@ -30,13 +32,18 @@
 		changes: Figure[];
 		/** More about the chosen period. */
 		children?: Snippet;
-		filter: ComponentProps<typeof TransactionList>['query'];
-		allHref: string;
-		onchanged: () => void;
+		/** Transactions to list, */
+		filter?: ComponentProps<typeof TransactionList>['query'];
+		allHref?: string;
+		onchanged?: () => void;
+		/** or something else instead of them. */
+		list?: Snippet;
+		/** Another chart, under the one by month. */
+		chart?: Snippet;
 	}
-	let { title, subtitle, actions, figures, currency, chartTitle, months, period, range, changes, children, filter, allHref, onchanged }: Props = $props();
+	let { title, subtitle, actions, figures, currency, chartTitle, months, period, range, changes, children, filter, allHref, onchanged, list, chart }: Props = $props();
 
-	const money = ({ amount, plus }: Figure) => formatMoney(amount, currency, i18n.language, { whole: true, plus });
+	const show = ({ amount, text, plus }: Figure) => text ?? formatMoney(amount ?? '0.00', currency, i18n.language, { whole: true, plus });
 	function setPeriod(month: string) {
 		const url = new URL(page.url.href);
 		url.searchParams.set('month', month);
@@ -50,7 +57,7 @@
 		<h1 class="text-xl font-semibold sm:text-2xl">{title}</h1>
 		{#if subtitle}<p class="text-sm text-muted">{subtitle}</p>{/if}
 	</div>
-	<div class="flex flex-wrap items-center gap-x-4">{@render actions()}</div>
+	<div class="flex flex-wrap items-center gap-x-4">{@render actions?.()}</div>
 </div>
 
 <section class="card mb-6 p-4">
@@ -58,23 +65,25 @@
 		{#each figures as figure, index (figure.label)}
 			<div>
 				<dt class="text-sm text-muted">{figure.label}</dt>
-				<dd class={index ? 'text-lg font-medium' : 'text-3xl font-semibold'}>{money(figure)}</dd>
+				<dd class={index ? 'text-lg font-medium' : 'text-3xl font-semibold'}>{show(figure)}</dd>
 			</div>
 		{/each}
 	</dl>
 	<h2 class="mb-3 text-sm text-muted">{chartTitle}</h2>
 	<MonthBars {months} {currency} from={range.from} to={range.to} onselect={setPeriod} />
 </section>
+{@render chart?.()}
 
 <div class="mb-3"><PeriodPicker {period} heading="h2" onchange={setPeriod} /></div>
 <dl class="card mb-3 flex flex-wrap gap-x-8 gap-y-1 px-4 py-3 tabular-nums">
 	{#each changes as change (change.label)}
 		<div class="max-sm:flex max-sm:w-full max-sm:justify-between">
 			<dt class="text-sm text-muted">{change.label}</dt>
-			<dd class="font-semibold">{money(change)}</dd>
+			<dd class="font-semibold">{show(change)}</dd>
 		</div>
 	{/each}
 </dl>
 {@render children?.()}
-<TransactionList {query} {onchanged} />
-<a class="link inline-flex min-h-11 items-center text-sm" href={allHref}>{t('allHistory')}</a>
+{#if filter}<TransactionList {query} {onchanged} />{/if}
+{@render list?.()}
+{#if allHref}<a class="link inline-flex min-h-11 items-center text-sm" href={allHref}>{t('allHistory')}</a>{/if}

@@ -1,130 +1,158 @@
 <script lang="ts">
-	import { getPortfolio, type Portfolio, type Position } from '#lib/api/index.js';
-	import EarningsBars from '#lib/components/EarningsBars.svelte';
-	import { view, type ViewCurrency } from '#lib/currency.svelte.js';
-	import { formatMoney, formatShortDay, isNegative } from '#lib/format.js';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { getInvestmentPeriod, getPortfolio, type InvestmentPeriod, type Portfolio } from '#lib/api/index.js';
+	import { BONDS, CASH, groupAssets, type AssetGroup } from '#lib/assets.js';
+	import FlowCard from '#lib/components/FlowCard.svelte';
+	import MonthBars from '#lib/components/MonthBars.svelte';
+	import PeriodBar from '#lib/components/PeriodBar.svelte';
+	import SpendingRing from '#lib/components/SpendingRing.svelte';
+	import { view } from '#lib/currency.svelte.js';
+	import { addMoney, formatMoney, formatPercent, formatShortDay, isNegative, negate, symbolOf, toIsoDate } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
-	import { formatPeriod } from '#lib/period.js';
+	import { OTHER_COLOR, ringSlices, shareOf } from '#lib/overview.js';
+	import { historyPeriod } from '#lib/period.js';
 	import { unwrap } from '#lib/request.js';
 
-	let report = $state.raw<Portfolio | null>(null);
+	const today = toIsoDate(new Date());
+	let { period, range, last } = $derived(historyPeriod(page.url, today));
+	const setPeriod = (next: string) => goto(`/investments?month=${next}`, { replace: true, reset: false });
+
+	let loaded = $state.raw<{ currency: string; report: InvestmentPeriod; portfolio: Portfolio } | null>(null);
 	let problem = $state('');
 	let latestRequest = 0;
-
-	async function load(currency: ViewCurrency) {
+	async function load() {
 		const request = ++latestRequest;
+		const currency = view.currency;
 		try {
-			const next = await unwrap(getPortfolio({ query: { currency } }));
+			const [report, portfolio] = await Promise.all([
+				unwrap(getInvestmentPeriod({ query: { date_from: range.from, date_to: range.to, currency } })),
+				unwrap(getPortfolio({ query: { currency } }))
+			]);
 			if (request !== latestRequest) return;
-			report = next;
+			loaded = { currency, report, portfolio };
 			problem = '';
 		} catch (error) {
 			if (request === latestRequest) problem = error instanceof Error ? error.message : String(error);
 		}
 	}
 	$effect(() => {
-		load(view.currency);
+		load();
 	});
 
 	const money = (amount: string, plus = false) => formatMoney(amount, view.currency, i18n.language, { whole: true, plus });
-	const percent = (rate: number) =>
-		new Intl.NumberFormat(i18n.language, { style: 'percent', maximumFractionDigits: 1 }).format(rate).replace('-', '−');
-	const number = (value: string) =>
-		new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 4 }).format(value as Intl.StringNumericLiteral);
-	const shortMonth = (month: string) => `${month.slice(5, 7)}.${month.slice(0, 4)}`;
+	const day = (date: string) => formatShortDay(date, i18n.language);
 	const tone = (amount: string) => (isNegative(amount) ? 'text-danger' : 'text-income');
 
-	let held = $derived(report?.positions.filter((p) => Number(p.quantity) > 0) ?? []);
-	let sold = $derived(report?.positions.filter((p) => Number(p.quantity) === 0) ?? []);
-	let months = $derived([...(report?.months ?? [])].reverse());
+	let report = $derived(loaded?.report);
+	let ongoing = $derived(today >= range.from && today < range.to);
+	let steps = $derived(
+		report
+			? [
+					{ key: 'opening', label: t('flowOpening', { date: day(range.from) }), amount: report.opening, step: false, tone: '' },
+					{ key: 'put_in', label: t('putInPeriod'), amount: report.put_in, step: true, tone: '' },
+					...(Number(report.taken_out) ? [{ key: 'taken_out', label: t('takenOut'), amount: negate(report.taken_out), step: true, tone: '' }] : []),
+					{ key: 'earned', label: t('investmentsEarned'), amount: report.earned, step: true, tone: tone(report.earned) },
+					{ key: 'closing', label: ongoing ? t('worthNow') : t('flowClosing', { date: day(range.to) }), amount: report.closing, step: false, tone: '' }
+				]
+			: []
+	);
+	let income = $derived((report?.assets ?? []).map((row) => row.income).reduce(addMoney, '0.00'));
+	let priceChange = $derived((report?.assets ?? []).map((row) => row.price_change).reduce(addMoney, '0.00'));
+
+	let groups = $derived(report ? groupAssets(report.assets, report.cash) : []);
+	let names = $derived(new Map(loaded?.portfolio.positions.map((row) => [row.security_id, row.name])));
+	const name = (id: number) => (id === BONDS ? t('bonds') : id === CASH ? t('cashAtBroker') : (names.get(id) ?? ''));
+	// In the order they were first bought, so that colours stay the same.
+	let order = $derived([...[...names.keys()].sort((a, b) => a - b), BONDS, CASH]);
+	let slices = $derived(ringSlices(groups, order));
+	const colorOf = (id: number) => slices.find((slice) => slice.id === id)?.color ?? OTHER_COLOR;
+	let active = $state<number | null | undefined>();
+	function select(id: number) {
+		if (id > 0) goto(`/investments/assets/${id}?month=${period}`);
+	}
+	let months = $derived(
+		(loaded?.portfolio.months ?? []).filter((row) => row.month <= last).slice(-12).map((row) => ({ month: row.month, amount: row.total }))
+	);
 </script>
 
-{#snippet positionRow(position: Position)}
-	<details class="group">
-		<summary class="flex cursor-pointer items-center gap-4 px-4 py-3">
-			<span class="min-w-0 flex-1">
-				<span class="block font-medium">{position.name}</span>
-				<span class="block text-sm text-muted tabular-nums">
-					{#if Number(position.quantity) > 0 && position.price}
-						{number(position.quantity)} × {formatMoney(position.price, position.price_currency, i18n.language)}
-					{:else}
-						{t('soldOut')}
-					{/if}
-				</span>
-			</span>
-			<span class="text-right tabular-nums">
-				{#if Number(position.quantity) > 0}<span class="block font-medium">{money(position.value)}</span>{/if}
-				<span class={['block text-sm', tone(position.profit)]}>
-					{money(position.profit, true)}{#if position.yearly_return !== null}&nbsp;· {t('perYear', { rate: percent(position.yearly_return) })}{/if}
-				</span>
-			</span>
-		</summary>
-		<dl class="grid grid-cols-2 gap-x-6 gap-y-1 px-4 pb-4 text-sm tabular-nums sm:grid-cols-4">
-			<div><dt class="text-muted">{t('investmentCost')}</dt><dd>{money(position.cost)}</dd></div>
-			<div><dt class="text-muted">{t('investmentIncome')}</dt><dd>{money(position.income)}</dd></div>
-			<div><dt class="text-muted">{t('taxWithheld')}</dt><dd>{money(position.tax)}</dd></div>
-			<div><dt class="text-muted">{t('gainedOnSales')}</dt><dd>{money(position.realized)}</dd></div>
-			{#if position.price_date}
-				<div class="col-span-full mt-1 text-muted">
-					{t(position.is_quoted ? 'priceOf' : 'priceOfTrade', { date: formatShortDay(position.price_date, i18n.language) })}
-				</div>
-			{/if}
-		</dl>
-	</details>
+{#snippet figures(label: string, amount: string, earned: string)}
+	<span class="min-w-0 flex-1 truncate">{label}</span>
+	<span class="shrink-0 text-right tabular-nums">
+		<span class="block">
+			{money(amount)}
+			<span class="inline-block w-10 text-muted">{Math.round(shareOf(amount, report?.closing ?? '0'))}%</span>
+		</span>
+		<span class={['block pr-11 text-xs', Number(earned) ? tone(earned) : 'text-muted']}>{money(earned, true)}</span>
+	</span>
+{/snippet}
+{#snippet groupRow(group: AssetGroup)}
+	<span class="size-3 shrink-0 rounded-sm" style:background={colorOf(group.id)}></span>
+	{@render figures(name(group.id), group.amount, group.earned)}
 {/snippet}
 
-<h1 class="text-sm text-muted">{t('portfolioValue')}</h1>
-{#if report}
-	<p class="text-3xl font-semibold tabular-nums">{money(report.value)}</p>
-	{#if report.positions.length}
-		<p class="mt-1 mb-6 tabular-nums">
-			<span class={tone(report.profit)}>{t('earnedTotal', { amount: money(report.profit, true) })}</span>
-			<span class="text-muted">
-				{#if report.yearly_return !== null}· {t('perYear', { rate: percent(report.yearly_return) })}{/if}
-				· {t('investmentCost')}: {money(report.cost)}
-			</span>
-		</p>
+<PeriodBar {period} onchange={setPeriod} />
 
-		<section class="card mb-6 divide-y divide-line">
-			{#each held as position (position.security_id)}{@render positionRow(position)}{/each}
-		</section>
-
-		<section class="card mb-6 p-4">
-			<h2 class="mb-3 font-semibold">{t('earningsByMonth')}</h2>
-			<EarningsBars months={report.months} />
-			<table class="mt-4 w-full text-sm tabular-nums">
-				<thead class="text-muted">
-					<tr>
-						<th class="py-1 text-left font-normal">{t('month')}</th>
-						<th class="py-1 pl-3 text-right font-normal">{t('incomeAfterTax')}</th>
-						<th class="py-1 pl-3 text-right font-normal">{t('priceChange')}</th>
-						<th class="py-1 pl-3 text-right font-normal">{t('total')}</th>
-					</tr>
-				</thead>
-				<tbody class="divide-y divide-line">
-					{#each months as row (row.month)}
-						<tr>
-							<td class="py-1.5">
-								<span class="max-sm:hidden">{formatPeriod(row.month.slice(0, 7), i18n.language)}</span>
-								<span class="sm:hidden">{shortMonth(row.month)}</span>
-							</td>
-							<td class="py-1.5 pl-3 text-right whitespace-nowrap">{money(row.income)}</td>
-							<td class="py-1.5 pl-3 text-right whitespace-nowrap">{money(row.price_change)}</td>
-							<td class={['py-1.5 pl-3 text-right font-medium whitespace-nowrap', tone(row.total)]}>{money(row.total, true)}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</section>
-
-		{#if sold.length}
-			<h2 class="mb-2 text-sm font-medium text-muted">{t('soldInvestments')}</h2>
-			<section class="card mb-6 divide-y divide-line">
-				{#each sold as position (position.security_id)}{@render positionRow(position)}{/each}
-			</section>
-		{/if}
-	{/if}
-{:else if !problem}
+{#if problem}
+	<p role="alert" class="mb-4 text-danger">{problem}</p>
+	<button type="button" class="button" onclick={load}>{t('retry')}</button>
+{:else if !loaded || !report || loaded.currency !== view.currency}
 	<p class="text-muted">{t('loading')}</p>
+{:else if !loaded.portfolio.positions.length}
+	<p class="py-10 text-center text-muted">{t('noInvestments')}</p>
+{:else}
+	<FlowCard {steps}>
+		<p class="mt-3 text-sm text-muted">{t('investmentsEarned')}: {t('ofIt', { income: money(income, true), price: money(priceChange, true) })}</p>
+	</FlowCard>
+
+	<div class="grid items-start gap-4 lg:grid-cols-2">
+		<section class="card p-4">
+			<h2 class="mb-3 font-semibold">{t('assetsNow')}</h2>
+			{#if groups.length}
+				<SpendingRing label={ongoing ? t('worthNow') : t('closingBalance')} {slices} total={report.closing} {name} bind:active onselect={select} />
+				<div class="mt-4 divide-y divide-line border-t border-line">
+					{#each groups as group (group.id)}
+						{#if group.children.length}
+							<details class="group">
+								<summary class="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 font-medium [&::-webkit-details-marker]:hidden">
+									{@render groupRow(group)}
+									<span class="text-muted transition-transform group-open:rotate-90" aria-hidden="true">›</span>
+								</summary>
+								<div class="mb-3 border-l border-line pl-4">
+									{#each group.children as child (child.security_id)}
+										<a class="flex py-2 hover:opacity-80" href="/investments/assets/{child.security_id}?month={period}">{@render figures(child.name, child.closing, child.earned)}</a>
+									{/each}
+								</div>
+							</details>
+						{:else if group.id > 0}
+							<a class="flex min-h-14 items-center gap-3 py-2 font-medium hover:opacity-80" href="/investments/assets/{group.id}?month={period}">
+								{@render groupRow(group)}
+								<span class="text-muted" aria-hidden="true">›</span>
+							</a>
+						{:else}
+							<div class="flex min-h-14 items-center gap-3 py-2 pr-5 font-medium">{@render groupRow(group)}</div>
+						{/if}
+					{/each}
+				</div>
+			{:else}
+				<p class="py-6 text-center text-muted">{t('nothingFound')}</p>
+			{/if}
+		</section>
+
+		<div class="grid gap-4">
+			<section class="card p-4">
+				<h2 class="mb-3 font-semibold">{t('earnedByMonths', { currency: symbolOf(view.currency) })}</h2>
+				<MonthBars {months} currency={view.currency} from={range.from} to={range.to} onselect={setPeriod} />
+			</section>
+			<section class="card p-4 tabular-nums">
+				<h2 class="text-sm text-muted">{t('allTimeEarned')}</h2>
+				<p>
+					<span class={['text-xl font-semibold', tone(loaded.portfolio.profit)]}>{money(loaded.portfolio.profit, true)}</span>
+					{#if loaded.portfolio.yearly_return !== null}
+						<span class="text-muted">· {t('perYear', { rate: formatPercent(loaded.portfolio.yearly_return, i18n.language) })}</span>
+					{/if}
+				</p>
+			</section>
+		</div>
+	</div>
 {/if}
-{#if problem}<p role="alert" class="mt-3 text-danger">{problem}</p>{/if}

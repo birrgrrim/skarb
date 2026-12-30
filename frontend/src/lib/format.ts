@@ -90,3 +90,15 @@ export function addMoney(a: string, b: string): string {
 	const digits = String(sum < 0n ? -sum : sum).padStart(3, '0');
 	return `${sum < 0n ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`;
 }
+
+/** 0.1 becomes "+10 %" in Ukrainian and "+10%" in English. */
+export function formatPercent(rate: number, language: string, plus = false): string {
+	return new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 1, signDisplay: plus ? 'exceptZero' : 'auto' })
+		.format(rate)
+		.replace('-', '−');
+}
+
+/** A quantity, such as "1 043" or "12.5". */
+export function formatQuantity(quantity: string, language: string): string {
+	return new Intl.NumberFormat(language, { maximumFractionDigits: 4 }).format(quantity as Intl.StringNumericLiteral);
+}
