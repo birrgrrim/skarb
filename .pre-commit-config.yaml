@@ -15,4 +15,4 @@ repos:
         name: no databases, statements or keys
         entry: Financial data must not be committed
         language: fail
-        files: '(\.(db|sqlite3?|csv|xlsx?|pdf|age|key|pem)(-.*)?$|^data/|^docs/local/|(^|/)\.mcp\.json$)'
+        files: '(\.(db|sqlite3?|csv|xlsx?|pdf|age|key|pem)(-.*)?$|^data/|^demo-data/|^docs/local/|(^|/)\.mcp\.json$)'

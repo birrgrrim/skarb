@@ -20,10 +20,13 @@ make password # choose the login password
 make dev      # API on http://localhost:42011, UI on http://localhost:42012
 ```
 
+To look around first, run `make demo` (or `make demo LANGUAGE=uk`). It opens Skarb with an invented household on http://127.0.0.1:42013 and never touches your own data.
+
 API documentation is at http://localhost:42011/api/docs.
 
 | Command | What it does |
 |---|---|
+| `make demo` | Run Skarb with invented data |
 | `make check` | Lint and type-check backend and frontend |
 | `make test` | Run backend and frontend tests |
 | `make format` | Format backend code |
