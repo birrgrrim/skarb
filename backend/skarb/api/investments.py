@@ -82,7 +82,8 @@ def get_portfolio(
             realized=show(row.realized),
             profit=show(row.profit),
             yearly_return=row.yearly_return,
-            price=row.price,
+            # A price worked out from a trade can have endless decimal places.
+            price=row.price if row.is_quoted or row.price is None else round(row.price, 4),
             price_currency=row.security.currency,
             price_date=row.price_date,
             is_quoted=row.is_quoted,
