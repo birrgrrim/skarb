@@ -5734,10 +5734,40 @@
       },
       "TaxIncome": {
         "properties": {
+          "transaction_id": {
+            "type": "integer",
+            "title": "Transaction Id"
+          },
           "date": {
             "type": "string",
             "format": "date",
             "title": "Date"
+          },
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "bank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank"
+          },
+          "client": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client"
           },
           "amount": {
             "type": "string",
@@ -5758,7 +5788,11 @@
         },
         "type": "object",
         "required": [
+          "transaction_id",
           "date",
+          "account",
+          "bank",
+          "client",
           "amount",
           "currency",
           "amount_uah",

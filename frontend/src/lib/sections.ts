@@ -26,7 +26,7 @@ export const SECTIONS: Section[] = [
 	},
 	{
 		name: 'businessSection',
-		home: '/business/taxes',
+		home: '/business/income',
 		pages: [
 			{ href: '/business/income', name: 'receipts' },
 			{ href: '/business/taxes', name: 'taxes' }

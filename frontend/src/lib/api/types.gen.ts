@@ -1023,9 +1023,25 @@ export type TaxDue = {
  */
 export type TaxIncome = {
     /**
+     * Transaction Id
+     */
+    transaction_id: number;
+    /**
      * Date
      */
     date: string;
+    /**
+     * Account
+     */
+    account: string;
+    /**
+     * Bank
+     */
+    bank: string | null;
+    /**
+     * Client
+     */
+    client: string | null;
     /**
      * Amount
      */

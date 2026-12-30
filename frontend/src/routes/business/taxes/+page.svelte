@@ -1,21 +1,15 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { getTaxes, settleTaxes, type TaxDue, type TaxQuarter, type TaxYear } from '#lib/api/index.js';
+	import YearPicker from '#lib/components/YearPicker.svelte';
 	import { addMoney, formatDayWithYear, formatMoney, formatShortDay, negate, toIsoDate } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
 	import { shareOf } from '#lib/overview.js';
+	import { yearOf } from '#lib/period.js';
 	import { unwrap } from '#lib/request.js';
 
-	const FIRST_YEAR = 2026;
 	const today = toIsoDate(new Date());
-	const thisYear = Number(today.slice(0, 4));
-
-	let year = $derived.by(() => {
-		const asked = Number(page.url.searchParams.get('year'));
-		return asked >= FIRST_YEAR && asked <= thisYear ? asked : thisYear;
-	});
-	const setYear = (next: number) => goto(`/business/taxes?year=${next}`, { replace: true, reset: false });
+	let year = $derived(yearOf(page.url));
 
 	let report = $state.raw<TaxYear | null>(null);
 	let problem = $state('');
@@ -49,6 +43,7 @@
 	let yearIncome = $derived(quarters[0]?.income_year_uah ?? '0.00');
 	const isOpen = (quarter: TaxQuarter) => quarter.end >= today;
 	const sum = (amounts: string[]) => amounts.reduce(addMoney, '0.00');
+	const leftToPay = (quarter: TaxQuarter) => sum(quarter.dues.map((due) => due.remaining_uah));
 	// The quarter still going on is shown, but is not owed yet.
 	let owed = $derived(sum(quarters.filter((q) => !isOpen(q)).flatMap((q) => q.dues.map((d) => d.remaining_uah))));
 
@@ -58,15 +53,9 @@
 		return t(`tax_${due.kind}`) + percent;
 	};
 	const beforeQuarter = (total: string, own: string) => addMoney(total, negate(own));
-	const rate = (uah: string, amount: string) =>
-		new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(Number(uah) / Number(amount));
 </script>
 
-<div class="mb-4 flex items-center gap-2">
-	<button type="button" class="button" aria-label={t('previousPeriod')} disabled={year <= FIRST_YEAR} onclick={() => setYear(year - 1)}>←</button>
-	<h1 class="min-w-24 text-center text-xl font-semibold sm:text-2xl">{year}</h1>
-	<button type="button" class="button" aria-label={t('nextPeriod')} disabled={year >= thisYear} onclick={() => setYear(year + 1)}>→</button>
-</div>
+<YearPicker {year} />
 
 {#if problem}
 	<p role="alert" class="mb-4 text-danger">{problem}</p>
@@ -106,9 +95,14 @@
 	</label>
 	{#if !report.rates_verified}<p class="mb-4 text-sm text-danger">{t('ratesNotVerified')}</p>{/if}
 
-	{#each quarters as quarter (quarter.number)}
-		<section class="card mb-4 p-4">
-			<h2 class="text-lg font-semibold">{t('quarterName', { number: String(quarter.number), year: String(year) })}</h2>
+	{#each quarters as quarter, index (quarter.number)}
+		<details class="card mb-3 p-4" open={index === 0}>
+			<summary class="flex cursor-pointer flex-wrap items-baseline justify-between gap-x-4">
+				<h2 class="text-lg font-semibold">{t('quarterName', { number: String(quarter.number), year: String(year) })}</h2>
+				<span class="text-sm text-muted tabular-nums">
+					{money(quarter.income_uah)} · {Number(leftToPay(quarter)) === 0 ? `${t('paid')} ✓` : `${t('remaining')} ${money(leftToPay(quarter))}`}
+				</span>
+			</summary>
 			<p class="mb-3 text-sm text-muted">
 				{isOpen(quarter) ? `${t('quarterOpen')} · ` : ''}{t('declarationBy', { date: formatDayWithYear(quarter.declaration_deadline, i18n.language) })}
 			</p>
@@ -174,24 +168,6 @@
 					</tbody>
 				</table>
 			</div>
-
-			{#if quarter.incomes.length}
-				<details class="mt-3">
-					<summary class="link min-h-8 text-sm">{t('incomesList', { count: String(quarter.incomes.length) })}</summary>
-					<table class="w-full text-right text-sm tabular-nums">
-						<tbody>
-							{#each quarter.incomes as row, index (index)}
-								<tr class="border-b border-line">
-									<td class="py-2 text-left">{formatShortDay(row.date, i18n.language)}</td>
-									<td class="py-2 pl-3 whitespace-nowrap">{row.currency === 'UAH' ? '' : money(row.amount, row.currency)}</td>
-									<td class="py-2 pl-3 text-muted">{row.currency === 'UAH' ? '' : rate(row.amount_uah, row.amount)}</td>
-									<td class="py-2 pl-3 whitespace-nowrap">{money(row.amount_uah)}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</details>
-			{/if}
-		</section>
+		</details>
 	{/each}
 {/if}
