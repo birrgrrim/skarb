@@ -22,6 +22,7 @@ TABLES = frozenset(
         "counterparties",
         "fx_rates",
         "loan_terms",
+        "market_values",
         "people",
         "postings",
         "securities",
@@ -52,8 +53,10 @@ Double-entry books in SQLite.
   Purchases are not in postings: there, an account with holds_securities = 1 only shows the money
   put in and taken out.
 - loan_terms has the monthly payment in minor units and rates in percent a year, for debt accounts.
-- fx_rates.rate, security_events.quantity, security_prices.price and the rates in tax_rules are
-  decimals stored as text.
+- market_values: series inflation is the change over a month in percent, dated by its first day;
+  key_rate has only the days of a change; deposit is percent a year; gold is UAH per troy ounce.
+- market_values.value, fx_rates.rate, security_events.quantity, security_prices.price and the rates
+  in tax_rules are decimals stored as text.
 - Dates are text, YYYY-MM-DD. For case-insensitive search use casefold(), since lower() handles
   only ASCII.
 """

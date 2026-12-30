@@ -3,7 +3,7 @@
 	import { getAsset, getInvestmentPeriod, type Asset, type InvestmentPeriod } from '#lib/api/index.js';
 	import EventList from '#lib/components/EventList.svelte';
 	import HistoryView from '#lib/components/HistoryView.svelte';
-	import PriceChart from '#lib/components/PriceChart.svelte';
+	import LineChart from '#lib/components/LineChart.svelte';
 	import { view } from '#lib/currency.svelte.js';
 	import { formatMoney, formatPercent, formatQuantity, formatShortDay, negate, symbolOf, toIsoDate } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
@@ -86,7 +86,7 @@
 		]}
 	>
 		{#snippet chart()}
-			{#if asset.prices.length}<PriceChart points={asset.prices} currency={view.currency} />{/if}
+			{#if asset.prices.length}<LineChart title={t('priceOfOne')} points={asset.prices.map(({ date, price }) => ({ date, value: price }))} format={(price) => formatMoney(Number(price).toFixed(2), view.currency, i18n.language)} />{/if}
 		{/snippet}
 		{#snippet list()}<EventList {range} assetId={id} names={new Map([[id, position.name]])} onchanged={load} />{/snippet}
 	</HistoryView>

@@ -27,6 +27,7 @@ from skarb import __version__, auth, drafts, reports, search, sql
 from skarb.api import accounts as accounts_api
 from skarb.api import debts as debts_api
 from skarb.api import investments as investments_api
+from skarb.api import market as market_api
 from skarb.api import taxes as taxes_api
 from skarb.categories import list_categories
 from skarb.config import Settings
@@ -514,6 +515,13 @@ def loan_calendar(ctx: Context, account_id: int) -> debts_api.LoanRead:
         return debts_api.get_loan(session, user_id, account_id)
 
 
+def market_report(ctx: Context, currency: ReportCurrency = "UAH") -> market_api.Market:
+    """Exchange rates, inflation, key and deposit rates, S&P 500 and gold, and what the money put
+    into investments would have become in each of them."""
+    with _books(ctx) as (session, user_id):
+        return market_api.get_market(session, user_id, currency)
+
+
 def propose_drafts(
     ctx: Context, items: Annotated[list[DraftInput], Field(min_length=1, max_length=MAX_PROPOSALS)]
 ) -> list[DraftResult]:
@@ -624,6 +632,7 @@ TOOLS = (
     find_transactions,
     tax_report,
     investment_report,
+    market_report,
     debt_report,
     loan_calendar,
     list_drafts,

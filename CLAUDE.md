@@ -32,6 +32,8 @@ Code, comments, documentation, commits, issues and pull requests are in English.
 - Money moved to a broker and back is only a transfer in the ledger, and the investment pages show it from there. An account with `holds_securities` is worth its balance plus what it gained, and cannot be checked by hand.
 - Prices (`skarb.quotes`) are fetched and stored by day. Funds use the net asset value. A source is asked only for missing days, at most once a day.
 
+- Market figures (`skarb.market_sources`) come from official sources only: the NBU and FRED. A new one is a function in `SOURCES`. The NBU dates a month by the day after it. `skarb.market` compares own investments with the same money put elsewhere on the same days.
+
 - Debts (`skarb.debts`) are accounts with the purpose `debt`: a liability is what the owner owes, an asset is what others owe to the owner. The payment calendar of a loan is never stored. It is calculated from the terms (`loan_terms`) and what is owed now, with interest over a year of 360 days.
 
 ## Database

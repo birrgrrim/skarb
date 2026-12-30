@@ -23,6 +23,7 @@ from skarb.api import (
     drafts,
     health,
     investments,
+    market,
     reports,
     taxes,
     transactions,
@@ -33,8 +34,10 @@ from skarb.backup import keep_backed_up
 from skarb.config import Settings
 from skarb.database import create_db_engine
 from skarb.errors import DomainError, NotFoundError
+from skarb.market_sources import MarketSync, keep_market_updated
 from skarb.mcp_server import McpEndpoint
 from skarb.migrate import current_revision, upgrade_database
+from skarb.periods import shift_month
 from skarb.quotes import QuoteSync, keep_quotes_updated
 from skarb.rates import keep_rates_updated
 from skarb.spa import SpaStaticFiles
@@ -68,6 +71,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # In the background, so that starting does not depend on the network.
             tasks.append(asyncio.create_task(keep_rates_updated(engine, settings.rates_start)))
             tasks.append(asyncio.create_task(keep_quotes_updated(app.state.quote_sync)))
+            # A year more, since yearly inflation needs the twelve months before.
+            market_sync = MarketSync(engine, shift_month(settings.rates_start, -12))
+            tasks.append(asyncio.create_task(keep_market_updated(market_sync)))
         if settings.daily_backups:
             revision = current_revision(settings.database_path)
             tasks.append(asyncio.create_task(keep_backed_up(settings, revision)))
@@ -112,6 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         debts.router,
         taxes.router,
         investments.router,
+        market.router,
         backups.router,
         access_tokens.router,
     ):
