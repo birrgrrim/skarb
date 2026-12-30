@@ -61,7 +61,8 @@
 							style:top={isNegative(amount) ? `${above}px` : undefined}
 							style:bottom={isNegative(amount) ? undefined : `${HEIGHT - (lowest ? above : HEIGHT)}px`}
 						>
-							<span class={['text-xs tabular-nums', selected ? 'font-semibold text-ink' : 'text-muted']}>{compact(amount)}</span>
+							<!-- On a phone, long labels of neighbours would collide. -->
+							<span class={['text-xs whitespace-nowrap tabular-nums', selected ? 'font-semibold text-ink' : 'text-muted', !selected && compact(amount).length > 3 && 'max-sm:invisible']}>{compact(amount)}</span>
 							<span
 								class={[
 									'w-full max-w-6 group-hover:opacity-100',

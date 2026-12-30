@@ -163,13 +163,15 @@ Budgets, bank APIs, crypto and M8 come later.
 
 ### M5. Debts and loans
 
-- [ ] Loans with annuity, differentiated and interest-free schedules
-- [ ] Payments split into principal, interest and fees
+- [x] Loans with a payment calendar, calculated from what is owed now. The rate can change once, and a yearly insurance is shown next to the payments
+- [ ] Differentiated payments
+- [x] Payments split into principal and interest
 - [ ] Credit cards with a grace period
-- [ ] Personal debts in both directions
+- [x] Personal debts in both directions
 - [ ] Compare paying a loan off early, including saved insurance, with investing the money instead
-- [ ] Upcoming payments and recurring transactions
-- [ ] Progress and payoff date for every debt, most expensive first
+- [x] Upcoming payments of loans
+- [ ] Recurring transactions
+- [x] Progress of every debt, and the payoff date of a loan
 
 ### M6. Investments
 

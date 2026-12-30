@@ -32,6 +32,8 @@ Code, comments, documentation, commits, issues and pull requests are in English.
 - Money moved to a broker and back is only a transfer in the ledger, and the investment pages show it from there. An account with `holds_securities` is worth its balance plus what it gained, and cannot be checked by hand.
 - Prices (`skarb.quotes`) are fetched and stored by day. Funds use the net asset value. A source is asked only for missing days, at most once a day.
 
+- Debts (`skarb.debts`) are accounts with the purpose `debt`: a liability is what the owner owes, an asset is what others owe to the owner. The payment calendar of a loan is never stored. It is calculated from the terms (`loan_terms`) and what is owed now, with interest over a year of 360 days.
+
 ## Database
 
 - Create a migration from `backend/`: `uv run alembic revision --autogenerate --rev-id 0002 -m "add accounts"`. Use the next sequential ID and review the result.

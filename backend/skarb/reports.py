@@ -12,8 +12,8 @@ from skarb.accounts import MONEY_ACCOUNT_TYPES, get_account
 from skarb.balances import CORRECTION_SOURCE
 from skarb.categories import CATEGORY_TYPES
 from skarb.models import Account, AccountPurpose, AccountType, Posting, Transaction
-from skarb.money import BASE_CURRENCY, Money
-from skarb.rates import to_base, today
+from skarb.money import BASE_CURRENCY
+from skarb.periods import last_months
 from skarb.search import not_reimbursed
 from skarb.valuation import Converter, ReportCurrency
 
@@ -131,17 +131,11 @@ def _everyday_money(session: Session, user_id: int, date: dt.date, currency: Rep
         )
         .group_by(Account.currency)
     )
-    # There are no rates for the future.
-    date = min(date, today())
     converter = Converter(session, currency)
     total = Decimal()
     for held, amount in balances:
         assert held is not None  # noqa: S101
-        assert held is not None  # noqa: S101
-        if held == currency:
-            total += amount
-        elif amount:
-            total += converter.convert(to_base(session, Money(amount, held), date).minor, date)
+        total += converter.value(amount, held, date)
     return round(total)
 
 
@@ -214,7 +208,7 @@ def by_month(
     currency: ReportCurrency = BASE_CURRENCY,
 ) -> list[MonthTotal]:
     """Every month up to the one with `last`, including empty ones."""
-    totals = {f"{first:%Y-%m}": MonthTotal(first) for first in _months(last, months)}
+    totals = {f"{first:%Y-%m}": MonthTotal(first) for first in last_months(last, months)}
     month = func.strftime("%Y-%m", Transaction.date)
     query = (
         select(month, Account.type, Transaction.date, func.sum(Posting.base_amount))
@@ -245,7 +239,7 @@ def account_months(
 ) -> list[AccountMonth]:
     """How the balance of one account changed, for every month up to the one with `last`."""
     account = get_account(session, user_id, account_id)
-    firsts = _months(last, months)
+    firsts = last_months(last, months)
     corrected = Transaction.source == CORRECTION_SOURCE
     month = func.strftime("%Y-%m", Transaction.date)
     moves = select(Posting.amount).join(Transaction, Posting.transaction_id == Transaction.id)
@@ -274,9 +268,3 @@ def account_months(
         result.append(AccountMonth(first, balance, received, sent, fixed, closing))
         balance = closing
     return result
-
-
-def _months(last: dt.date, count: int) -> list[dt.date]:
-    """First days of the months up to the one with `last`."""
-    index = last.year * 12 + last.month - 1
-    return [dt.date(i // 12, i % 12 + 1, 1) for i in range(index - count + 1, index + 1)]

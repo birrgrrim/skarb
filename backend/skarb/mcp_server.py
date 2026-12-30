@@ -25,6 +25,7 @@ from starlette.types import Receive, Scope, Send
 
 from skarb import __version__, auth, drafts, reports, search, sql
 from skarb.api import accounts as accounts_api
+from skarb.api import debts as debts_api
 from skarb.api import investments as investments_api
 from skarb.api import taxes as taxes_api
 from skarb.categories import list_categories
@@ -499,6 +500,20 @@ def investment_report(ctx: Context, currency: ReportCurrency = "UAH") -> investm
         return investments_api.get_portfolio(session, user_id, currency)
 
 
+def debt_report(
+    ctx: Context, date_from: dt.date, date_to: dt.date, currency: ReportCurrency = "UAH"
+) -> debts_api.DebtReport:
+    """Loans and debts: what is left, what changed in a period, and the next and last payment."""
+    with _books(ctx) as (session, user_id):
+        return debts_api.get_debts(session, user_id, date_from, date_to, date_to, currency)
+
+
+def loan_calendar(ctx: Context, account_id: int) -> debts_api.LoanRead:
+    """Terms of a loan and every payment still to come, calculated from what is owed now."""
+    with _books(ctx) as (session, user_id):
+        return debts_api.get_loan(session, user_id, account_id)
+
+
 def propose_drafts(
     ctx: Context, items: Annotated[list[DraftInput], Field(min_length=1, max_length=MAX_PROPOSALS)]
 ) -> list[DraftResult]:
@@ -609,6 +624,8 @@ TOOLS = (
     find_transactions,
     tax_report,
     investment_report,
+    debt_report,
+    loan_calendar,
     list_drafts,
     describe_schema,
     run_sql,

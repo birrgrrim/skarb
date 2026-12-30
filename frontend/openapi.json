@@ -3591,6 +3591,330 @@
         }
       }
     },
+    "/api/debts": {
+      "get": {
+        "tags": [
+          "debts"
+        ],
+        "summary": "Get Debts",
+        "operationId": "get_debts",
+        "parameters": [
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "last",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Any day of the last of the 12 months",
+              "title": "Last"
+            },
+            "description": "Any day of the last of the 12 months"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "UAH",
+                "USD"
+              ],
+              "type": "string",
+              "default": "UAH",
+              "title": "Currency"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebtReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/debts/{account_id}/loan": {
+      "get": {
+        "tags": [
+          "debts"
+        ],
+        "summary": "Get Loan",
+        "operationId": "get_loan",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "debts"
+        ],
+        "summary": "Set Loan",
+        "operationId": "set_loan",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanTermsWrite-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "debts"
+        ],
+        "summary": "Delete Loan",
+        "operationId": "delete_loan",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/taxes/{year}": {
       "get": {
         "tags": [
@@ -5068,7 +5392,7 @@
         "title": "AccountUpdate",
         "description": "Only the fields that are present are changed."
       },
-      "Amount": {
+      "Amount-Input": {
         "anyOf": [
           {
             "type": "number",
@@ -5078,6 +5402,9 @@
             "type": "string"
           }
         ]
+      },
+      "Amount-Output": {
+        "type": "string"
       },
       "Asset": {
         "properties": {
@@ -5524,6 +5851,141 @@
         "title": "CategoryUpdate",
         "description": "Only the fields that are present are changed. A null parent means the top level."
       },
+      "DebtRead": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "owed_to_me": {
+            "type": "boolean",
+            "title": "Owed To Me",
+            "description": "Someone else is to pay it back"
+          },
+          "opening": {
+            "type": "string",
+            "title": "Opening"
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid"
+          },
+          "borrowed": {
+            "type": "string",
+            "title": "Borrowed"
+          },
+          "other": {
+            "type": "string",
+            "title": "Other",
+            "description": "Exchange rates and balance corrections"
+          },
+          "closing": {
+            "type": "string",
+            "title": "Closing"
+          },
+          "interest": {
+            "type": "string",
+            "title": "Interest",
+            "description": "Paid in the period on top of the debt itself"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "description": "Of the fields below"
+          },
+          "left": {
+            "type": "string",
+            "title": "Left",
+            "description": "Owed now"
+          },
+          "peak": {
+            "type": "string",
+            "title": "Peak",
+            "description": "The most that was ever owed"
+          },
+          "next_payment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoanPayment"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the terms of the loan are known"
+          },
+          "last_payment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Payment"
+          },
+          "interest_left": {
+            "type": "string",
+            "title": "Interest Left"
+          },
+          "extra_left": {
+            "type": "string",
+            "title": "Extra Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "name",
+          "owed_to_me",
+          "opening",
+          "paid",
+          "borrowed",
+          "other",
+          "closing",
+          "interest",
+          "currency",
+          "left",
+          "peak",
+          "next_payment",
+          "last_payment",
+          "interest_left",
+          "extra_left"
+        ],
+        "title": "DebtRead",
+        "description": "opening - paid + borrowed + other = closing, in the currency of the report."
+      },
+      "DebtReport": {
+        "properties": {
+          "debts": {
+            "items": {
+              "$ref": "#/components/schemas/DebtRead"
+            },
+            "type": "array",
+            "title": "Debts"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/OwedInMonth"
+            },
+            "type": "array",
+            "title": "Months",
+            "description": "Owed to others at the end of each month"
+          }
+        },
+        "type": "object",
+        "required": [
+          "debts",
+          "months"
+        ],
+        "title": "DebtReport"
+      },
       "DraftRead": {
         "properties": {
           "id": {
@@ -5753,7 +6215,7 @@
           "rate": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Rate"
+                "$ref": "#/components/schemas/skarb__operations__Rate"
               },
               {
                 "type": "null"
@@ -5788,7 +6250,7 @@
           "account_amount": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Amount"
+                "$ref": "#/components/schemas/Amount-Input"
               },
               {
                 "type": "null"
@@ -5819,7 +6281,7 @@
             "title": "Category Id"
           },
           "amount": {
-            "$ref": "#/components/schemas/Amount"
+            "$ref": "#/components/schemas/Amount-Input"
           },
           "person_id": {
             "anyOf": [
@@ -5920,7 +6382,7 @@
           "rate": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Rate"
+                "$ref": "#/components/schemas/skarb__operations__Rate"
               },
               {
                 "type": "null"
@@ -5955,7 +6417,7 @@
           "account_amount": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Amount"
+                "$ref": "#/components/schemas/Amount-Input"
               },
               {
                 "type": "null"
@@ -6148,6 +6610,212 @@
         ],
         "title": "Line"
       },
+      "LoanPayment": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "principal": {
+            "type": "string",
+            "title": "Principal"
+          },
+          "interest": {
+            "type": "string",
+            "title": "Interest"
+          },
+          "extra": {
+            "type": "string",
+            "title": "Extra",
+            "description": "Insurance or another yearly cost on top of the payment"
+          },
+          "left": {
+            "type": "string",
+            "title": "Left",
+            "description": "Owed after the payment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "principal",
+          "interest",
+          "extra",
+          "left"
+        ],
+        "title": "LoanPayment"
+      },
+      "LoanRead": {
+        "properties": {
+          "terms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoanTermsWrite-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/LoanPayment"
+            },
+            "type": "array",
+            "title": "Payments",
+            "description": "Still to come, from what is owed now"
+          }
+        },
+        "type": "object",
+        "required": [
+          "terms",
+          "payments"
+        ],
+        "title": "LoanRead"
+      },
+      "LoanTermsWrite-Input": {
+        "properties": {
+          "payment": {
+            "$ref": "#/components/schemas/Amount-Input",
+            "description": "Monthly, with interest"
+          },
+          "payment_day": {
+            "type": "integer",
+            "maximum": 28.0,
+            "minimum": 1.0,
+            "title": "Payment Day"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/skarb__api__debts__Rate-Input"
+          },
+          "later_rate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/skarb__api__debts__Rate-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "later_rate_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Later Rate From"
+          },
+          "yearly_cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Amount-Input"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Such as insurance the loan requires"
+          },
+          "yearly_cost_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly Cost From",
+            "description": "When it is paid next"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "payment",
+          "payment_day",
+          "rate"
+        ],
+        "title": "LoanTermsWrite"
+      },
+      "LoanTermsWrite-Output": {
+        "properties": {
+          "payment": {
+            "$ref": "#/components/schemas/Amount-Output",
+            "description": "Monthly, with interest"
+          },
+          "payment_day": {
+            "type": "integer",
+            "maximum": 28.0,
+            "minimum": 1.0,
+            "title": "Payment Day"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Rate-Output"
+          },
+          "later_rate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "later_rate_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Later Rate From"
+          },
+          "yearly_cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Amount-Output"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Such as insurance the loan requires"
+          },
+          "yearly_cost_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly Cost From",
+            "description": "When it is paid next"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "payment",
+          "payment_day",
+          "rate"
+        ],
+        "title": "LoanTermsWrite"
+      },
       "Login": {
         "properties": {
           "password": {
@@ -6225,6 +6893,25 @@
           "earned"
         ],
         "title": "MonthTotal"
+      },
+      "OwedInMonth": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "owed": {
+            "type": "string",
+            "title": "Owed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "owed"
+        ],
+        "title": "OwedInMonth"
       },
       "PersonTotal": {
         "properties": {
@@ -6479,16 +7166,9 @@
         ],
         "title": "PricePoint"
       },
-      "Rate": {
-        "anyOf": [
-          {
-            "type": "number",
-            "exclusiveMinimum": 0.0
-          },
-          {
-            "type": "string"
-          }
-        ]
+      "Rate-Output": {
+        "type": "string",
+        "description": "Percent a year"
       },
       "Reimbursed": {
         "properties": {
@@ -7099,7 +7779,7 @@
           "rate": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Rate"
+                "$ref": "#/components/schemas/skarb__operations__Rate"
               },
               {
                 "type": "null"
@@ -7121,13 +7801,13 @@
             "title": "To Account Id"
           },
           "amount": {
-            "$ref": "#/components/schemas/Amount",
+            "$ref": "#/components/schemas/Amount-Input",
             "description": "In the source currency, without the fee"
           },
           "received_amount": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Amount"
+                "$ref": "#/components/schemas/Amount-Input"
               },
               {
                 "type": "null"
@@ -7198,6 +7878,30 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "skarb__api__debts__Rate-Input": {
+        "anyOf": [
+          {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "description": "Percent a year"
+      },
+      "skarb__operations__Rate": {
+        "anyOf": [
+          {
+            "type": "number",
+            "exclusiveMinimum": 0.0
+          },
+          {
+            "type": "string"
+          }
+        ]
       }
     }
   }

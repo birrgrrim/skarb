@@ -266,7 +266,9 @@ export type AccountUpdate = {
     holds_securities?: boolean;
 };
 
-export type Amount = number | string;
+export type AmountInput = number | string;
+
+export type AmountOutput = string;
 
 /**
  * Asset
@@ -561,6 +563,106 @@ export type CategoryUpdate = {
 };
 
 /**
+ * DebtRead
+ *
+ * opening - paid + borrowed + other = closing, in the currency of the report.
+ */
+export type DebtRead = {
+    /**
+     * Account Id
+     */
+    account_id: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Owed To Me
+     *
+     * Someone else is to pay it back
+     */
+    owed_to_me: boolean;
+    /**
+     * Opening
+     */
+    opening: string;
+    /**
+     * Paid
+     */
+    paid: string;
+    /**
+     * Borrowed
+     */
+    borrowed: string;
+    /**
+     * Other
+     *
+     * Exchange rates and balance corrections
+     */
+    other: string;
+    /**
+     * Closing
+     */
+    closing: string;
+    /**
+     * Interest
+     *
+     * Paid in the period on top of the debt itself
+     */
+    interest: string;
+    /**
+     * Currency
+     *
+     * Of the fields below
+     */
+    currency: string;
+    /**
+     * Left
+     *
+     * Owed now
+     */
+    left: string;
+    /**
+     * Peak
+     *
+     * The most that was ever owed
+     */
+    peak: string;
+    /**
+     * When the terms of the loan are known
+     */
+    next_payment: LoanPayment | null;
+    /**
+     * Last Payment
+     */
+    last_payment: string | null;
+    /**
+     * Interest Left
+     */
+    interest_left: string;
+    /**
+     * Extra Left
+     */
+    extra_left: string;
+};
+
+/**
+ * DebtReport
+ */
+export type DebtReport = {
+    /**
+     * Debts
+     */
+    debts: Array<DebtRead>;
+    /**
+     * Months
+     *
+     * Owed to others at the end of each month
+     */
+    months: Array<OwedInMonth>;
+};
+
+/**
  * DraftRead
  */
 export type DraftRead = {
@@ -707,7 +809,7 @@ export type Expense = {
     /**
      * UAH per unit of the foreign currency, if not the NBU rate
      */
-    rate?: Rate | null;
+    rate?: SkarbOperationsRate | null;
     /**
      * Account Id
      */
@@ -725,7 +827,7 @@ export type Expense = {
     /**
      * What the account was charged or credited, if in another currency
      */
-    account_amount?: Amount | null;
+    account_amount?: AmountInput | null;
     /**
      * Kind
      */
@@ -740,7 +842,7 @@ export type Fee = {
      * Category Id
      */
     category_id: number;
-    amount: Amount;
+    amount: AmountInput;
     /**
      * Person Id
      *
@@ -800,7 +902,7 @@ export type Income = {
     /**
      * UAH per unit of the foreign currency, if not the NBU rate
      */
-    rate?: Rate | null;
+    rate?: SkarbOperationsRate | null;
     /**
      * Account Id
      */
@@ -818,7 +920,7 @@ export type Income = {
     /**
      * What the account was charged or credited, if in another currency
      */
-    account_amount?: Amount | null;
+    account_amount?: AmountInput | null;
     /**
      * Kind
      */
@@ -936,6 +1038,109 @@ export type Line = {
 };
 
 /**
+ * LoanPayment
+ */
+export type LoanPayment = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Principal
+     */
+    principal: string;
+    /**
+     * Interest
+     */
+    interest: string;
+    /**
+     * Extra
+     *
+     * Insurance or another yearly cost on top of the payment
+     */
+    extra: string;
+    /**
+     * Left
+     *
+     * Owed after the payment
+     */
+    left: string;
+};
+
+/**
+ * LoanRead
+ */
+export type LoanRead = {
+    terms: LoanTermsWriteOutput | null;
+    /**
+     * Payments
+     *
+     * Still to come, from what is owed now
+     */
+    payments: Array<LoanPayment>;
+};
+
+/**
+ * LoanTermsWrite
+ */
+export type LoanTermsWriteInput = {
+    /**
+     * Monthly, with interest
+     */
+    payment: AmountInput;
+    /**
+     * Payment Day
+     */
+    payment_day: number;
+    rate: SkarbApiDebtsRateInput;
+    later_rate?: SkarbApiDebtsRateInput | null;
+    /**
+     * Later Rate From
+     */
+    later_rate_from?: string | null;
+    /**
+     * Such as insurance the loan requires
+     */
+    yearly_cost?: AmountInput | null;
+    /**
+     * Yearly Cost From
+     *
+     * When it is paid next
+     */
+    yearly_cost_from?: string | null;
+};
+
+/**
+ * LoanTermsWrite
+ */
+export type LoanTermsWriteOutput = {
+    /**
+     * Monthly, with interest
+     */
+    payment: AmountOutput;
+    /**
+     * Payment Day
+     */
+    payment_day: number;
+    rate: RateOutput;
+    later_rate?: RateOutput | null;
+    /**
+     * Later Rate From
+     */
+    later_rate_from?: string | null;
+    /**
+     * Such as insurance the loan requires
+     */
+    yearly_cost?: AmountOutput | null;
+    /**
+     * Yearly Cost From
+     *
+     * When it is paid next
+     */
+    yearly_cost_from?: string | null;
+};
+
+/**
  * Login
  */
 export type Login = {
@@ -997,6 +1202,20 @@ export type MonthTotal = {
      * Earned
      */
     earned: string;
+};
+
+/**
+ * OwedInMonth
+ */
+export type OwedInMonth = {
+    /**
+     * Month
+     */
+    month: string;
+    /**
+     * Owed
+     */
+    owed: string;
 };
 
 /**
@@ -1174,7 +1393,10 @@ export type PricePoint = {
     price: string;
 };
 
-export type Rate = number | string;
+/**
+ * Percent a year
+ */
+export type RateOutput = string;
 
 /**
  * Reimbursed
@@ -1566,7 +1788,7 @@ export type Transfer = {
     /**
      * UAH per unit of the foreign currency, if not the NBU rate
      */
-    rate?: Rate | null;
+    rate?: SkarbOperationsRate | null;
     /**
      * Kind
      */
@@ -1582,11 +1804,11 @@ export type Transfer = {
     /**
      * In the source currency, without the fee
      */
-    amount: Amount;
+    amount: AmountInput;
     /**
      * What arrives, in the target currency, if it is different
      */
-    received_amount?: Amount | null;
+    received_amount?: AmountInput | null;
     /**
      * Charged on top, in the source currency
      */
@@ -1620,6 +1842,13 @@ export type ValidationError = {
         [key: string]: unknown;
     };
 };
+
+/**
+ * Percent a year
+ */
+export type SkarbApiDebtsRateInput = number | string;
+
+export type SkarbOperationsRate = number | string;
 
 export type GetHealthData = {
     body?: never;
@@ -3591,6 +3820,188 @@ export type GetAccountMonthsResponses = {
 };
 
 export type GetAccountMonthsResponse = GetAccountMonthsResponses[keyof GetAccountMonthsResponses];
+
+export type GetDebtsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Date From
+         */
+        date_from: string;
+        /**
+         * Date To
+         */
+        date_to: string;
+        /**
+         * Last
+         *
+         * Any day of the last of the 12 months
+         */
+        last: string;
+        /**
+         * Currency
+         */
+        currency?: 'UAH' | 'USD';
+    };
+    url: '/api/debts';
+};
+
+export type GetDebtsErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetDebtsError = GetDebtsErrors[keyof GetDebtsErrors];
+
+export type GetDebtsResponses = {
+    /**
+     * Successful Response
+     */
+    200: DebtReport;
+};
+
+export type GetDebtsResponse = GetDebtsResponses[keyof GetDebtsResponses];
+
+export type DeleteLoanData = {
+    body?: never;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/debts/{account_id}/loan';
+};
+
+export type DeleteLoanErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteLoanError = DeleteLoanErrors[keyof DeleteLoanErrors];
+
+export type DeleteLoanResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteLoanResponse = DeleteLoanResponses[keyof DeleteLoanResponses];
+
+export type GetLoanData = {
+    body?: never;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/debts/{account_id}/loan';
+};
+
+export type GetLoanErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetLoanError = GetLoanErrors[keyof GetLoanErrors];
+
+export type GetLoanResponses = {
+    /**
+     * Successful Response
+     */
+    200: LoanRead;
+};
+
+export type GetLoanResponse = GetLoanResponses[keyof GetLoanResponses];
+
+export type SetLoanData = {
+    body: LoanTermsWriteInput;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/debts/{account_id}/loan';
+};
+
+export type SetLoanErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetLoanError = SetLoanErrors[keyof SetLoanErrors];
+
+export type SetLoanResponses = {
+    /**
+     * Successful Response
+     */
+    200: LoanRead;
+};
+
+export type SetLoanResponse = SetLoanResponses[keyof SetLoanResponses];
 
 export type GetTaxesData = {
     body?: never;

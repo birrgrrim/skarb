@@ -9,7 +9,7 @@ from typing import Literal
 from sqlalchemy.orm import Session
 
 from skarb.money import BASE_CURRENCY, Money
-from skarb.rates import rate_on, today
+from skarb.rates import rate_on, to_base, today
 
 type ReportCurrency = Literal["UAH", "USD"]
 
@@ -29,6 +29,14 @@ class Converter:
         if date not in self._rates:
             self._rates[date] = rate_on(self._session, self.currency, date)
         return minor / self._rates[date]
+
+    def value(self, amount: int, held: str, date: dt.date) -> Decimal:
+        """From minor units of any currency, at the rates of that day. Not rounded yet."""
+        if held == self.currency or not amount:
+            return Decimal(amount)
+        # There are no rates for the future.
+        date = min(date, today())
+        return self.convert(to_base(self._session, Money(amount, held), date).minor, date)
 
     def total[K: Hashable](self, rows: Iterable[tuple[K, dt.date, int]]) -> dict[K, int]:
         """Sum amounts by key. Rounds once, at the end."""
