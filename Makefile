@@ -1,4 +1,4 @@
-.PHONY: setup password dev format check test build api-types release deploy
+.PHONY: setup password dev demo format check test build api-types release deploy
 
 setup: ## Install dependencies and git hooks
 	cd backend && uv sync
@@ -10,6 +10,9 @@ password: ## Set the login password and sign out every device
 
 dev: ## Run the API on :42011 and the UI on :42012
 	scripts/dev.sh
+
+demo: build ## Run Skarb with invented data on :42013: make demo LANGUAGE=uk
+	cd backend && uv run python -m skarb.demo --language $(or $(LANGUAGE),en)
 
 format:
 	cd backend && uv run ruff check --fix . && uv run ruff format .

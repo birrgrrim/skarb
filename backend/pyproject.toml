@@ -34,6 +34,8 @@ allowed-confusables = ["і"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+# Short Ukrainian words can look Latin.
+"skarb/demo.py" = ["RUF001"]
 
 [tool.mypy]
 strict = true

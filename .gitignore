@@ -14,6 +14,7 @@ frontend/build/
 
 # Financial data and secrets: must never be committed
 /data/
+/demo-data/
 *.db
 *.db-*
 *.sqlite
