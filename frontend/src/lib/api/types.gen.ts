@@ -110,6 +110,44 @@ export type AccountCreate = {
     purpose?: AccountPurpose;
 };
 
+/**
+ * AccountMonth
+ *
+ * opening + received + sent + corrections = closing, in the currency of the account.
+ */
+export type AccountMonth = {
+    /**
+     * Month
+     *
+     * The first day
+     */
+    month: string;
+    /**
+     * Opening
+     */
+    opening: string;
+    /**
+     * Received
+     */
+    received: string;
+    /**
+     * Sent
+     *
+     * Negative
+     */
+    sent: string;
+    /**
+     * Corrections
+     *
+     * Made by balance checks
+     */
+    corrections: string;
+    /**
+     * Closing
+     */
+    closing: string;
+};
+
 export type AccountName = string;
 
 /**
@@ -3212,6 +3250,61 @@ export type GetMonthsResponses = {
 };
 
 export type GetMonthsResponse = GetMonthsResponses[keyof GetMonthsResponses];
+
+export type GetAccountMonthsData = {
+    body?: never;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query: {
+        /**
+         * Last
+         *
+         * Any day of the last month
+         */
+        last: string;
+        /**
+         * Months
+         */
+        months?: number;
+    };
+    url: '/api/reports/accounts/{account_id}/months';
+};
+
+export type GetAccountMonthsErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetAccountMonthsError = GetAccountMonthsErrors[keyof GetAccountMonthsErrors];
+
+export type GetAccountMonthsResponses = {
+    /**
+     * Response Get Account Months
+     *
+     * Successful Response
+     */
+    200: Array<AccountMonth>;
+};
+
+export type GetAccountMonthsResponse = GetAccountMonthsResponses[keyof GetAccountMonthsResponses];
 
 export type GetTaxesData = {
     body?: never;

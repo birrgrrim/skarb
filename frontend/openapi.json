@@ -3474,6 +3474,106 @@
         }
       }
     },
+    "/api/reports/accounts/{account_id}/months": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Get Account Months",
+        "operationId": "get_account_months",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "last",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Any day of the last month",
+              "title": "Last"
+            },
+            "description": "Any day of the last month"
+          },
+          {
+            "name": "months",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "default": 12,
+              "title": "Months"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountMonth"
+                  },
+                  "title": "Response Get Account Months"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/taxes/{year}": {
       "get": {
         "tags": [
@@ -4275,6 +4375,49 @@
           "name"
         ],
         "title": "AccountCreate"
+      },
+      "AccountMonth": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month",
+            "description": "The first day"
+          },
+          "opening": {
+            "type": "string",
+            "title": "Opening"
+          },
+          "received": {
+            "type": "string",
+            "title": "Received"
+          },
+          "sent": {
+            "type": "string",
+            "title": "Sent",
+            "description": "Negative"
+          },
+          "corrections": {
+            "type": "string",
+            "title": "Corrections",
+            "description": "Made by balance checks"
+          },
+          "closing": {
+            "type": "string",
+            "title": "Closing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "opening",
+          "received",
+          "sent",
+          "corrections",
+          "closing"
+        ],
+        "title": "AccountMonth",
+        "description": "opening + received + sent + corrections = closing, in the currency of the account."
       },
       "AccountName": {
         "type": "string",

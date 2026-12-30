@@ -2,6 +2,10 @@
 
 const SYMBOLS: Record<string, string> = { UAH: '₴', USD: '$', EUR: '€', GBP: '£' };
 
+export function symbolOf(currency: string): string {
+	return SYMBOLS[currency] ?? currency;
+}
+
 export function isNegative(amount: string): boolean {
 	return amount.startsWith('-');
 }
@@ -24,7 +28,7 @@ export function formatMoney(
 	const number = format.format(absolute(amount) as Intl.StringNumericLiteral);
 	const isZero = !/[1-9]/.test(number);
 	const sign = isZero ? '' : isNegative(amount) ? '−' : options.plus ? '+' : '';
-	return `${sign}${number}\u00a0${SYMBOLS[currency] ?? currency}`;
+	return `${sign}${number}\u00a0${symbolOf(currency)}`;
 }
 
 /** Accept "1 234,56" as well as "1234.56". Returns null when it is not a positive amount. */

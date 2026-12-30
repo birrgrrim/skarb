@@ -1,25 +1,31 @@
 <script lang="ts">
-	import type { MonthTotal } from '#lib/api/index.js';
-	import { view } from '#lib/currency.svelte.js';
-	import { formatMoney } from '#lib/format.js';
+	import { formatMoney, isNegative } from '#lib/format.js';
 	import { i18n } from '#lib/i18n.svelte.js';
-	import { shareOf } from '#lib/overview.js';
 	import { formatPeriod } from '#lib/period.js';
 
 	interface Props {
-		months: MonthTotal[];
+		/** The first day of a month, and an amount that can be negative. */
+		months: { month: string; amount: string }[];
+		currency: string;
 		/** Months inside the chosen period stand out. */
 		from: string;
 		to: string;
 		onselect: (month: string) => void;
 	}
-	let { months, from, to, onselect }: Props = $props();
+	let { months, currency, from, to, onselect }: Props = $props();
 
-	let highest = $derived(String(Math.max(...months.map((m) => Number(m.spent)))));
+	// Only for drawing, so floats are fine.
+	let highest = $derived(Math.max(0, ...months.map((m) => Number(m.amount))));
+	let lowest = $derived(Math.min(0, ...months.map((m) => Number(m.amount))));
+	// Labels need room above the bars, and below them when some are negative.
+	const HEIGHT = 144;
+	const LABEL = 18;
+	let scale = $derived((HEIGHT - (highest ? LABEL : 0) - (lowest ? LABEL : 0)) / (highest - lowest || 1));
+	let above = $derived(highest ? highest * scale + LABEL : 0);
 	// In thousands, so that labels of neighbouring bars do not collide.
 	const compact = (amount: string) => {
 		const thousands = Number(amount) / 1000;
-		const maximumFractionDigits = thousands < 10 ? 1 : 0;
+		const maximumFractionDigits = Math.abs(thousands) < 10 ? 1 : 0;
 		return new Intl.NumberFormat(i18n.language, { maximumFractionDigits }).format(thousands);
 	};
 	const shortName = (month: string) =>
@@ -30,14 +36,14 @@
 	let bars = $derived(
 		months.map((row) => ({
 			...row,
-			label: `${formatPeriod(row.month.slice(0, 7), i18n.language)}: ${formatMoney(row.spent, view.currency, i18n.language, { whole: true })}`,
+			label: `${formatPeriod(row.month.slice(0, 7), i18n.language)}: ${formatMoney(row.amount, currency, i18n.language, { whole: true })}`,
 			selected: row.month >= from && row.month <= to
 		}))
 	);
 </script>
 
 <ol class="flex gap-0.5 sm:gap-1">
-	{#each bars as { month, spent, label, selected } (month)}
+	{#each bars as { month, amount, label, selected } (month)}
 		<li class="min-w-0 flex-1">
 			<button
 				type="button"
@@ -47,13 +53,24 @@
 				onclick={() => onselect(month.slice(0, 7))}
 				class="group flex w-full cursor-pointer flex-col items-center"
 			>
-				<span class="flex h-36 w-full flex-col items-center justify-end border-b border-line">
-					{#if Number(spent) > 0}
-						<span class={['text-xs tabular-nums', selected ? 'font-semibold text-ink' : 'text-muted']}>{compact(spent)}</span>
+				<span class="relative block w-full" style:height="{HEIGHT}px">
+					<span class="absolute inset-x-0 border-t border-line" style:top="{lowest ? above : HEIGHT}px"></span>
+					{#if /[1-9]/.test(amount)}
 						<span
-							class={['w-full max-w-6 rounded-t group-hover:opacity-100', selected ? 'bg-accent' : 'bg-accent opacity-40']}
-							style:height="{shareOf(spent, highest) * 0.85}%"
-						></span>
+							class={['absolute inset-x-0 flex items-center', isNegative(amount) ? 'flex-col-reverse' : 'flex-col']}
+							style:top={isNegative(amount) ? `${above}px` : undefined}
+							style:bottom={isNegative(amount) ? undefined : `${HEIGHT - (lowest ? above : HEIGHT)}px`}
+						>
+							<span class={['text-xs tabular-nums', selected ? 'font-semibold text-ink' : 'text-muted']}>{compact(amount)}</span>
+							<span
+								class={[
+									'w-full max-w-6 group-hover:opacity-100',
+									isNegative(amount) ? 'rounded-b bg-danger' : 'rounded-t bg-accent',
+									!selected && 'opacity-40'
+								]}
+								style:height="{Math.abs(Number(amount)) * scale}px"
+							></span>
+						</span>
 					{/if}
 				</span>
 				<span class={['pt-1 text-xs', selected ? 'font-semibold text-ink' : 'text-muted']}>{shortName(month)}</span>

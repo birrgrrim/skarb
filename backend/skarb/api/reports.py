@@ -6,8 +6,9 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
-from skarb import reports
+from skarb import accounts, reports
 from skarb.api.deps import ERROR_RESPONSES, REIMBURSED, SessionDep, UserId
+from skarb.money import Money
 from skarb.valuation import Converter, ReportCurrency
 
 router = APIRouter(prefix="/reports", tags=["reports"], responses=ERROR_RESPONSES)
@@ -37,6 +38,17 @@ class MonthTotal(BaseModel):
     month: dt.date = Field(description="The first day")
     spent: Decimal
     earned: Decimal
+
+
+class AccountMonth(BaseModel):
+    """opening + received + sent + corrections = closing, in the currency of the account."""
+
+    month: dt.date = Field(description="The first day")
+    opening: Decimal
+    received: Decimal
+    sent: Decimal = Field(description="Negative")
+    corrections: Decimal = Field(description="Made by balance checks")
+    closing: Decimal
 
 
 class CashFlow(BaseModel):
@@ -117,4 +129,26 @@ def get_months(
     show = Converter(session, currency).show
     return [
         MonthTotal(month=row.month, spent=show(row.spent), earned=show(row.earned)) for row in rows
+    ]
+
+
+@router.get("/accounts/{account_id}/months")
+def get_account_months(
+    session: SessionDep,
+    user_id: UserId,
+    account_id: int,
+    last: Annotated[dt.date, Query(description="Any day of the last month")],
+    months: Annotated[int, Query(ge=1, le=60)] = 12,
+) -> list[AccountMonth]:
+    currency = accounts.get_account(session, user_id, account_id).currency
+    assert currency is not None  # noqa: S101
+    return [
+        AccountMonth(
+            month=row.month,
+            **{
+                name: Money(getattr(row, name), currency).to_decimal()
+                for name in ("opening", "received", "sent", "corrections", "closing")
+            },
+        )
+        for row in reports.account_months(session, user_id, account_id, last, months)
     ]

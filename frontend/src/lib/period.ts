@@ -98,3 +98,14 @@ export function yearOf(url: { searchParams: Pick<URLSearchParams, 'get'> }): num
 	const thisYear = new Date().getFullYear();
 	return asked >= FIRST_YEAR && asked <= thisYear ? asked : thisYear;
 }
+
+/** What a page with the history of one thing shows: the chosen period, and a year around it. */
+export function historyPeriod(url: { searchParams: Pick<URLSearchParams, 'get'> }, today: string) {
+	const asked = url.searchParams.get('month') ?? '';
+	const period = parsePeriod(asked) ? asked : periodOf('month', today);
+	const range = periodRange(period);
+	const yearAgo = periodRange(shiftPeriod(periodOf('month', today), -11)).from;
+	// The chart ends today unless the period is outside of it.
+	const last = range.from < yearAgo || range.from > today ? range.to : today;
+	return { period, range, last };
+}
