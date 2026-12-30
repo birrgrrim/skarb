@@ -3786,6 +3786,301 @@
         }
       }
     },
+    "/api/investments/period": {
+      "get": {
+        "tags": [
+          "investments"
+        ],
+        "summary": "Get Investment Period",
+        "operationId": "get_investment_period",
+        "parameters": [
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReportCurrency",
+              "description": "Every day is converted at its own NBU rate",
+              "default": "UAH"
+            },
+            "description": "Every day is converted at its own NBU rate"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvestmentPeriod"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investments/assets/{security_id}": {
+      "get": {
+        "tags": [
+          "investments"
+        ],
+        "summary": "Get Asset",
+        "operationId": "get_asset",
+        "parameters": [
+          {
+            "name": "security_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Security Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReportCurrency",
+              "description": "Every day is converted at its own NBU rate",
+              "default": "UAH"
+            },
+            "description": "Every day is converted at its own NBU rate"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Asset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investments/events": {
+      "get": {
+        "tags": [
+          "investments"
+        ],
+        "summary": "List Investment Events",
+        "description": "Lines of broker statements, newest first.",
+        "operationId": "list_investment_events",
+        "parameters": [
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "security_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Security Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvestmentEvent"
+                  },
+                  "title": "Response List Investment Events"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/investments/{account_id}/statement": {
       "post": {
         "tags": [
@@ -4622,6 +4917,126 @@
           }
         ]
       },
+      "Asset": {
+        "properties": {
+          "position": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthEarnings"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/PricePoint"
+            },
+            "type": "array",
+            "title": "Prices",
+            "description": "Published ones, in the asked currency"
+          },
+          "first_bought": {
+            "type": "string",
+            "format": "date",
+            "title": "First Bought"
+          },
+          "last_30_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last 30 Days",
+            "description": "Return, not yearly. None if held for less"
+          },
+          "last_365_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last 365 Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "position",
+          "months",
+          "prices",
+          "first_bought",
+          "last_30_days",
+          "last_365_days"
+        ],
+        "title": "Asset"
+      },
+      "AssetPeriod": {
+        "properties": {
+          "security_id": {
+            "type": "integer",
+            "title": "Security Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SecurityKind"
+          },
+          "opening": {
+            "type": "string",
+            "title": "Opening"
+          },
+          "bought": {
+            "type": "string",
+            "title": "Bought"
+          },
+          "sold": {
+            "type": "string",
+            "title": "Sold"
+          },
+          "price_change": {
+            "type": "string",
+            "title": "Price Change"
+          },
+          "closing": {
+            "type": "string",
+            "title": "Closing"
+          },
+          "income": {
+            "type": "string",
+            "title": "Income",
+            "description": "Dividends and coupons after withheld tax"
+          },
+          "earned": {
+            "type": "string",
+            "title": "Earned",
+            "description": "price_change + income"
+          }
+        },
+        "type": "object",
+        "required": [
+          "security_id",
+          "name",
+          "kind",
+          "opening",
+          "bought",
+          "sold",
+          "price_change",
+          "closing",
+          "income",
+          "earned"
+        ],
+        "title": "AssetPeriod",
+        "description": "opening + bought - sold + price_change = closing"
+      },
       "Backups": {
         "properties": {
           "last": {
@@ -5382,6 +5797,107 @@
         ],
         "title": "Income"
       },
+      "InvestmentEvent": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SecurityEventKind"
+          },
+          "security_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security Id"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity",
+            "description": "Negative for a sale, zero if no securities moved"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "description": "Change of the cash at the broker"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "date",
+          "kind",
+          "security_id",
+          "quantity",
+          "amount",
+          "currency"
+        ],
+        "title": "InvestmentEvent"
+      },
+      "InvestmentPeriod": {
+        "properties": {
+          "opening": {
+            "type": "string",
+            "title": "Opening"
+          },
+          "put_in": {
+            "type": "string",
+            "title": "Put In"
+          },
+          "taken_out": {
+            "type": "string",
+            "title": "Taken Out"
+          },
+          "earned": {
+            "type": "string",
+            "title": "Earned"
+          },
+          "closing": {
+            "type": "string",
+            "title": "Closing"
+          },
+          "cash": {
+            "type": "string",
+            "title": "Cash",
+            "description": "Part of closing that is not invested"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetPeriod"
+            },
+            "type": "array",
+            "title": "Assets",
+            "description": "Largest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opening",
+          "put_in",
+          "taken_out",
+          "earned",
+          "closing",
+          "cash",
+          "assets"
+        ],
+        "title": "InvestmentPeriod",
+        "description": "opening + put_in - taken_out + earned = closing"
+      },
       "Line": {
         "properties": {
           "category_id": {
@@ -5449,6 +5965,11 @@
           "total": {
             "type": "string",
             "title": "Total"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "description": "Of the securities at the end of the month"
           }
         },
         "type": "object",
@@ -5456,7 +5977,8 @@
           "month",
           "income",
           "price_change",
-          "total"
+          "total",
+          "value"
         ],
         "title": "MonthEarnings"
       },
@@ -5719,6 +6241,25 @@
         ],
         "title": "PostingRead"
       },
+      "PricePoint": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "price"
+        ],
+        "title": "PricePoint"
+      },
       "Rate": {
         "anyOf": [
           {
@@ -5785,6 +6326,20 @@
           "people"
         ],
         "title": "ReportSummary"
+      },
+      "SecurityEventKind": {
+        "type": "string",
+        "enum": [
+          "buy",
+          "sell",
+          "gift",
+          "dividend",
+          "coupon",
+          "tax",
+          "deposit",
+          "payout"
+        ],
+        "title": "SecurityEventKind"
       },
       "SecurityKind": {
         "type": "string",

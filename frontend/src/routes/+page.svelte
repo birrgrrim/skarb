@@ -7,17 +7,16 @@
 	import CashFlowCard from '#lib/components/CashFlowCard.svelte';
 	import CategorySelect from '#lib/components/CategorySelect.svelte';
 	import MonthBars from '#lib/components/MonthBars.svelte';
-	import PeriodPicker from '#lib/components/PeriodPicker.svelte';
+	import PeriodBar from '#lib/components/PeriodBar.svelte';
 	import SpendingRing from '#lib/components/SpendingRing.svelte';
 	import SpendingRow from '#lib/components/SpendingRow.svelte';
 	import { view } from '#lib/currency.svelte.js';
 	import { addMoney, formatMoney, formatShortDay, isNegative, negate, toIsoDate } from '#lib/format.js';
 	import { i18n, t } from '#lib/i18n.svelte.js';
 	import { groupSpending, OTHER_COLOR, ringSlices, shareOf } from '#lib/overview.js';
-	import { comparisonRange, parsePeriod, periodOf, periodRange, type PeriodKind } from '#lib/period.js';
+	import { comparisonRange, parsePeriod, periodOf, periodRange } from '#lib/period.js';
 	import { unwrap } from '#lib/request.js';
 
-	const KINDS: PeriodKind[] = ['month', 'quarter', 'year'];
 	const today = toIsoDate(new Date());
 	let checksDue = $derived(books.accounts.filter((account) => checkIsDue(account, today)).length);
 
@@ -25,14 +24,10 @@
 		const asked = page.url.searchParams.get('period') ?? '';
 		return parsePeriod(asked) ? asked : periodOf('month', today);
 	});
-	let kind = $derived(parsePeriod(period)!.kind);
 	let range = $derived(periodRange(period));
 	let before = $derived(comparisonRange(period, today));
 
 	const setPeriod = (next: string) => goto(`/?period=${next}`, { replace: true, reset: false });
-	// Changing the length keeps the place: today if it is inside, otherwise the last month.
-	const setKind = (next: PeriodKind) =>
-		setPeriod(periodOf(next, today >= range.from && today <= range.to ? today : range.to));
 
 	let flow = $state.raw<CashFlow | null>(null);
 	let current = $state.raw<ReportSummary | null>(null);
@@ -105,21 +100,7 @@
 	const listLink = (filter: string) => `/transactions?month=${period}&${filter}${reimbursed ? '' : '&own=1'}`;
 </script>
 
-<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-	<PeriodPicker {period} onchange={setPeriod} />
-	<div class="grid grid-cols-3 gap-1 rounded-lg border border-line bg-card p-1 max-sm:w-full">
-		{#each KINDS as option (option)}
-			<button
-				type="button"
-				aria-pressed={kind === option}
-				onclick={() => setKind(option)}
-				class="min-h-9 cursor-pointer rounded-md px-3 text-sm font-medium aria-pressed:bg-accent aria-pressed:text-accent-ink"
-			>
-				{t(option)}
-			</button>
-		{/each}
-	</div>
-</div>
+<PeriodBar {period} onchange={setPeriod} />
 
 {#if canHide}
 	<label class="mb-4 flex min-h-9 w-fit cursor-pointer items-center gap-2 text-sm">
@@ -147,7 +128,7 @@
 		<section class="card p-4">
 			<h2 class="mb-3 font-semibold">{t('whereItWent')}</h2>
 			{#if groups.length}
-				<SpendingRing {slices} total={current.spent} {name} bind:active onselect={reveal} />
+				<SpendingRing label={t('spent')} {slices} total={current.spent} {name} bind:active onselect={reveal} />
 				<div class="mt-4 divide-y divide-line border-t border-line">
 					{#each groups as group (group.id)}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
