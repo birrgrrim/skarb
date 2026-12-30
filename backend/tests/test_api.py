@@ -118,21 +118,21 @@ def test_foreign_income_uses_nbu_rate_unless_given(
     ]
 
 
-@pytest.mark.parametrize("how", [{"account_amount": "881.32"}, {"rate": "45.5934"}])
+@pytest.mark.parametrize("how", [{"account_amount": "910.00"}, {"rate": "45.5"}])
 def test_foreign_purchase_from_uah_card(setup: Setup, how: dict[str, str]) -> None:
     created = setup.post(
         {
             "kind": "expense",
             "account_id": setup.uah,
             "currency": "USD",
-            "lines": [{"category_id": setup.food, "amount": "19.33"}],
+            "lines": [{"category_id": setup.food, "amount": "20.00"}],
             **how,
         }
     )
 
     assert postings(created) == [
-        (setup.uah, "-881.32", "UAH", "-881.32"),
-        (setup.food, "19.33", "USD", "881.32"),
+        (setup.uah, "-910.00", "UAH", "-910.00"),
+        (setup.food, "20.00", "USD", "910.00"),
     ]
 
 

@@ -16,10 +16,20 @@ frontend/build/
 /data/
 *.db
 *.db-*
+*.sqlite
 *.sqlite3
+*.csv
+*.xls
+*.xlsx
+*.pdf
+*.age
+*.key
+*.pem
 .env
 .env.*
 !.env.example
+.mcp.json
+.claude/settings.local.json
 
 # Machine-specific notes (this repository is public)
 docs/local/

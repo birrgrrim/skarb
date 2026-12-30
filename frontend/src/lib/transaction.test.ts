@@ -76,8 +76,8 @@ describe('saving an unchanged transaction', () => {
 	});
 
 	it('keeps the exact charge of a foreign purchase', () => {
-		const result = roundTrip(posting(1, '-881.32'), posting(10, '19.33', 'USD', '881.32'));
-		expect(result).toMatchObject({ currency: 'USD', account_amount: '881.32', rate: null });
+		const result = roundTrip(posting(1, '-910.00'), posting(10, '20.00', 'USD', '910.00'));
+		expect(result).toMatchObject({ currency: 'USD', account_amount: '910.00', rate: null });
 	});
 
 	it('keeps the rate of foreign income', () => {

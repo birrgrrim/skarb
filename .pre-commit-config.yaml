@@ -12,7 +12,7 @@ repos:
         language: system
         types: [python]
       - id: no-financial-data
-        name: no databases or statements
+        name: no databases, statements or keys
         entry: Financial data must not be committed
         language: fail
-        files: '(\.(db|sqlite3?|csv|xlsx?|pdf)(-.*)?$|^data/)'
+        files: '(\.(db|sqlite3?|csv|xlsx?|pdf|age|key|pem)(-.*)?$|^data/|^docs/local/|(^|/)\.mcp\.json$)'
