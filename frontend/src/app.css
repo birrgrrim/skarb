@@ -28,6 +28,22 @@
 	body {
 		@apply bg-page text-ink;
 	}
+	/* Paper is white whatever the theme of the screen is. */
+	@media print {
+		:root {
+			color-scheme: light;
+			/* Everything is sized by it, so a month fits on two pages. */
+			font-size: 13px;
+			print-color-adjust: exact;
+		}
+		body {
+			@apply bg-white;
+		}
+	}
+	@page {
+		size: A4;
+		margin: 12mm;
+	}
 	:focus-visible {
 		@apply outline-2 outline-offset-2 outline-accent;
 	}

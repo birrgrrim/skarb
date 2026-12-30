@@ -41,6 +41,7 @@ class DebtRead(BaseModel):
     closing: Decimal
     interest: Decimal = Field(description="Paid in the period on top of the debt itself")
     currency: str = Field(description="Of the fields below")
+    held: Decimal = Field(description="Owed at the end of the period")
     left: Decimal = Field(description="Owed now")
     peak: Decimal = Field(description="The most that was ever owed")
     next_payment: LoanPayment | None = Field(description="When the terms of the loan are known")
@@ -110,6 +111,7 @@ def get_debts(
                 closing=show(row.closing),
                 interest=show(row.interest),
                 currency=held,
+                held=Money(row.held, held).to_decimal(),
                 left=Money(row.left, held).to_decimal(),
                 peak=Money(row.peak, held).to_decimal(),
                 next_payment=payments[0] if payments else None,

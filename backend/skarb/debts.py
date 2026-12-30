@@ -50,7 +50,8 @@ class DebtChange:
     closing: int
     # What the loan cost in this period, on top of what was paid off.
     interest: int
-    # In the currency of the account: owed now, and at the most.
+    # In the currency of the account: owed at the end of the period, now, and at the most.
+    held: int
     left: int
     peak: int
     schedule: list[LoanPayment] = field(default_factory=list)
@@ -96,6 +97,7 @@ def report(
                 other=closing - opening + paid - borrowed,
                 closing=closing,
                 interest=interest.get(account.id, 0),
+                held=after,
                 left=left,
                 peak=max(accumulate(days[day] for day in sorted(days)), default=0),
                 schedule=schedule(session, account),

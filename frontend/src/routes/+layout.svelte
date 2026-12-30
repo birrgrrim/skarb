@@ -21,7 +21,7 @@
 	let listed = $derived(pageOf(page.url.pathname));
 	let section = $derived(sectionOf(page.url.pathname));
 	// Taxes are only ever in hryvnias, and an account keeps its own currency.
-	let hasTotals = $derived(auth.loggedIn && ['/', '/transactions', '/accounts', '/debts', '/investments', '/investments/assets', '/investments/market'].includes(page.url.pathname) || ['/categories/[id]', '/investments/assets/[id]'].includes(page.route.id ?? ''));
+	let hasTotals = $derived(auth.loggedIn && ['/', '/transactions', '/accounts', '/debts', '/investments', '/investments/assets', '/investments/market', '/report'].includes(page.url.pathname) || ['/categories/[id]', '/investments/assets/[id]'].includes(page.route.id ?? ''));
 	let loading = $state(books.load());
 
 	function loggedIn() {
@@ -39,7 +39,7 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<header class="border-b border-line bg-card">
+<header class="border-b border-line bg-card print:hidden">
 	<div class="mx-auto flex min-h-14 max-w-4xl items-center gap-1 px-4">
 		<img src={favicon} alt="Skarb" class="mr-1 size-7 sm:mr-2" />
 		{#if auth.loggedIn}
@@ -74,7 +74,7 @@
 			{#if !auth.loggedIn}<LanguageSwitch />{/if}
 		</div>
 	</div>
-	{#if auth.loggedIn && section}
+	{#if auth.loggedIn && section && section.pages.length > 1}
 		<nav class="border-t border-line" aria-label={t('pages')}>
 			<div class="mx-auto flex max-w-4xl gap-1 overflow-x-auto px-3">
 				{#each section.pages as { href, name } (href)}
@@ -91,7 +91,7 @@
 	{/if}
 </header>
 
-<main class="mx-auto max-w-4xl px-4 py-6">
+<main class="mx-auto max-w-4xl px-4 py-6 print:max-w-none print:p-0">
 	{#if !auth.loggedIn}
 		<LoginForm onloggedin={loggedIn} />
 	{:else}
@@ -99,7 +99,7 @@
 			<p class="text-muted">{t('loading')}</p>
 		{:then}
 			{#if books.drafts.length && page.url.pathname !== '/drafts'}
-				<a href="/drafts" class="card mb-4 block p-3 font-medium text-accent">{t('draftsWaiting', { count: String(books.drafts.length) })}</a>
+				<a href="/drafts" class="card mb-4 block p-3 font-medium text-accent print:hidden">{t('draftsWaiting', { count: String(books.drafts.length) })}</a>
 			{/if}
 			<PageFrame>{@render children()}</PageFrame>
 		{:catch error}

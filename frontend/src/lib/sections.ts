@@ -42,7 +42,8 @@ export const SECTIONS: Section[] = [
 			{ href: '/investments/market', name: 'market' },
 			{ href: '/investments/declaration', name: 'declaration' }
 		]
-	}
+	},
+	{ name: 'report', home: '/report', pages: [{ href: '/report', name: 'report' }] }
 ];
 
 /** The page itself, or the list that a page such as /accounts/5 belongs to. */

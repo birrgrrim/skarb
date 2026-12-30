@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from skarb.api.deps import SESSION_COOKIE
 from skarb.auth import start_session
-from skarb.models import FxRate, User
+from skarb.models import Account, FxRate, TaxKind, User
 from skarb.rates import KYIV
 
 DAY = "2026-01-15"
@@ -605,6 +605,32 @@ def test_report_summary(setup: Setup) -> None:
     assert report["people"] == [
         {"person_id": None, "spent": "80.00"},
         {"person_id": setup.child, "spent": "5.00"},
+    ]
+
+
+def test_largest_expenses(setup: Setup) -> None:
+    client = setup.client
+    tag = create(client, "tags", name="Employer")
+    client.put(f"/api/tags/{tag}/reimbursed", json={"is_reimbursed": True})
+    spend(setup, "10", BEFORE)
+    spend(setup, "999", AFTER)
+    lines = [
+        {"category_id": setup.food, "amount": "20"},
+        {"category_id": setup.fees, "amount": "65"},
+    ]
+    split = {"kind": "expense", "account_id": setup.uah, "lines": lines}
+    largest = setup.post(split)["id"]
+    setup.post({**split, "tag_ids": [tag]})
+    with Session(client.app.state.engine) as session, session.begin():  # type: ignore[attr-defined]
+        session.get_one(Account, setup.fruit).tax_kind = TaxKind.SINGLE
+    setup.post({**split, "lines": [{"category_id": setup.fruit, "amount": "500"}]})
+
+    check(setup, "-900", DAY, category_id=setup.food)
+
+    params = {"date_from": BEFORE, "date_to": DAY, "limit": "1", "currency": "USD"}
+    rows = client.get("/api/reports/largest-expenses", params=params).json()
+    assert [(r["transaction_id"], r["amount"], r["category_id"]) for r in rows] == [
+        (largest, "2.00", setup.fees)
     ]
 
 

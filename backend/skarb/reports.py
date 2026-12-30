@@ -11,7 +11,14 @@ from sqlalchemy.orm import Session
 from skarb.accounts import MONEY_ACCOUNT_TYPES, get_account
 from skarb.balances import CORRECTION_SOURCE
 from skarb.categories import CATEGORY_TYPES
-from skarb.models import Account, AccountPurpose, AccountType, Posting, Transaction
+from skarb.models import (
+    Account,
+    AccountPurpose,
+    AccountType,
+    Counterparty,
+    Posting,
+    Transaction,
+)
 from skarb.money import BASE_CURRENCY
 from skarb.periods import last_months
 from skarb.search import not_reimbursed
@@ -24,6 +31,18 @@ class CategoryTotal:
     # In minor units of the report currency. Positive for ordinary spending and for ordinary income.
     amount: int
     transactions: int
+
+
+@dataclass(frozen=True)
+class Expense:
+    """A transaction, with the category that most of its amount went to."""
+
+    transaction_id: int
+    date: dt.date
+    amount: int
+    category_id: int
+    counterparty: str | None
+    note: str
 
 
 @dataclass
@@ -195,6 +214,56 @@ def summarize(
     ]
     summary.people = dict(sorted(people.items(), key=lambda item: -item[1]))
     return summary
+
+
+def largest_expenses(
+    session: Session,
+    user_id: int,
+    date_from: dt.date,
+    date_to: dt.date,
+    limit: int,
+    currency: ReportCurrency = BASE_CURRENCY,
+) -> list[Expense]:
+    """Purchases: no taxes, balance corrections or expenses that someone else pays back."""
+    rows = session.execute(
+        select(
+            Transaction.id,
+            Transaction.date,
+            Counterparty.name,
+            Transaction.note,
+            Account.id,
+            func.sum(Posting.base_amount),
+        )
+        .join(Posting, Posting.transaction_id == Transaction.id)
+        .join(Account, Posting.account_id == Account.id)
+        .outerjoin(Counterparty, Transaction.counterparty_id == Counterparty.id)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.date.between(date_from, date_to),
+            Account.type == AccountType.EXPENSE,
+            Account.tax_kind.is_(None),
+            Transaction.source != CORRECTION_SOURCE,
+            not_reimbursed(),
+        )
+        .group_by(Transaction.id, Account.id)
+    ).all()
+    lines: defaultdict[int, list[tuple[int, int]]] = defaultdict(list)
+    for transaction_id, _, _, _, category_id, amount in rows:
+        lines[transaction_id].append((amount, category_id))
+    totals = Converter(session, currency).total((row[0], row[1], row[5]) for row in rows)
+    found = {
+        transaction_id: Expense(
+            transaction_id=transaction_id,
+            date=date,
+            amount=totals[transaction_id],
+            category_id=max(lines[transaction_id])[1],
+            counterparty=counterparty,
+            note=note,
+        )
+        for transaction_id, date, counterparty, note, _, _ in rows
+        if totals[transaction_id] > 0
+    }
+    return sorted(found.values(), key=lambda row: (-row.amount, row.transaction_id))[:limit]
 
 
 def by_month(
