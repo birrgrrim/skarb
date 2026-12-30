@@ -34,6 +34,15 @@ class ReportSummary(BaseModel):
     people: list[PersonTotal]
 
 
+class LargeExpense(BaseModel):
+    transaction_id: int
+    date: dt.date
+    amount: Decimal
+    category_id: int = Field(description="The one that most of the amount went to")
+    counterparty: str | None
+    note: str
+
+
 class MonthTotal(BaseModel):
     month: dt.date = Field(description="The first day")
     spent: Decimal
@@ -169,6 +178,21 @@ def get_summary(
             for person_id, amount in summary.people.items()
         ],
     )
+
+
+@router.get("/largest-expenses")
+def get_largest_expenses(
+    session: SessionDep,
+    user_id: UserId,
+    date_from: dt.date,
+    date_to: dt.date,
+    limit: Annotated[int, Query(ge=1, le=50)] = 5,
+    currency: Currency = "UAH",
+) -> list[LargeExpense]:
+    """Without taxes, balance corrections and what someone else pays back."""
+    rows = reports.largest_expenses(session, user_id, date_from, date_to, limit, currency)
+    show = Converter(session, currency).show
+    return [LargeExpense(**{**asdict(row), "amount": show(row.amount)}) for row in rows]
 
 
 @router.get("/months")

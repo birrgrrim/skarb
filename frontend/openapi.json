@@ -3462,6 +3462,117 @@
         }
       }
     },
+    "/api/reports/largest-expenses": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Get Largest Expenses",
+        "description": "Without taxes, balance corrections and what someone else pays back.",
+        "operationId": "get_largest_expenses",
+        "parameters": [
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 5,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReportCurrency",
+              "description": "Every day is converted at its own NBU rate",
+              "default": "UAH"
+            },
+            "description": "Every day is converted at its own NBU rate"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LargeExpense"
+                  },
+                  "title": "Response Get Largest Expenses"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request breaks a rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/reports/months": {
       "get": {
         "tags": [
@@ -6204,6 +6315,11 @@
             "title": "Currency",
             "description": "Of the fields below"
           },
+          "held": {
+            "type": "string",
+            "title": "Held",
+            "description": "Owed at the end of the period"
+          },
           "left": {
             "type": "string",
             "title": "Left",
@@ -6258,6 +6374,7 @@
           "closing",
           "interest",
           "currency",
+          "held",
           "left",
           "peak",
           "next_payment",
@@ -6917,6 +7034,53 @@
         ],
         "title": "InvestmentPeriod",
         "description": "opening + put_in - taken_out + earned = closing"
+      },
+      "LargeExpense": {
+        "properties": {
+          "transaction_id": {
+            "type": "integer",
+            "title": "Transaction Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "category_id": {
+            "type": "integer",
+            "title": "Category Id",
+            "description": "The one that most of the amount went to"
+          },
+          "counterparty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "date",
+          "amount",
+          "category_id",
+          "counterparty",
+          "note"
+        ],
+        "title": "LargeExpense"
       },
       "Line": {
         "properties": {

@@ -335,7 +335,29 @@ const en = {
 	sinceDay: 'since {date}',
 	upTo: 'on {date}',
 	marketLoading: 'The figures are being downloaded. Look again in a minute.',
-	planDeclaration: 'Figures on investment income for the yearly tax return.'
+	planDeclaration: 'Figures on investment income for the yearly tax return.',
+	report: 'Report',
+	reportFor: 'Report: {period}',
+	savePdf: 'Save as PDF',
+	ownDates: 'Dates',
+	firstDay: 'First day',
+	lastDay: 'Last day',
+	stillGoingOn: 'Not final: the period is not over yet',
+	savedShare: 'Kept {share} of what was earned',
+	before: 'before: {amount}',
+	inShort: 'In short',
+	spentMore: 'Compared with {from} to {to}, you spent {amount} more.',
+	spentLess: 'Compared with {from} to {to}, you spent {amount} less.',
+	grewMost: 'Grew the most: {list}.',
+	fellMost: 'Fell the most: {list}.',
+	largestExpenses: 'Largest purchases',
+	valueAtEnd: 'Value',
+	earnedShort: 'Earned',
+	investmentGain: 'Investments earned',
+	sinceFirstPurchase: 'A year since the first purchase, as of today:',
+	taxesOfIncome: 'About {tax} in taxes on business income of {income}.',
+	ind_inflation_short: 'Inflation',
+	madeOn: 'Made on {date}'
 };
 
 export type Key = keyof typeof en;
@@ -677,7 +699,29 @@ const uk: Record<Key, string> = {
 	sinceDay: 'з {date}',
 	upTo: 'на {date}',
 	marketLoading: 'Дані ще завантажуються. Зазирни за хвилину.',
-	planDeclaration: 'Цифри про інвестиційні доходи для річної декларації.'
+	planDeclaration: 'Цифри про інвестиційні доходи для річної декларації.',
+	report: 'Звіт',
+	reportFor: 'Звіт: {period}',
+	savePdf: 'Зберегти PDF',
+	ownDates: 'Свої дати',
+	firstDay: 'Перший день',
+	lastDay: 'Останній день',
+	stillGoingOn: 'Попередній: період ще не закінчився',
+	savedShare: 'Відкладено {share} отриманого',
+	before: 'було {amount}',
+	inShort: 'Коротко',
+	spentMore: 'Порівняно з {from} – {to} витрачено на {amount} більше.',
+	spentLess: 'Порівняно з {from} – {to} витрачено на {amount} менше.',
+	grewMost: 'Найбільше зросли: {list}.',
+	fellMost: 'Найбільше зменшились: {list}.',
+	largestExpenses: 'Найбільші покупки',
+	valueAtEnd: 'Вартість',
+	earnedShort: 'Зароблено',
+	investmentGain: 'Дохід інвестицій',
+	sinceFirstPurchase: 'Річних від першої купівлі, станом на сьогодні:',
+	taxesOfIncome: 'З доходу ФОП {income} податків приблизно {tax}.',
+	ind_inflation_short: 'Інфляція',
+	madeOn: 'Складено {date}'
 };
 
 export type Language = 'en' | 'uk';

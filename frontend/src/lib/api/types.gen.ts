@@ -650,6 +650,12 @@ export type DebtRead = {
      */
     currency: string;
     /**
+     * Held
+     *
+     * Owed at the end of the period
+     */
+    held: string;
+    /**
      * Left
      *
      * Owed now
@@ -1067,6 +1073,38 @@ export type InvestmentPeriod = {
      * Largest first
      */
     assets: Array<AssetPeriod>;
+};
+
+/**
+ * LargeExpense
+ */
+export type LargeExpense = {
+    /**
+     * Transaction Id
+     */
+    transaction_id: number;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Category Id
+     *
+     * The one that most of the amount went to
+     */
+    category_id: number;
+    /**
+     * Counterparty
+     */
+    counterparty: string | null;
+    /**
+     * Note
+     */
+    note: string;
 };
 
 /**
@@ -3957,6 +3995,62 @@ export type GetSummaryResponses = {
 };
 
 export type GetSummaryResponse = GetSummaryResponses[keyof GetSummaryResponses];
+
+export type GetLargestExpensesData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Date From
+         */
+        date_from: string;
+        /**
+         * Date To
+         */
+        date_to: string;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Every day is converted at its own NBU rate
+         */
+        currency?: ReportCurrency;
+    };
+    url: '/api/reports/largest-expenses';
+};
+
+export type GetLargestExpensesErrors = {
+    /**
+     * The request breaks a rule
+     */
+    400: ErrorMessage;
+    /**
+     * Not logged in
+     */
+    401: ErrorMessage;
+    /**
+     * Not found
+     */
+    404: ErrorMessage;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetLargestExpensesError = GetLargestExpensesErrors[keyof GetLargestExpensesErrors];
+
+export type GetLargestExpensesResponses = {
+    /**
+     * Response Get Largest Expenses
+     *
+     * Successful Response
+     */
+    200: Array<LargeExpense>;
+};
+
+export type GetLargestExpensesResponse = GetLargestExpensesResponses[keyof GetLargestExpensesResponses];
 
 export type GetMonthsData = {
     body?: never;

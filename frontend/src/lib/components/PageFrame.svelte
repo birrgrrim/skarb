@@ -23,9 +23,9 @@
 			: t('never');
 </script>
 
-{#if status?.stale}<p role="alert" class="card mb-4 p-3 text-sm font-medium text-danger">{t('backupStale')}</p>{/if}
+{#if status?.stale}<p role="alert" class="card mb-4 p-3 text-sm font-medium text-danger print:hidden">{t('backupStale')}</p>{/if}
 {@render children()}
-<footer class="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm text-muted">
+<footer class="print:hidden mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm text-muted">
 	{#if status}
 		<p>
 			{t('lastBackup', { date: when(status.last) })}{status.offsite_expected ? `, ${t('lastOffsite', { date: when(status.last_offsite) })}` : ''}

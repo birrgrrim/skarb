@@ -47,7 +47,7 @@ def set_terms(setup: Setup, loan: int, expected: int = 200, **changes: Any) -> A
 
 
 def test_changes_add_up(setup: Setup, loan: int) -> None:
-    names = ("opening", "paid", "borrowed", "other", "closing", "interest", "left", "peak")
+    names = ("opening", "paid", "borrowed", "other", "closing", "interest", "held", "left", "peak")
 
     def row(*period: str) -> list[str]:
         [debt] = report(setup, *period)["debts"]
@@ -55,8 +55,28 @@ def test_changes_add_up(setup: Setup, loan: int) -> None:
         assert not debt["owed_to_me"]
         return [debt[name].removesuffix(".00") for name in names]
 
-    assert row("2026-01-01", "2026-01-31") == ["0", "0", "0", "1000", "1000", "0", "900", "1000"]
-    assert row("2026-02-01", "2026-02-28") == ["1000", "100", "0", "0", "900", "5", "900", "1000"]
+    assert row("2026-01-01", "2026-01-31") == [
+        "0",
+        "0",
+        "0",
+        "1000",
+        "1000",
+        "0",
+        "1000",
+        "900",
+        "1000",
+    ]
+    assert row("2026-02-01", "2026-02-28") == [
+        "1000",
+        "100",
+        "0",
+        "0",
+        "900",
+        "5",
+        "900",
+        "900",
+        "1000",
+    ]
     months = report(setup, "2026-02-01", "2026-02-28")["months"]
     assert [m["owed"] for m in months[-3:]] == ["0.00", "1000.00", "900.00"]
 

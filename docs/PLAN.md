@@ -93,8 +93,7 @@ The first version answers all the questions Skarb was made for: where the money 
 Next, after some time of living with it:
 
 1. Statistics of property and land, then the value of own property.
-2. Report for any period, to read on the site and save as PDF.
-3. Watched assets.
+2. Watched assets.
 
 Budgets, bank APIs, crypto, the tax declaration for investments and M8 come later.
 
@@ -128,10 +127,10 @@ Budgets, bank APIs, crypto, the tax declaration for investments and M8 come late
 
 - [x] Monthly, quarterly and yearly reports with period comparison
 - [x] Cash flow, spending by category, net worth over time
-- [ ] Savings rate
+- [x] Savings rate, in the report
 - [ ] Income-to-expense Sankey diagram
 - [ ] Budgets by category
-- [ ] Monthly PDF summary: what was earned, spent, saved and invested, and what the investments brought in
+- [x] Report for any period, on the site and as PDF: net worth, what was earned, spent, saved and invested, what the investments brought in
 - [ ] CSV export
 
 **Done when:** a month can be closed and reviewed using only Skarb.
