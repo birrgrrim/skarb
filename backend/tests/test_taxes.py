@@ -92,9 +92,9 @@ def test_accrual_and_deadlines(books: Books) -> None:
         (20_001, 20_001),
         (10_001, 30_002),
     ]
-    # Rounded up for each quarter, 1000.05 and 500.05, and for the year, 1500.1.
-    assert books.dues(TaxKind.SINGLE, today=dt.date(2026, 4, 5)) == [(1001, 0), (501, 0)]
-    assert report.quarters[-1].dues[0].accrued_year == 1501
+    # Rounded for each quarter, 1000.05 and 500.05, and for the year, 1500.1.
+    assert books.dues(TaxKind.SINGLE, today=dt.date(2026, 4, 5)) == [(1000, 0), (500, 0)]
+    assert report.quarters[-1].dues[0].accrued_year == 1500
     assert books.dues(TaxKind.SOCIAL, today=dt.date(2026, 4, 5)) == [(SOCIAL, 0)] * 2
 
 
@@ -123,6 +123,17 @@ def test_foreign_income_is_rounded_up(books: Books) -> None:
         41_000,
     ]
     assert report.quarters[0].income == 520_013
+
+
+def test_tax_is_rounded_to_the_nearest(books: Books) -> None:
+    books.earn("2026-01-10", 12_345_665)
+    books.earn("2026-04-10", 12_345_665)
+    today = dt.date(2026, 4, 30)
+    # 617283.25 and 123456.65 for a quarter, 1234566.5 and 246913.3 for the year.
+    assert books.dues(TaxKind.SINGLE, today=today) == [(617_283, 0)] * 2
+    assert books.dues(TaxKind.LEVY, today=today) == [(123_457, 0)] * 2
+    last = taxes.year_report(books.session, books.user, 2026, today).quarters[-1]
+    assert [due.accrued_year for due in last.dues[:2]] == [1_234_567, 246_913]
 
 
 def test_deadlines(books: Books) -> None:

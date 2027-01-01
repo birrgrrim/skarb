@@ -52,7 +52,7 @@
 		const percent = due.rate ? ` ${Number(due.rate) * 100}%` : '';
 		return t(`tax_${due.kind}`) + percent;
 	};
-	// Each amount is rounded up on its own, so this is not the year minus the quarter.
+	// Each amount is rounded on its own, so this is not the year minus the quarter.
 	const taxBefore = (quarter: TaxQuarter, kind: TaxDue['kind']) =>
 		quarters.find((q) => q.number === quarter.number - 1)?.dues.find((d) => d.kind === kind)?.accrued_year_uah ?? '0.00';
 	const beforeQuarter = (total: string, own: string) => addMoney(total, negate(own));

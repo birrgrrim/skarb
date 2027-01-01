@@ -1,15 +1,15 @@
 """Taxes of a sole proprietor (FOP) in group 3 without VAT.
 
 Each quarter owes the tax on its own income. The declaration also needs the tax on the year
-to date. Every fraction of a kopiyka is rounded up, so that the tax is never short. Because
-of that the quarters can add up to a kopiyka or two more than the year.
+to date. Both are rounded to the nearest kopiyka, like in the Diia app, so the quarters can
+add up to a kopiyka more or less than the year.
 """
 
 import datetime as dt
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from decimal import ROUND_CEILING, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -179,13 +179,13 @@ def _accrue(session: Session, quarter: Quarter, incomes: Iterable[Income]) -> Qu
     def percentage(kind: TaxKind, rate: Decimal) -> Due:
         return Due(
             kind=kind,
-            accrued=_round_up(income, rate),
-            accrued_year=_round_up(before + income, rate),
+            accrued=_round(income, rate),
+            accrued_year=_round(before + income, rate),
             deadline=quarter.end + dt.timedelta(days=PAYMENT_DAYS),
         )
 
     monthly = _minor(
-        (rule.minimum_wage * rule.social_rate).quantize(Decimal("0.01"), ROUND_CEILING)
+        (rule.minimum_wage * rule.social_rate).quantize(Decimal("0.01"), ROUND_HALF_UP)
     )
     social = monthly * MONTHS_IN_QUARTER
     return QuarterReport(
@@ -251,7 +251,7 @@ def _incomes(session: Session, user_id: int) -> list[Income]:
 
 
 def _taxable(session: Session, amount: Money, recorded: int, date: dt.date) -> int:
-    """Foreign income at the NBU rate, each receipt rounded up, so that tax is never short.
+    """Foreign income at the NBU rate, each receipt rounded up, so that income is never short.
 
     The ledger rounds to the nearest. Income recorded at another rate stays as it is.
     """
@@ -283,8 +283,8 @@ def _payments(session: Session, user_id: int, after: dt.date | None) -> defaultd
     return totals
 
 
-def _round_up(minor: int, rate: Decimal) -> int:
-    return int((minor * rate).to_integral_value(ROUND_CEILING))
+def _round(minor: int, rate: Decimal) -> int:
+    return int((minor * rate).to_integral_value(ROUND_HALF_UP))
 
 
 def _minor(amount: Decimal) -> int:
