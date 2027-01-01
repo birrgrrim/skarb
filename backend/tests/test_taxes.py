@@ -9,7 +9,7 @@ from skarb import taxes
 from skarb.categories import create_default_categories, merge_category
 from skarb.errors import DomainError
 from skarb.ledger import PostingData, TransactionData, create_transaction
-from skarb.models import Account, AccountType, TaxKind, TaxRule
+from skarb.models import Account, AccountType, FxRate, TaxKind, TaxRule
 from skarb.money import Money
 from skarb.taxes import Quarter
 from skarb.users import ensure_owner
@@ -95,6 +95,33 @@ def test_accrual_and_deadlines(books: Books) -> None:
     # Rounded up on the year to date: 1000.05 -> 1001, 1500.1 -> 1501.
     assert books.dues(TaxKind.SINGLE, today=dt.date(2026, 4, 5)) == [(1001, 0), (500, 0)]
     assert books.dues(TaxKind.SOCIAL, today=dt.date(2026, 4, 5)) == [(SOCIAL, 0)] * 2
+
+
+def test_foreign_income_is_rounded_up(books: Books) -> None:
+    books.session.add(FxRate(currency="USD", date=dt.date(2026, 1, 10), rate=Decimal("40.0011")))
+
+    def earn(date: str, minor: int, base: int) -> None:
+        postings = [
+            PostingData(books.business, Money(base, "UAH"), base),
+            PostingData(books.work, Money(-minor, "USD"), -base),
+        ]
+        create_transaction(
+            books.session, books.user, TransactionData(dt.date.fromisoformat(date), postings)
+        )
+
+    earn("2026-01-10", 1_000, 40_001)  # 40001.1 at the NBU rate
+    earn("2026-01-10", 10_000, 400_011)  # exact, nothing to round
+    earn("2026-01-10", 1_000, 39_000)  # another rate
+    earn("2026-03-10", 1_000, 41_000)  # no NBU rate
+
+    report = taxes.year_report(books.session, books.user, 2026, dt.date(2026, 3, 31))
+    assert [row.base_amount for row in report.quarters[0].incomes] == [
+        40_002,
+        400_011,
+        39_000,
+        41_000,
+    ]
+    assert report.quarters[0].income == 520_013
 
 
 def test_deadlines(books: Books) -> None:

@@ -25,7 +25,7 @@ from skarb.models import (
     User,
 )
 from skarb.money import BASE_CURRENCY, Money
-from skarb.rates import KYIV
+from skarb.rates import KYIV, RateNotFoundError, rate_on
 
 DECLARATION_DAYS = 40
 PAYMENT_DAYS = DECLARATION_DAYS + 10
@@ -210,7 +210,7 @@ def _accrue(session: Session, quarter: Quarter, incomes: Iterable[Income]) -> Qu
 
 
 def _incomes(session: Session, user_id: int) -> list[Income]:
-    """Income received on business accounts, valued as recorded: at the NBU rate by default."""
+    """Income received on business accounts, in UAH for taxes."""
     received = {
         transaction_id: (account, bank)
         for transaction_id, account, bank in session.execute(
@@ -236,10 +236,34 @@ def _incomes(session: Session, user_id: int) -> list[Income]:
         .order_by(Transaction.date, Posting.id)
     )
     return [
-        Income(id_, date, *received[id_], client, Money(-amount, currency), -base, note)
+        Income(
+            id_,
+            date,
+            *received[id_],
+            client,
+            Money(-amount, currency),
+            _taxable(session, Money(-amount, currency), -base, date),
+            note,
+        )
         for id_, date, client, currency, amount, base, note in rows
         if id_ in received
     ]
+
+
+def _taxable(session: Session, amount: Money, recorded: int, date: dt.date) -> int:
+    """Foreign income at the NBU rate, each receipt rounded up, so that tax is never short.
+
+    The ledger rounds to the nearest. Income recorded at another rate stays as it is.
+    """
+    if amount.currency == BASE_CURRENCY:
+        return recorded
+    try:
+        rate = rate_on(session, amount.currency, date)
+    except RateNotFoundError:
+        return recorded
+    if amount.convert(rate).minor != recorded:
+        return recorded
+    return amount.convert(rate, rounding=ROUND_CEILING).minor
 
 
 def _payments(session: Session, user_id: int, after: dt.date | None) -> defaultdict[TaxKind, int]:
