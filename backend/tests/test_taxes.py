@@ -92,8 +92,9 @@ def test_accrual_and_deadlines(books: Books) -> None:
         (20_001, 20_001),
         (10_001, 30_002),
     ]
-    # Rounded up on the year to date: 1000.05 -> 1001, 1500.1 -> 1501.
-    assert books.dues(TaxKind.SINGLE, today=dt.date(2026, 4, 5)) == [(1001, 0), (500, 0)]
+    # Rounded up for each quarter, 1000.05 and 500.05, and for the year, 1500.1.
+    assert books.dues(TaxKind.SINGLE, today=dt.date(2026, 4, 5)) == [(1001, 0), (501, 0)]
+    assert report.quarters[-1].dues[0].accrued_year == 1501
     assert books.dues(TaxKind.SOCIAL, today=dt.date(2026, 4, 5)) == [(SOCIAL, 0)] * 2
 
 

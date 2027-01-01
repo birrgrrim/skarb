@@ -1,14 +1,15 @@
 """Taxes of a sole proprietor (FOP) in group 3 without VAT.
 
-The declaration covers the year to date, so each quarter owes the tax on the whole year so
-far, minus the tax on the previous quarters.
+Each quarter owes the tax on its own income. The declaration also needs the tax on the year
+to date. Every fraction of a kopiyka is rounded up, so that the tax is never short. Because
+of that the quarters can add up to a kopiyka or two more than the year.
 """
 
 import datetime as dt
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -176,16 +177,15 @@ def _accrue(session: Session, quarter: Quarter, incomes: Iterable[Income]) -> Qu
     income = sum(row.base_amount for row in own)
 
     def percentage(kind: TaxKind, rate: Decimal) -> Due:
-        total = _round_up(before + income, rate)
         return Due(
             kind=kind,
-            accrued=total - _round_up(before, rate),
-            accrued_year=total,
+            accrued=_round_up(income, rate),
+            accrued_year=_round_up(before + income, rate),
             deadline=quarter.end + dt.timedelta(days=PAYMENT_DAYS),
         )
 
     monthly = _minor(
-        (rule.minimum_wage * rule.social_rate).quantize(Decimal("0.01"), ROUND_HALF_UP)
+        (rule.minimum_wage * rule.social_rate).quantize(Decimal("0.01"), ROUND_CEILING)
     )
     social = monthly * MONTHS_IN_QUARTER
     return QuarterReport(
