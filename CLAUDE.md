@@ -22,7 +22,7 @@ Code, comments, documentation, commits, issues and pull requests are in English.
 - Everyday operations are described in `skarb.operations`. A `rate` there always means UAH per one unit of the foreign currency.
 - Exchanges are recorded at the rate actually used, so a foreign account's UAH total can differ from its current value. That difference is the exchange gain or loss.
 - Raise `DomainError` or `NotFoundError` for mistakes the user can fix. The API turns them into 400 and 404.
-- Tax rates and limits are dated rows (`tax_rules`), never constants in code. Tax is calculated on the year to date, and payments cover the oldest quarter first. Payments are recognised by `tax_kind` of their category, not by its name.
+- Tax rates and limits are dated rows (`tax_rules`), never constants in code. Tax is calculated on the year to date, with every foreign receipt rounded up to a kopiyka at the NBU rate (the ledger rounds to the nearest), and payments cover the oldest quarter first. Payments are recognised by `tax_kind` of their category, not by its name.
 - Expenses that someone else pays back carry a tag with `is_reimbursed`. Reports can leave them out; balances and taxes never do.
 - Business logic lives in service functions shared by REST and MCP. Routers stay thin.
 - Every top-level entity has a `user_id`.

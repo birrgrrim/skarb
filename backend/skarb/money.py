@@ -44,14 +44,16 @@ class Money:
     def to_decimal(self) -> Decimal:
         return Decimal(self.minor).scaleb(-CURRENCY_DECIMALS[self.currency])
 
-    def convert(self, rate: Decimal, currency: str = BASE_CURRENCY) -> "Money":
-        """Convert at `rate` units of `currency` per one unit of this one, rounding half up."""
+    def convert(
+        self, rate: Decimal, currency: str = BASE_CURRENCY, rounding: str = ROUND_HALF_UP
+    ) -> "Money":
+        """Convert at `rate` units of `currency` per one unit of this one."""
         if not rate.is_finite() or rate <= 0:
             raise ValueError(f"Exchange rate must be positive: {rate}")
         if currency not in CURRENCY_DECIMALS:
             raise ValueError(f"Unsupported currency: {currency}")
         minor = (self.to_decimal() * rate).scaleb(CURRENCY_DECIMALS[currency])
-        return Money(int(minor.quantize(Decimal(1), rounding=ROUND_HALF_UP)), currency)
+        return Money(int(minor.quantize(Decimal(1), rounding=rounding)), currency)
 
     def convert_from_base(self, rate: Decimal, currency: str) -> "Money":
         """Convert UAH at `rate` UAH per one unit of `currency`, rounding half up."""
