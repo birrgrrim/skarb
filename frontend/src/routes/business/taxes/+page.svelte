@@ -52,6 +52,9 @@
 		const percent = due.rate ? ` ${Number(due.rate) * 100}%` : '';
 		return t(`tax_${due.kind}`) + percent;
 	};
+	// Each amount is rounded on its own, so this is not the year minus the quarter.
+	const taxBefore = (quarter: TaxQuarter, kind: TaxDue['kind']) =>
+		quarters.find((q) => q.number === quarter.number - 1)?.dues.find((d) => d.kind === kind)?.accrued_year_uah ?? '0.00';
 	const beforeQuarter = (total: string, own: string) => addMoney(total, negate(own));
 </script>
 
@@ -129,7 +132,7 @@
 							<tr class="border-b border-line">
 								<th class="py-2 text-left font-normal">{taxName(due)}</th>
 								<td class="py-2 pl-3 whitespace-nowrap">{money(due.accrued_uah)}</td>
-								<td class="py-2 pl-3 whitespace-nowrap">{money(beforeQuarter(due.accrued_year_uah, due.accrued_uah))}</td>
+								<td class="py-2 pl-3 whitespace-nowrap">{money(taxBefore(quarter, due.kind))}</td>
 								<td class="py-2 pl-3 whitespace-nowrap">{money(due.accrued_year_uah)}</td>
 							</tr>
 						{/each}

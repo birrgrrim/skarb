@@ -1,7 +1,8 @@
 """Taxes of a sole proprietor (FOP) in group 3 without VAT.
 
-The declaration covers the year to date, so each quarter owes the tax on the whole year so
-far, minus the tax on the previous quarters.
+Each quarter owes the tax on its own income. The declaration also needs the tax on the year
+to date. Both are rounded to the nearest kopiyka, like in the Diia app, so the quarters can
+add up to a kopiyka more or less than the year.
 """
 
 import datetime as dt
@@ -176,11 +177,10 @@ def _accrue(session: Session, quarter: Quarter, incomes: Iterable[Income]) -> Qu
     income = sum(row.base_amount for row in own)
 
     def percentage(kind: TaxKind, rate: Decimal) -> Due:
-        total = _round_up(before + income, rate)
         return Due(
             kind=kind,
-            accrued=total - _round_up(before, rate),
-            accrued_year=total,
+            accrued=_round(income, rate),
+            accrued_year=_round(before + income, rate),
             deadline=quarter.end + dt.timedelta(days=PAYMENT_DAYS),
         )
 
@@ -251,7 +251,7 @@ def _incomes(session: Session, user_id: int) -> list[Income]:
 
 
 def _taxable(session: Session, amount: Money, recorded: int, date: dt.date) -> int:
-    """Foreign income at the NBU rate, each receipt rounded up, so that tax is never short.
+    """Foreign income at the NBU rate, each receipt rounded up, so that income is never short.
 
     The ledger rounds to the nearest. Income recorded at another rate stays as it is.
     """
@@ -283,8 +283,8 @@ def _payments(session: Session, user_id: int, after: dt.date | None) -> defaultd
     return totals
 
 
-def _round_up(minor: int, rate: Decimal) -> int:
-    return int((minor * rate).to_integral_value(ROUND_CEILING))
+def _round(minor: int, rate: Decimal) -> int:
+    return int((minor * rate).to_integral_value(ROUND_HALF_UP))
 
 
 def _minor(amount: Decimal) -> int:
